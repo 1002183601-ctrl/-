@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ענני הגאולה — ToraKid</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 70%, #0284c7 100%); height: 100vh; overflow: hidden; display: flex; flex-direction: column; color: #1e293b; }
+  .hidden { display: none !important; }
+  .btn { border: none; border-radius: 8px; padding: 7px 14px; font-weight: 900; cursor: pointer; font-size: 13px; }
+  .inp { width: 100%; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
+
+  /* מסך הרשמה / כניסה */
+  #loginScreen {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 50;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .login-card {
+    background: #ffffff; border: 4px solid #eab308; border-radius: 18px;
+    max-width: 380px; width: 100%; padding: 22px; text-align: center;
+  }
+  .gender-row { display: flex; gap: 10px; margin: 10px 0 14px; }
+  .gender-btn {
+    flex: 1; padding: 10px; border-radius: 10px; border: 2px solid #cbd5e1;
+    background: #f8fafc; font-weight: 900; cursor: pointer;
+  }
+  .gender-btn.active { border-color: #eab308; background: #fef9c3; }
+
+  /* סרגל עליון */
+  .top-hud {
+    background: rgba(15, 23, 42, 0.88); color: #fff; padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    border-bottom: 3px solid #eab308; font-weight: 900; font-size: 13px;
+  }
+  .hud-group { display: flex; align-items: center; gap: 10px; }
+  .pill { background: #1e293b; padding: 4px 12px; border-radius: 99px; border: 1px solid #334155; }
+
+  /* במת האי */
+  #gameStage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; }
+  .island-sign {
+    position: absolute; top: 14px; background: #fef3c7; border: 3px solid #92400e;
+    padding: 5px 18px; border-radius: 12px; font-weight: 900; color: #78350f;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+  .bottom-bar {
+    position: fixed; bottom: 12px; right: 12px; z-index: 30;
+    display: flex; gap: 6px; flex-wrap: wrap;
+    background: rgba(15, 23, 42, 0.85); padding: 6px 10px; border-radius: 18px;
+  }
+
+  /* מודאלים */
+  #modalBackdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 60;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  #modalBackdrop.open { display: flex; }
+  .modal-box { background: #fff; border-radius: 12px; max-width: 640px; width: 100%; max-height: 86vh; overflow-y: auto; }
+  .tk-frame-blue { border: 9px solid transparent; border-image: repeating-linear-gradient(-45deg, #0284c7 0 11px, #ffffff 11px 22px) 9; background: #fff; padding: 16px; }
+  .tk-frame-black { border: 9px solid transparent; border-image: repeating-linear-gradient(-45deg, #1e293b 0 11px, #ffffff 11px 22px) 9; background: #fff; padding: 16px; }
+  .tk-frame-green { border: 9px solid transparent; border-image: repeating-linear-gradient(-45deg, #65a30d 0 11px, #ffffff 11px 22px) 9; background: #fff; padding: 16px; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
+  .shop-card { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; }
+  .shop-card:hover { border-color: #eab308; background: #fefce8; }
+  .tk-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }
+  .tk-table th { background: #f1f5f9; padding: 8px; border-bottom: 2px solid #cbd5e1; }
+  .tk-table td { padding: 7px; border-bottom: 1px solid #e2e8f0; }
+
+  #toast {
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 90;
+    background: #16a34a; color: #fff; padding: 7px 18px; border-radius: 99px;
+    font-weight: 900; font-size: 13px; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+</style>
+</head>
+<body>
+
+  <!-- מסך כניסה והרשמה -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div style="font-size:2.8rem;">🏝️👑</div>
+      <h2 style="margin:4px 0 6px;font-weight:900;">ענני הגאולה — ToraKid</h2>
+      <p style="font-size:12px;color:#64748b;margin-bottom:12px;">בחר שם שחקן, שבט ודמות כדי להיכנס לאי שלך</p>
+      <input id="regName" class="inp" placeholder="שם השחקן (למשל: אור-הנר)" style="margin-bottom:8px;" />
+      <select id="regTribe" class="inp" style="margin-bottom:8px;">
+        <option value="יהודה">שבט יהודה</option>
+        <option value="לוי">שבט לוי</option>
+        <option value="יוסף">שבט יוסף</option>
+        <option value="בנימין">שבט בנימין</option>
+      </select>
+      <div class="gender-row">
+        <button type="button" id="btnBoy" class="gender-btn active" onclick="selectGender('boy')">👦 בן</button>
+        <button type="button" id="btnGirl" class="gender-btn" onclick="selectGender('girl')">👧 בת</button>
+      </div>
+      <button type="button" class="btn" onclick="enterGame()" style="width:100%;background:#eab308;color:#0f172a;font-size:15px;padding:10px;">▶ כניסה לאי שלי</button>
+    </div>
+  </div>
+
+  <!-- סרגל עליון -->
+  <div class="top-hud">
+    <div class="hud-group">
+      <span id="hudAvatar">👦</span>
+      <span id="hudUser">שחקן</span>
+      <span class="pill" id="hudTribe">שבט יהודה</span>
+    </div>
+    <div class="hud-group">
+      <span class="pill">🪙 <span id="hudCoins">50000</span></span>
+      <span class="pill">⚪ <span id="hudPearls">25</span></span>
+      <span class="pill">🌾 חיטה: <span id="hudWheat">10</span></span>
+      <span class="pill">⭐ וותק: <span id="hudXp">10</span></span>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- במת האי המרכזית -->
+  <div id="gameStage">
+    <div class="island-sign" id="islandTitle">האי שלי</div>
+
+    <!-- אזור 1: האי שלי -->
+    <svg id="view-home" viewBox="0 0 900 540" style="width:100%;max-width:900px;height:auto;">
+      <polygon points="150,360 450,380 750,350 670,470 450,510 220,460" fill="#7c471e"/>
+      <ellipse cx="450" cy="330" rx="300" ry="85" fill="#84cc16"/>
+      <!-- דלת מעבר -->
+      <g onclick="openTeleport()" style="cursor:pointer;">
+        <title>מעבר לאי אחר — 5 האזורים</title>
+        <path d="M415,475 V425 A35,35 0 0,1 485,425 V475 Z" fill="#ca8a04" stroke="#facc15" stroke-width="4"/>
+        <text x="450" y="458" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">מעבר</text>
+      </g>
+      <!-- בית -->
+      <g onclick="openShop()" style="cursor:pointer;">
+        <rect x="270" y="255" width="110" height="65" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>
+        <polygon points="260,255 325,215 390,255" fill="#dc2626"/>
+        <text x="325" y="295" text-anchor="middle" font-size="14" font-weight="900" fill="#78350f">🏠 הבית שלי</text>
+      </g>
+      <!-- דמות השחקן (בן או בת) -->
+      <g id="avatarGroup" transform="translate(470, 315)"></g>
+    </svg>
+
+    <!-- אזור 2: גן -->
+    <svg id="view-garden" class="hidden" viewBox="0 0 900 540" style="width:100%;max-width:900px;height:auto;">
+      <polygon points="150,360 450,380 750,350 670,470 450,510 220,460" fill="#7c471e"/>
+      <ellipse cx="450" cy="330" rx="300" ry="85" fill="#65a30d"/>
+      <g onclick="openTeleport()" style="cursor:pointer;">
+        <path d="M415,475 V425 A35,35 0 0,1 485,425 V475 Z" fill="#ca8a04" stroke="#facc15" stroke-width="4"/>
+        <text x="450" y="458" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">מעבר</text>
+      </g>
+      <g onclick="harvestWheat()" style="cursor:pointer;">
+        <rect x="260" y="290" width="160" height="75" rx="8" fill="#92400e" stroke="#facc15" stroke-width="3"/>
+        <text x="340" y="335" text-anchor="middle" font-size="16" font-weight="900" fill="#fef08a">🌾 קצור חיטה (+5)</text>
+      </g>
+      <g onclick="openShop()" style="cursor:pointer;">
+        <rect x="470" y="285" width="160" height="75" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
+        <text x="550" y="330" text-anchor="middle" font-size="15" font-weight="900" fill="#78350f">🐄 מבני הגן</text>
+      </g>
+    </svg>
+
+    <!-- אזור 3: אזורי תעשייה -->
+    <svg id="view-factories" class="hidden" viewBox="0 0 900 540" style="width:100%;max-width:900px;height:auto;">
+      <polygon points="150,360 450,380 750,350 670,470 450,510 220,460" fill="#7c471e"/>
+      <path d="M180,350 Q280,120 450,120 Q620,120 720,350 Z" fill="#65a30d"/>
+      <g onclick="openTeleport()" style="cursor:pointer;">
+        <path d="M415,475 V425 A35,35 0 0,1 485,425 V475 Z" fill="#ca8a04" stroke="#facc15" stroke-width="4"/>
+        <text x="450" y="458" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">מעבר</text>
+      </g>
+      <g onclick="mineGold()" style="cursor:pointer;">
+        <path d="M395,290 V235 A55,50 0 0,1 505,235 V290 Z" fill="#1e293b" stroke="#facc15" stroke-width="4"/>
+        <text x="450" y="265" text-anchor="middle" font-size="14" font-weight="900" fill="#fef08a">⛏️ כרה זהב (+250 🪙)</text>
+      </g>
+    </svg>
+
+    <!-- אזור 4: עיר האבות -->
+    <svg id="view-town" class="hidden" viewBox="0 0 900 540" style="width:100%;max-width:900px;height:auto;">
+      <polygon points="150,360 450,380 750,350 670,470 450,510 220,460" fill="#7c471e"/>
+      <ellipse cx="450" cy="330" rx="300" ry="85" fill="#84cc16"/>
+      <g onclick="openTeleport()" style="cursor:pointer;">
+        <path d="M415,475 V425 A35,35 0 0,1 485,425 V475 Z" fill="#ca8a04" stroke="#facc15" stroke-width="4"/>
+        <text x="450" y="458" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">מעבר</text>
+      </g>
+      <g onclick="openBourse('market')" style="cursor:pointer;">
+        <rect x="355" y="250" width="190" height="80" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>
+        <polygon points="345,250 450,210 555,250" fill="#dc2626"/>
+        <text x="450" y="298" text-anchor="middle" font-size="16" font-weight="900" fill="#78350f">🏛️ היכל השוק והבורסה</text>
+      </g>
+    </svg>
+
+    <!-- אזור 5: ברית השבטים -->
+    <svg id="view-alliance" class="hidden" viewBox="0 0 900 540" style="width:100%;max-width:900px;height:auto;">
+      <polygon points="150,360 450,380 750,350 670,470 450,510 220,460" fill="#7c471e"/>
+      <ellipse cx="450" cy="330" rx="300" ry="85" fill="#f59e0b"/>
+      <g onclick="openTeleport()" style="cursor:pointer;">
+        <path d="M415,475 V425 A35,35 0 0,1 485,425 V475 Z" fill="#ca8a04" stroke="#facc15" stroke-width="4"/>
+        <text x="450" y="458" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">מעבר</text>
+      </g>
+      <g onclick="openAlliance('diplomacy')" style="cursor:pointer;">
+        <rect x="230" y="265" width="130" height="60" rx="6" fill="#fef3c7" stroke="#92400e" stroke-width="2.5"/>
+        <text x="295" y="300" text-anchor="middle" font-size="13" font-weight="900" fill="#78350f">🕊️ דיפלומטיה</text>
+      </g>
+      <g onclick="openAlliance('hq')" style="cursor:pointer;">
+        <rect x="390" y="235" width="120" height="55" rx="6" fill="#ffedd5" stroke="#9a3412" stroke-width="2.5"/>
+        <text x="450" y="268" text-anchor="middle" font-size="14" font-weight="900" fill="#7c2d12">🏰 מפקדה</text>
+      </g>
+      <g onclick="openAlliance('warehouse')" style="cursor:pointer;">
+        <rect x="540" y="265" width="120" height="60" rx="6" fill="#ffffff" stroke="#475569" stroke-width="2.5"/>
+        <text x="600" y="300" text-anchor="middle" font-size="14" font-weight="900" fill="#1e293b">🏛️ מחסן הברית</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- סרגל ניווט תחתון -->
+  <div class="bottom-bar">
+    <button class="btn" onclick="openTeleport()" style="background:#eab308;color:#0f172a;">🧭 מעבר לאי אחר</button>
+    <button class="btn" onclick="openShop()" style="background:#0284c7;color:#fff;">🏪 חנות האי</button>
+    <button class="btn" onclick="openBourse('market')" style="background:#16a34a;color:#fff;">🏛️ בורסה</button>
+    <button class="btn" onclick="openAlliance('diplomacy')" style="background:#7e22ce;color:#fff;">🛡️ ברית השבטים</button>
+  </div>
+
+  <div id="modalBackdrop"><div class="modal-box" id="modalContent"></div></div>
+
+<script>
+  const state = {
+    username: 'אור-הנר',
+    tribe: 'יהודה',
+    gender: 'boy',
+    coins: 50000,
+    pearls: 25,
+    wheat: 10,
+    xp: 10,
+    zone: 'home',
+    treasuryPct: 68,
+    offers: [
+      { item: 'חיטה', qty: 5, rate: 30, total: 150, seller: 'ToraKid' },
+      { item: 'חיטה', qty: 10, rate: 25, total: 250, seller: 'סבא ישראל' }
+    ],
+    diplomacy: [
+      { name: 'אחדות למען הגאולה', leader: 'סבא ישראל', status: 'ידידותית', rating: '3,750,000' },
+      { name: 'הגאולה תבוא בקרוב', leader: 'משה_רבינו', status: 'ברית שלום', rating: '11,010,001,800' },
+      { name: 'גאולה שלמה', leader: 'דוד_המלך', status: 'ברית מסחר', rating: '5,000,000' }
+    ]
+  };
+
+  const SHOP = {
+    home: [
+      { name: 'מלונה [1]', icon: '🏠', coins: 250, xp: 20 },
+      { name: 'בור מים [1]', icon: '🕳️', coins: 500, xp: 40 }
+    ],
+    garden: [
+      { name: 'מגורי פועלים [1]', icon: '🏡', coins: 100, xp: 100 },
+      { name: 'רפת [1]', icon: '🐄', coins: 2000, xp: 200 },
+      { name: 'טחנת קמח [1]', icon: '🌬️', coins: 40000, xp: 2500 },
+      { name: 'בית בד מלכותי [1]', icon: '🫒', coins: 40000, xp: 2500 }
+    ],
+    factories: [
+      { name: 'מנסרת עצים [1]', icon: '🪵', coins: 12000, xp: 1200 },
+      { name: 'מכרה אבנים יקרות [1]', icon: '💎', coins: 120000, xp: 2500 }
+    ],
+    town: [
+      { name: 'בית המדרש המרכזי [1]', icon: '📜', coins: 20000, xp: 3000 },
+      { name: 'בית היוצר והאומן [1]', icon: '🏺', coins: 20000, xp: 4000 }
+    ],
+    alliance: [
+      { name: 'דגל הברית [1]', icon: '🚩', coins: 1000, xp: 150 }
+    ]
+  };
+
+  function selectGender(g) {
+    state.gender = g;
+    document.getElementById('btnBoy').classList.toggle('active', g === 'boy');
+    document.getElementById('btnGirl').classList.toggle('active', g === 'girl');
+  }
+
+  function enterGame() {
+    const inp = document.getElementById('regName').value.trim();
+    if (inp) state.username = inp;
+    state.tribe = document.getElementById('regTribe').value;
+    document.getElementById('loginScreen').style.display = 'none';
+    renderAvatar();
+    syncHud();
+  }
+
+  function renderAvatar() {
+    const g = document.getElementById('avatarGroup');
+    if (state.gender === 'girl') {
+      g.innerHTML = `
+        <path d="M-16,-50 C-22,-34 -22,-10 -18,4 L18,4 C22,-10 22,-34 16,-50 Z" fill="#451a03"/>
+        <circle cx="0" cy="-42" r="12" fill="#fde68a" stroke="#d97706"/>
+        <path d="M-5,-54 L0,-51 L5,-54 L3,-49 L-3,-49 Z" fill="#ec4899"/>
+        <polygon points="-12,-14 12,-14 18,16 -18,16" fill="#7e22ce"/>
+        <rect x="-11" y="-30" width="22" height="16" rx="4" fill="#f472b6"/>
+      `;
+    } else {
+      g.innerHTML = `
+        <rect x="-14" y="-56" width="28" height="8" rx="3" fill="#0f172a"/>
+        <circle cx="0" cy="-42" r="12" fill="#fde68a" stroke="#d97706"/>
+        <rect x="-11" y="-30" width="22" height="24" rx="4" fill="#0f172a"/>
+        <rect x="-4" y="-30" width="8" height="14" fill="#ffffff"/>
+        <rect x="-10" y="-6" width="8" height="20" fill="#1e293b"/>
+        <rect x="2" y="-6" width="8" height="20" fill="#1e293b"/>
+      `;
+    }
+  }
+
+  function syncHud() {
+    document.getElementById('hudAvatar').textContent = state.gender === 'girl' ? '👧' : '👦';
+    document.getElementById('hudUser').textContent = state.username;
+    document.getElementById('hudTribe').textContent = 'שבט ' + state.tribe;
+    document.getElementById('hudCoins').textContent = state.coins.toLocaleString();
+    document.getElementById('hudPearls').textContent = state.pearls;
+    document.getElementById('hudWheat').textContent = state.wheat;
+    document.getElementById('hudXp').textContent = state.xp;
+
+    ['home', 'garden', 'factories', 'town', 'alliance'].forEach(z => {
+      document.getElementById('view-' + z).classList.toggle('hidden', state.zone !== z);
+    });
+    const titles = { home: state.username, garden: 'גן', factories: 'אזורי תעשייה', town: 'עיר האבות', alliance: 'ברית השבטים' };
+    document.getElementById('islandTitle').textContent = titles[state.zone];
+  }
+
+  function showToast(msg, isErr) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isErr ? '#dc2626' : '#16a34a';
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2200);
+  }
+
+  function openModal(html) {
+    document.getElementById('modalContent').innerHTML = html;
+    document.getElementById('modalBackdrop').classList.add('open');
+  }
+  function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+
+  function switchZone(z) { state.zone = z; closeModal(); syncHud(); }
+
+  function harvestWheat() { state.wheat += 5; state.xp += 2; syncHud(); showToast('קצרת 5 שקי חיטה! 🌾'); }
+  function mineGold() { state.coins += 250; state.xp += 5; syncHud(); showToast('כרית 250 מטבעות זהב! 🪙'); }
+
+  function openTeleport() {
+    const doors = [
+      { name: 'ברית-השבטים', zone: 'alliance', icon: '🦅' },
+      { name: 'עיר-האבות', zone: 'town', icon: '🏛️' },
+      { name: 'אזורי-תעשייה', zone: 'factories', icon: '⚒️' },
+      { name: 'גן', zone: 'garden', icon: '🌿' },
+      { name: 'האי-שלי', zone: 'home', icon: '🏠' }
+    ];
+    openModal(`
+      <div class="tk-frame-blue">
+        <h2 style="margin:0 0 12px;text-align:center;">מעבר לאי אחר</h2>
+        <div class="grid-cards">
+          ${doors.map(d => `
+            <div class="shop-card" onclick="switchZone('${d.zone}')" style="background:${state.zone===d.zone?'#fef3c7':'#f8fafc'};">
+              <div style="font-size:2.2rem;">${d.icon}</div>
+              <div style="font-weight:900;font-size:13px;margin-top:6px;">${d.name}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="text-align:center;"><button class="btn" onclick="closeModal()" style="background:#e2e8f0;">סגירה</button></div>
+      </div>
+    `);
+  }
+
+  function openShop() {
+    const items = SHOP[state.zone] || SHOP.home;
+    openModal(`
+      <div class="tk-frame-black">
+        <h2 style="margin:0 0 12px;text-align:center;">חנות האי</h2>
+        <div class="grid-cards">
+          ${items.map((it, i) => `
+            <div class="shop-card" onclick="buyShop(${i})">
+              <div style="font-size:2.2rem;">${it.icon}</div>
+              <div style="font-weight:900;font-size:12px;margin:4px 0;">${it.name}</div>
+              <div style="font-size:11px;color:#ca8a04;font-weight:900;">🪙 ${it.coins.toLocaleString()} | 💎 ${it.xp}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="text-align:center;"><button class="btn" onclick="closeModal()" style="background:#e2e8f0;">סגירה</button></div>
+      </div>
+    `);
+  }
+
+  function buyShop(i) {
+    const it = (SHOP[state.zone] || SHOP.home)[i];
+    if (state.coins < it.coins) return showToast('אין מספיק זהב', true);
+    state.coins -= it.coins; state.xp += it.xp;
+    syncHud(); closeModal(); showToast('נרכש בהצלחה: ' + it.name);
+  }
+
+  function openBourse(tab) {
+    if (tab === 'create') {
+      openModal(`
+        <div class="tk-frame-green" style="max-width:340px;margin:0 auto;">
+          <h3 style="margin:0 0 10px;text-align:center;">יצירת הצעה — חיטה (במחסן: ${state.wheat})</h3>
+          <input id="offQty" type="number" value="2" min="1" class="inp" style="margin-bottom:8px;" placeholder="כמות" />
+          <input id="offRate" type="number" value="30" min="1" class="inp" style="margin-bottom:12px;" placeholder="מחיר ליחידה" />
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <button class="btn" onclick="postOffer()" style="background:#16a34a;color:#fff;">אישור</button>
+            <button class="btn" onclick="openBourse('market')" style="background:#e2e8f0;">ביטול</button>
+          </div>
+        </div>
+      `);
+      return;
+    }
+    openModal(`
+      <div class="tk-frame-blue">
+        <h2 style="margin:0 0 10px;text-align:center;">בורסה</h2>
+        <table class="tk-table" style="margin-bottom:12px;">
+          <thead><tr><th>סחורה</th><th>כמות</th><th>מחיר ליחידה</th><th>סה״כ</th><th>מוכר</th><th>פעולה</th></tr></thead>
+          <tbody>
+            ${state.offers.map((o, i) => `
+              <tr>
+                <td><strong>${o.item}</strong></td><td>${o.qty}</td><td>${o.rate} 🪙</td><td>${o.total} 🪙</td><td>${o.seller}</td>
+                <td><button class="btn" onclick="buyOffer(${i})" style="background:#16a34a;color:#fff;padding:3px 10px;font-size:11px;">קנייה</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        <div style="display:flex;gap:8px;justify-content:center;">
+          <button class="btn" onclick="openBourse('create')" style="background:#0284c7;color:#fff;">+ צור הצעה חדשה</button>
+          <button class="btn" onclick="closeModal()" style="background:#e2e8f0;">סגירה</button>
+        </div>
+      </div>
+    `);
+  }
+
+  function postOffer() {
+    const q = Number(document.getElementById('offQty').value);
+    const r = Number(document.getElementById('offRate').value);
+    if (q <= 0 || q > state.wheat) return showToast('אין מספיק יבול במחסן', true);
+    state.wheat -= q;
+    state.offers.unshift({ item: 'חיטה', qty: q, rate: r, total: q * r, seller: state.username });
+    syncHud(); openBourse('market'); showToast('ההצעה פורסמה בבורסה!');
+  }
+
+  function buyOffer(i) {
+    const o = state.offers[i];
+    if (state.coins < o.total) return showToast('אין מספיק זהב', true);
+    state.coins -= o.total; state.wheat += o.qty;
+    state.offers.splice(i, 1);
+    syncHud(); openBourse('market'); showToast('הרכישה הושלמה!');
+  }
+
+  function openAlliance(tab) {
+    if (tab === 'hq') {
+      openModal(`<div class="tk-frame-black"><h2 style="text-align:center;margin-top:0;">מפקדה</h2><p style="text-align:center;">אין בקשות להצטרפות כרגע.</p><div style="text-align:center;"><button class="btn" onclick="closeModal()" style="background:#e2e8f0;">סגירה</button></div></div>`);
+    } else if (tab === 'warehouse') {
+      openModal(`
+        <div class="tk-frame-green">
+          <h2 style="text-align:center;margin-top:0;">מחסן — תרומות המחסן (${state.treasuryPct}%)</h2>
+          <div style="background:#e2e8f0;height:16px;border-radius:99px;overflow:hidden;margin:12px 0;">
+            <div style="background:#16a34a;height:100%;width:${state.treasuryPct}%;"></div>
+          </div>
+          <div style="text-align:center;margin-bottom:10px;">
+            <button class="btn" onclick="if(state.coins<100)return showToast('נדרש 100 🪙',true); state.coins-=100; state.treasuryPct=Math.min(100,state.treasuryPct+8); syncHud(); openAlliance('warehouse'); showToast('תרמת לקופת הברית!');" style="background:#16a34a;color:#fff;">תרום 100 🪙 לקופת הברית</button>
+          </div>
+          <div style="text-align:center;"><button class="btn" onclick="closeModal()" style="background:#e2e8f0;">סגירה</button></div>
+        </div>
+      `);
+    } else {
+      openModal(`
+        <div class="tk-frame-black">
+          <h2 style="text-align:center;margin-top:0;">אגף הדיפלומטיה</h2>
+          <table class="tk-table" style="margin-bottom:12px;">
+            <thead><tr><th>ברית</th><th>מנהיג</th><th>סטטוס</th><th>דירוג</th><th>פעולה</th></tr></thead>
+            <tbody>
+              ${state.diplomacy.map((d, i) => `
+                <tr>
+                  <td><strong>${d.name}</strong></td><td>${d.leader}</td><td>${d.status}</td><td>${d.rating}</td>
+                  <td><button class="btn" onclick="state.diplomacy[${i}].status='ברית שלום';openAlliance('diplomacy');showToast('הצעת שלום נשלחה!');" style="background:#16a34a;color:#fff;padding:3px 10px;font-size:11px;">הצע שלום</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div style="text-align:center;"><button class="btn" onclick="closeModal()" style="background:#e2e8f0;">סגירה</button></div>
+        </div>
+      `);
+    }
+  }
+</script>
+</body>
+</html>
