@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>מעגלי במשיח: שכונת המלך 3D — הבן יקיר</title>
+<script src="chabad-audio.js"></script>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
+  body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  .hud {
+    background: #0f172a; color: #fff; padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 13px; z-index: 20;
+  }
+  .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 99px; }
+  .btn-sm { background: #1e293b; color: #fff; border: 1.5px solid #475569; border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer; }
+  .btn-sm.on { background: #15803d; border-color: #4ade80; }
+  canvas { flex: 1; width: 100%; display: block; background: #86efac; }
+  .controls-bar {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.88); border: 2px solid #facc15; border-radius: 16px;
+    padding: 6px 14px; color: #fff; font-size: 12px; font-weight: 900; display: flex; gap: 12px; align-items: center;
+  }
+  .dpad-btn { background: #facc15; color: #0f172a; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 900; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="pill">🪙 צדקה: <span id="hudCoins" style="color:#facc15;">0</span></span>
+      <span class="pill">📜 מצוות: <span id="hudMitzvot" style="color:#facc15;">0 / 8</span></span>
+      <span class="pill" id="questText" style="color:#fde047;">משימה: אסוף מטבעות צדקה והבא לבית 770!</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span id="trackName" class="pill" style="color:#fde047;font-size:11px;">ניגון משיח</span>
+      <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
+      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף ניגון</button>
+      <button class="btn-sm" onclick="alert('הוראות: הזיזו את הדמות בשכונת המלך בעזרת החצים או כפתורי המסך, אספו מטבעות צדקה ועזרו לתושבים!')">📖 הוראות</button>
+    </div>
+  </div>
+
+  <canvas id="worldCanvas"></canvas>
+
+  <div class="controls-bar">
+    <span>תנועה בשכונה (חצים או לחיצה):</span>
+    <button class="dpad-btn" onclick="movePlayer(0,-28)">⬆</button>
+    <button class="dpad-btn" onclick="movePlayer(0,28)">⬇</button>
+    <button class="dpad-btn" onclick="movePlayer(28,0)">➡</button>
+    <button class="dpad-btn" onclick="movePlayer(-28,0)">⬅</button>
+  </div>
+
+<script>
+  const canvas = document.getElementById('worldCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = window.innerHeight - 52;
+
+  window.addEventListener('resize', () => {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight - 52;
+  });
+
+  const player = { x: 200, y: 240, speed: 5, coins: 0, mitzvot: 0 };
+  const keys = {};
+
+  // מבנים תלת-ממדיים בשכונת המלך
+  const BUILDINGS = [
+    { x: 110, y: 70, w: 170, h: 100, d: 28, color: '#b91c1c', roof: '#7f1d1d', label: '🕍 בית חיינו 770' },
+    { x: 460, y: 80, w: 150, h: 90, d: 24, color: '#fef3c7', roof: '#d97706', label: '📚 ספריית חב״ד' },
+    { x: 130, y: 340, w: 150, h: 85, d: 24, color: '#dbeafe', roof: '#1d4ed8', label: '🏪 מכולת חסד' },
+    { x: 520, y: 330, w: 160, h: 90, d: 26, color: '#fce7f3', roof: '#be185d', label: '🌳 גן המלך' }
+  ];
+
+  let items = [];
+  function spawnItems() {
+    items = [];
+    const icons = ['🪙', '📖', '🕯️', '🪙', '📜', '🪙', '🕯️', '👑'];
+    for (let i = 0; i < 8; i++) {
+      items.push({
+        x: 90 + Math.random() * (W - 180),
+        y: 80 + Math.random() * (H - 180),
+        icon: icons[i],
+        collected: false
+      });
+    }
+  }
+  spawnItems();
+
+  window.addEventListener('keydown', e => {
+    keys[e.key] = true;
+    if (!ChabadAudio.isPlaying()) ChabadAudio.start(1);
+  });
+  window.addEventListener('keyup', e => keys[e.key] = false);
+  canvas.addEventListener('click', e => {
+    if (!ChabadAudio.isPlaying()) ChabadAudio.start(1);
+    const rect = canvas.getBoundingClientRect();
+    player.x = e.clientX - rect.left;
+    player.y = e.clientY - rect.top;
+  });
+
+  function movePlayer(dx, dy) {
+    if (!ChabadAudio.isPlaying()) ChabadAudio.start(1);
+    player.x = Math.max(30, Math.min(W - 30, player.x + dx));
+    player.y = Math.max(30, Math.min(H - 30, player.y + dy));
+  }
+
+  function update() {
+    if (keys['ArrowUp']) player.y -= player.speed;
+    if (keys['ArrowDown']) player.y += player.speed;
+    if (keys['ArrowLeft']) player.x -= player.speed;
+    if (keys['ArrowRight']) player.x += player.speed;
+    player.x = Math.max(25, Math.min(W - 25, player.x));
+    player.y = Math.max(25, Math.min(H - 25, player.y));
+
+    items.forEach(it => {
+      if (!it.collected && Math.hypot(player.x - it.x, player.y - it.y) < 34) {
+        it.collected = true;
+        player.coins += 50;
+        player.mitzvot++;
+        ChabadAudio.sfx('coin');
+        document.getElementById('hudCoins').textContent = player.coins;
+        document.getElementById('hudMitzvot').textContent = `${player.mitzvot} / 8`;
+        if (player.mitzvot >= 8) {
+          ChabadAudio.sfx('win');
+          document.getElementById('questText').textContent = '🎉 כל הכבוד! השלמת את כל המשימות בשכונה — מתחילים סבב חדש!';
+          setTimeout(() => { player.mitzvot = 0; spawnItems(); }, 1800);
+        }
+      }
+    });
+  }
+
+  function draw3DBuilding(b) {
+    // צל עומק
+    ctx.fillStyle = 'rgba(15,23,42,0.22)';
+    ctx.fillRect(b.x + 14, b.y + 14, b.w, b.h);
+    // דופן תלת-ממדית עליונה
+    ctx.fillStyle = b.roof;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + b.d, b.y - b.d);
+    ctx.lineTo(b.x + b.w + b.d, b.y - b.d);
+    ctx.lineTo(b.x + b.w, b.y);
+    ctx.closePath();
+    ctx.fill();
+    // דופן ימנית
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(b.x + b.w, b.y);
+    ctx.lineTo(b.x + b.w + b.d, b.y - b.d);
+    ctx.lineTo(b.x + b.w + b.d, b.y + b.h - b.d);
+    ctx.lineTo(b.x + b.w, b.y + b.h);
+    ctx.closePath();
+    ctx.fill();
+    // חזית
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(b.x + 12, b.y + b.h - 32, b.w - 24, 24);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h - 15);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // שבילים בשכונה
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, H * 0.46, W, 54);
+    ctx.fillRect(W * 0.45, 0, 54, H);
+
+    BUILDINGS.forEach(draw3DBuilding);
+
+    // פריטים לאיסוף
+    ctx.font = '28px Segoe UI';
+    ctx.textAlign = 'center';
+    items.forEach(it => {
+      if (!it.collected) {
+        const bob = Math.sin(Date.now() / 220 + it.x) * 4;
+        ctx.fillText(it.icon, it.x, it.y + bob);
+      }
+    });
+
+    // דמות השחקן עם צל 3D
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + 16, 16, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '36px Segoe UI';
+    ctx.fillText('🧔🏻‍♂️', player.x, player.y + 10);
+
+    update();
+    requestAnimationFrame(draw);
+  }
+  draw();
+</script>
+</body>
+</html>

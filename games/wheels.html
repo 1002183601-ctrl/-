@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>גלגלי חסד — טנק המבצעים 3D</title>
+<script src="chabad-audio.js"></script>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
+  body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  .hud {
+    background: #0f172a; color: #fff; padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 13px;
+  }
+  .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 99px; }
+  .btn-sm { background: #1e293b; color: #fff; border: 1.5px solid #475569; border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer; }
+  .btn-sm.on { background: #15803d; border-color: #4ade80; }
+  canvas { flex: 1; width: 100%; display: block; }
+  .lane-controls {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 14px; z-index: 20;
+  }
+  .steer-btn {
+    background: #facc15; color: #0f172a; border: 3px solid #0f172a; border-radius: 14px;
+    padding: 10px 24px; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 #0f172a;
+  }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="pill">🚐 נקודות חסד: <span id="hudScore" style="color:#facc15;">0</span></span>
+      <span class="pill">🕯️ מצוות שנאספו: <span id="hudItems" style="color:#facc15;">0</span></span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span id="trackName" class="pill" style="color:#fde047;font-size:11px;">ניגון משיח</span>
+      <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
+      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף ניגון</button>
+      <button class="btn-sm" onclick="alert('הוראות: עברו בין 3 הנתיבים בכביש התלת-ממדי בעזרת החצים ימינה ושמאלה, אספו נרות שבת, תפילין וספרי קודש והימנעו ממחסומים!')">📖 הוראות</button>
+    </div>
+  </div>
+
+  <canvas id="roadCanvas"></canvas>
+
+  <div class="lane-controls">
+    <button class="steer-btn" onclick="changeLane(1)">➡ נתיב ימין</button>
+    <button class="steer-btn" onclick="changeLane(-1)">⬅ נתיב שמאל</button>
+  </div>
+
+<script>
+  const canvas = document.getElementById('roadCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = window.innerHeight - 52;
+  window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight - 52; });
+
+  let lane = 1; // 0 = שמאל, 1 = אמצע, 2 = ימין
+  let score = 0, collected = 0, roadOffset = 0;
+  let objs = [];
+
+  function changeLane(dir) {
+    if (!ChabadAudio.isPlaying()) ChabadAudio.start(0);
+    lane = Math.max(0, Math.min(2, lane + dir));
+    ChabadAudio.sfx('step');
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') changeLane(1);
+    if (e.key === 'ArrowLeft') changeLane(-1);
+  });
+
+  setInterval(() => {
+    const isHazard = Math.random() < 0.28;
+    const goodIcons = ['🕯️', '⬛', '📖', '🪙'];
+    objs.push({
+      lane: Math.floor(Math.random() * 3),
+      z: 0.05, // 0 = אופק רחוק, 1 = קרוב לרכב
+      hazard: isHazard,
+      icon: isHazard ? '🚧' : goodIcons[Math.floor(Math.random() * goodIcons.length)]
+    });
+  }, 950);
+
+  function project(laneIdx, z) {
+    const horizonY = H * 0.34;
+    const y = horizonY + (H - horizonY) * (z * z);
+    const roadHalfW = (W * 0.08) + (W * 0.36) * z;
+    const laneOffset = (laneIdx - 1) * (roadHalfW * 0.62);
+    return { x: W / 2 + laneOffset, y, scale: 0.3 + z * 1.1 };
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    // שמיים ושדות
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 0, W, H * 0.34);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(0, H * 0.34, W, H * 0.66);
+
+    // כביש בפרספקטיבה 3D
+    const hy = H * 0.34;
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - W * 0.08, hy);
+    ctx.lineTo(W / 2 + W * 0.08, hy);
+    ctx.lineTo(W / 2 + W * 0.44, H);
+    ctx.lineTo(W / 2 - W * 0.44, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // פסי הפרדה נעים
+    roadOffset = (roadOffset + 0.03) % 1;
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([24, 24]);
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - W * 0.025, hy); ctx.lineTo(W / 2 - W * 0.14, H);
+    ctx.moveTo(W / 2 + W * 0.025, hy); ctx.lineTo(W / 2 + W * 0.14, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // עדכון וציור עצמים על הכביש
+    objs.forEach((o, idx) => {
+      o.z += 0.014;
+      const p = project(o.lane, o.z);
+      ctx.font = `${Math.round(34 * p.scale)}px Segoe UI`;
+      ctx.textAlign = 'center';
+      ctx.fillText(o.icon, p.x, p.y);
+
+      if (o.z > 0.86 && o.z < 0.98 && o.lane === lane) {
+        if (o.hazard) {
+          score = Math.max(0, score - 40);
+          ChabadAudio.sfx('hit');
+        } else {
+          score += 50; collected++;
+          ChabadAudio.sfx('coin');
+        }
+        document.getElementById('hudScore').textContent = score;
+        document.getElementById('hudItems').textContent = collected;
+        objs.splice(idx, 1);
+      } else if (o.z >= 1.05) {
+        objs.splice(idx, 1);
+      }
+    });
+
+    // טנק המבצעים של השחקן
+    const car = project(lane, 0.92);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(car.x, car.y + 14, 34, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '56px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('🚐', car.x, car.y + 8);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(car.x - 36, car.y - 36, 72, 16);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 10px Segoe UI';
+    ctx.fillText('טנק המבצעים', car.x, car.y - 24);
+
+    requestAnimationFrame(loop);
+  }
+  loop();
+</script>
+</body>
+</html>

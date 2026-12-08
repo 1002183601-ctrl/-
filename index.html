@@ -4,250 +4,232 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>הבן יקיר — פורטל המשחקים היהודי</title>
+  <script src="games/chabad-audio.js"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
     body {
       margin: 0;
-      background-color: #fdfbf2;
-      background-image:
-        radial-gradient(#fde047 2.5px, transparent 2.5px),
-        radial-gradient(#93c5fd 2.5px, transparent 2.5px),
-        radial-gradient(#f9a8d4 2.5px, transparent 2.5px);
-      background-size: 96px 96px;
-      background-position: 0 0, 32px 32px, 64px 64px;
+      background: radial-gradient(circle at 50% 0%, #fef9c3 0%, #f8fafc 45%, #e0f2fe 100%);
       color: #1e293b;
       overflow-x: hidden;
+      perspective: 1200px;
     }
 
-    /* ==================== מסך פתיחה לאתר: הבן יקיר ==================== */
+    /* ==================== מסך פתיחה תלת-ממדי: הבן יקיר ==================== */
     #splashScreen {
       position: fixed; inset: 0; z-index: 999;
-      background: radial-gradient(circle at 50% 35%, #fef9c3 0%, #bae6fd 55%, #0284c7 100%);
+      background: radial-gradient(circle at 50% 35%, #fef08a 0%, #38bdf8 55%, #1e3a8a 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 20px; text-align: center;
-      transition: opacity 0.65s ease, transform 0.65s ease;
+      transition: opacity 0.7s ease, transform 0.7s ease;
     }
-    #splashScreen.fade-out {
-      opacity: 0; transform: scale(1.06); pointer-events: none;
-    }
-    .splash-cloud {
-      position: absolute; font-size: 4.5rem; opacity: 0.75; pointer-events: none;
-      animation: driftCloud 18s linear infinite;
-    }
-    @keyframes driftCloud {
-      0% { transform: translateX(-15vw); }
-      50% { transform: translateX(15vw); }
-      100% { transform: translateX(-15vw); }
-    }
-    .splash-card {
+    #splashScreen.fade-out { opacity: 0; transform: scale(1.08) translateZ(80px); pointer-events: none; }
+
+    .splash-3d-stage {
       position: relative; z-index: 2;
-      background: rgba(255, 255, 255, 0.94);
+      transform-style: preserve-3d;
+      animation: float3D 4s ease-in-out infinite;
+    }
+    @keyframes float3D {
+      0%, 100% { transform: rotateX(3deg) rotateY(-3deg) translateY(0); }
+      50% { transform: rotateX(-2deg) rotateY(3deg) translateY(-10px); }
+    }
+
+    .splash-card {
+      background: linear-gradient(180deg, #ffffff 0%, #fefce8 100%);
       border: 5px solid #eab308;
-      border-radius: 28px;
-      max-width: 540px; width: 100%;
-      padding: 32px 26px;
-      box-shadow: 0 22px 55px rgba(15, 23, 42, 0.28), inset 0 0 0 4px #fef08a;
-      animation: popIn 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 30px;
+      max-width: 560px; width: 100%;
+      padding: 32px 28px;
+      box-shadow:
+        0 14px 0 #ca8a04,
+        0 28px 60px rgba(15, 23, 42, 0.42),
+        inset 0 0 0 4px #fef08a;
     }
-    @keyframes popIn {
-      0% { opacity: 0; transform: translateY(30px) scale(0.92); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    .crown-3d {
+      font-size: 4.5rem; display: inline-block;
+      filter: drop-shadow(0 10px 12px rgba(180, 83, 9, 0.45));
+      animation: crownSpin 3s ease-in-out infinite;
     }
-    .crown-bounce {
-      font-size: 4rem; display: inline-block;
-      animation: crownFloat 2.4s ease-in-out infinite;
-      filter: drop-shadow(0 6px 10px rgba(234, 179, 8, 0.45));
-    }
-    @keyframes crownFloat {
-      0%, 100% { transform: translateY(0) rotate(-3deg); }
-      50% { transform: translateY(-10px) rotate(3deg); }
+    @keyframes crownSpin {
+      0%, 100% { transform: translateY(0) scale(1) rotate(-4deg); }
+      50% { transform: translateY(-10px) scale(1.08) rotate(4deg); }
     }
     .splash-title {
-      margin: 6px 0 4px;
-      font-size: 3rem; font-weight: 900;
+      margin: 4px 0; font-size: 3.3rem; font-weight: 900;
       background: linear-gradient(180deg, #1e3a8a 0%, #0284c7 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      letter-spacing: -1px;
+      text-shadow: 0 4px 12px rgba(2, 132, 199, 0.18);
     }
     .splash-sub {
-      font-size: 1.05rem; font-weight: 800; color: #92400e;
-      background: #fef3c7; border: 1.5px solid #f59e0b;
-      display: inline-block; padding: 4px 16px; border-radius: 999px;
-      margin-bottom: 14px;
-    }
-    .splash-desc {
-      font-size: 0.95rem; line-height: 1.6; color: #334155; margin: 0 0 22px;
+      font-size: 1.05rem; font-weight: 900; color: #78350f;
+      background: #fde047; border: 2px solid #ca8a04;
+      display: inline-block; padding: 4px 18px; border-radius: 999px;
+      box-shadow: 0 3px 0 #ca8a04; margin-bottom: 14px;
     }
     .enter-portal-btn {
       background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
       color: #0f172a; border: 3px solid #0f172a;
-      border-radius: 16px; padding: 14px 36px;
+      border-radius: 18px; padding: 15px 38px;
       font-size: 1.25rem; font-weight: 900; cursor: pointer;
-      box-shadow: 0 6px 0 #0f172a;
+      box-shadow: 0 7px 0 #0f172a, 0 14px 24px rgba(0,0,0,0.25);
       transition: transform 0.15s, box-shadow 0.15s;
-      display: inline-flex; align-items: center; gap: 10px;
     }
-    .enter-portal-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #0f172a; }
-    .enter-portal-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #0f172a; }
+    .enter-portal-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 0 #0f172a, 0 18px 28px rgba(0,0,0,0.3); }
+    .enter-portal-btn:active { transform: translateY(4px); box-shadow: 0 3px 0 #0f172a; }
 
-    /* ==================== קישוטי רקע והדר ==================== */
-    .bg-decor { position: fixed; font-size: 2.3rem; opacity: 0.8; pointer-events: none; z-index: 0; animation: floatY 5s ease-in-out infinite; }
-    @keyframes floatY { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-16px) rotate(4deg); } }
-
-    .portal-wrap { position: relative; z-index: 1; max-width: 820px; margin: 18px auto 60px; padding: 0 14px; }
+    /* ==================== סרגל ניווט וניגוני חב"ד ==================== */
+    .portal-wrap { position: relative; z-index: 1; max-width: 900px; margin: 18px auto 60px; padding: 0 14px; }
     .portal-header {
-      background: #ffffff; border: 3px solid #eab308;
-      border-radius: 20px; padding: 14px 20px; margin-bottom: 18px;
-      box-shadow: 0 8px 22px rgba(0,0,0,0.07);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 3px solid #eab308;
+      border-radius: 22px; padding: 14px 20px; margin-bottom: 18px;
+      box-shadow: 0 6px 0 #cbd5e1, 0 12px 28px rgba(0,0,0,0.09);
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
     }
     .brand-box { display: flex; align-items: center; gap: 12px; }
     .brand-logo {
-      width: 52px; height: 52px; border-radius: 14px;
-      background: linear-gradient(135deg, #fef08a, #facc15);
-      border: 2.5px solid #0f172a;
-      display: flex; align-items: center; justify-content: center; font-size: 1.9rem;
+      width: 54px; height: 54px; border-radius: 16px;
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      border: 2.5px solid #0f172a; box-shadow: 0 4px 0 #0f172a;
+      display: flex; align-items: center; justify-content: center; font-size: 2rem;
     }
-    .brand-box h1 { margin: 0; font-size: 1.65rem; color: #0f172a; font-weight: 900; }
-    .brand-box p { margin: 2px 0 0; font-size: 0.82rem; color: #64748b; font-weight: 700; }
+    .brand-box h1 { margin: 0; font-size: 1.75rem; color: #0f172a; font-weight: 900; }
+    .brand-box p { margin: 2px 0 0; font-size: 0.82rem; color: #475569; font-weight: 800; }
 
-    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .hdr-btn {
-      background: #f8fafc; border: 2px solid #cbd5e1; color: #0f172a;
-      border-radius: 12px; padding: 7px 14px; font-weight: 900; font-size: 0.85rem;
-      cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+      background: #ffffff; border: 2px solid #94a3b8; color: #0f172a;
+      border-radius: 12px; padding: 7px 13px; font-weight: 900; font-size: 0.82rem;
+      cursor: pointer; box-shadow: 0 3px 0 #94a3b8; transition: all 0.15s;
     }
-    .hdr-btn:hover { border-color: #eab308; background: #fefce8; transform: translateY(-1px); }
-    .hdr-btn.music-on { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .hdr-btn:hover { transform: translateY(-2px); border-color: #eab308; }
+    .hdr-btn.on { background: #dcfce7; border-color: #16a34a; color: #14532d; box-shadow: 0 3px 0 #16a34a; }
+    .track-pill {
+      background: #fef9c3; border: 1.5px solid #eab308; color: #713f12;
+      padding: 6px 12px; border-radius: 99px; font-size: 0.78rem; font-weight: 900;
+    }
 
-    /* קטגוריות וכרטיסים */
-    .cat-bar { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; }
+    /* קטגוריות וכרטיסי משחק בעומק תלת-ממדי */
+    .cat-bar { display: flex; align-items: center; gap: 10px; margin: 24px 0 14px; }
     .cat-bar::before, .cat-bar::after { content: ""; flex: 1; height: 2px; border-bottom: 2px dashed #cbd5e1; }
     .cat-pill {
       background: #ffffff; border: 2px solid #cbd5e1; border-radius: 999px;
-      padding: 5px 20px; font-weight: 900; font-size: 0.92rem; color: #1e293b;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      padding: 5px 22px; font-weight: 900; font-size: 0.95rem; color: #0f172a;
+      box-shadow: 0 3px 0 #cbd5e1;
     }
-    .recent-row {
-      display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
-      background: rgba(255,255,255,0.9); border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 10px;
-    }
-    .recent-item {
-      width: 102px; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px;
-      padding: 6px; text-align: center; cursor: pointer; transition: transform 0.15s;
-    }
-    .recent-item:hover { transform: translateY(-2px); border-color: #eab308; }
-    .recent-thumb { height: 50px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; }
-    .recent-title { font-size: 11px; font-weight: 800; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
-    @media (max-width: 640px) { .games-grid { grid-template-columns: repeat(2, 1fr); } }
+    .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 700px) { .games-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 460px) { .games-grid { grid-template-columns: 1fr; } }
 
     .game-card {
-      position: relative; background: #ffffff; border: 2px solid #cbd5e1;
-      border-radius: 16px; padding: 9px; display: flex; flex-direction: column;
-      box-shadow: 0 5px 14px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      position: relative; background: #ffffff; border: 2.5px solid #cbd5e1;
+      border-radius: 20px; padding: 11px; display: flex; flex-direction: column;
+      box-shadow: 0 7px 0 #cbd5e1, 0 14px 26px rgba(15, 23, 42, 0.08);
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.2s;
     }
-    .game-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.12); border-color: #eab308; }
-    .game-card.coming-soon { border-style: dashed; opacity: 0.9; }
+    .game-card:hover {
+      transform: translateY(-7px) rotateX(4deg) rotateY(-2deg);
+      border-color: #eab308;
+      box-shadow: 0 11px 0 #eab308, 0 22px 36px rgba(15, 23, 42, 0.16);
+    }
 
     .card-cover {
-      position: relative; height: 122px; border-radius: 12px;
-      display: flex; align-items: center; justify-content: center; font-size: 3.3rem; overflow: hidden;
+      position: relative; height: 132px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 3.6rem;
+      box-shadow: inset 0 -10px 20px rgba(0,0,0,0.12), inset 0 4px 10px rgba(255,255,255,0.6);
+      overflow: hidden;
     }
-    .card-cover span.game-ico { transition: transform 0.25s ease; }
-    .game-card:hover .card-cover span.game-ico { transform: scale(1.14) rotate(-4deg); }
+    .game-ico {
+      filter: drop-shadow(0 8px 8px rgba(0,0,0,0.25));
+      transition: transform 0.3s ease;
+    }
+    .game-card:hover .game-ico { transform: scale(1.18) translateY(-4px) rotate(-5deg); }
 
     .fav-btn {
-      position: absolute; top: 6px; left: 6px; width: 28px; height: 28px;
-      border-radius: 50%; border: none; background: rgba(255,255,255,0.92);
-      cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center;
+      position: absolute; top: 8px; left: 8px; width: 30px; height: 30px;
+      border-radius: 50%; border: 1.5px solid #cbd5e1; background: rgba(255,255,255,0.94);
+      cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
     }
-    .fav-btn.active { color: #ef4444; }
-    .ribbon-new {
-      position: absolute; top: 6px; right: -4px; background: #ef4444; color: #fff;
-      font-size: 10px; font-weight: 900; padding: 2px 9px; border-radius: 4px;
-    }
-    .soon-badge {
-      position: absolute; background: #facc15; color: #0f172a; border: 2px solid #0f172a;
-      font-weight: 900; font-size: 12px; padding: 4px 12px; border-radius: 8px; transform: rotate(-6deg);
+    .fav-btn.active { color: #ef4444; border-color: #ef4444; }
+    .ribbon-3d {
+      position: absolute; top: 8px; right: 8px; background: #16a34a; color: #fff;
+      font-size: 10px; font-weight: 900; padding: 3px 9px; border-radius: 8px;
+      box-shadow: 0 2px 0 #14532d;
     }
     .tag-pill {
-      align-self: center; margin-top: -10px; z-index: 2;
-      background: #fef08a; border: 1.5px solid #eab308; color: #713f12;
-      font-size: 10px; font-weight: 900; padding: 1px 10px; border-radius: 999px;
+      align-self: center; margin-top: -11px; z-index: 2;
+      background: #fef08a; border: 2px solid #eab308; color: #713f12;
+      font-size: 10.5px; font-weight: 900; padding: 2px 12px; border-radius: 999px;
+      box-shadow: 0 2px 0 #eab308;
     }
-    .card-title { margin: 6px 0 4px; font-size: 0.95rem; font-weight: 900; text-align: center; color: #0f172a; }
-    .card-desc { font-size: 0.74rem; color: #475569; line-height: 1.38; text-align: right; flex: 1; margin-bottom: 10px; }
+    .card-title { margin: 8px 0 4px; font-size: 1rem; font-weight: 900; text-align: center; color: #0f172a; }
+    .card-desc { font-size: 0.76rem; color: #475569; line-height: 1.42; text-align: right; flex: 1; margin-bottom: 12px; }
     .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
     .age-tag {
-      background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
-      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px;
+      background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #334155;
+      font-size: 10.5px; font-weight: 800; padding: 4px 9px; border-radius: 8px;
     }
     .play-btn {
-      background: #facc15; border: 1.5px solid #ca8a04; color: #0f172a;
-      font-size: 11px; font-weight: 900; padding: 5px 13px; border-radius: 8px;
-      cursor: pointer; display: flex; align-items: center; gap: 4px;
+      background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+      border: 2px solid #0f172a; color: #0f172a;
+      font-size: 12px; font-weight: 900; padding: 6px 15px; border-radius: 10px;
+      cursor: pointer; box-shadow: 0 3px 0 #0f172a; transition: transform 0.12s;
     }
-    .play-btn:hover { background: #fde047; }
-    .play-btn:disabled { background: #e2e8f0; border-color: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+    .play-btn:hover { transform: translateY(-2px); }
+    .play-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0f172a; }
 
-    /* מודאלים */
+    /* מודאל משחק והוראות */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100;
-      display: none; align-items: center; justify-content: center; padding: 12px;
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.82); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 10px;
     }
     .modal-backdrop.open { display: flex; }
     .game-player-box {
-      width: 100%; max-width: 1000px; background: #fff; border: 4px solid #facc15;
-      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      width: 100%; max-width: 1050px; background: #fff; border: 4px solid #facc15;
+      border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
     }
     .player-top {
       background: #0f172a; color: #fff; padding: 10px 16px;
       display: flex; align-items: center; justify-content: space-between; font-weight: 900;
     }
-    .player-frame { width: 100%; height: 80vh; border: none; background: #f8fafc; }
+    .player-frame { width: 100%; height: 82vh; border: none; background: #f8fafc; }
 
     .help-box {
-      background: #ffffff; border: 4px solid #eab308; border-radius: 20px;
-      max-width: 500px; width: 100%; padding: 22px; text-align: right;
+      background: #ffffff; border: 4px solid #eab308; border-radius: 22px;
+      max-width: 520px; width: 100%; padding: 24px; text-align: right;
+      box-shadow: 0 10px 0 #ca8a04, 0 24px 50px rgba(0,0,0,0.4);
     }
     .help-step {
       display: flex; align-items: flex-start; gap: 10px;
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 10px 12px; margin-bottom: 10px;
+      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px;
     }
   </style>
 </head>
 <body>
 
-  <!-- ==================== מסך פתיחה לאתר: הבן יקיר ==================== -->
+  <!-- מסך פתיחה תלת-ממדי לאתר: הבן יקיר -->
   <div id="splashScreen">
-    <div class="splash-cloud" style="top:10%; left:8%;">☁️</div>
-    <div class="splash-cloud" style="top:22%; right:10%; animation-delay:-5s;">☁️</div>
-    <div class="splash-cloud" style="bottom:14%; left:14%; animation-delay:-9s;">☁️</div>
-
-    <div class="splash-card">
-      <div class="crown-bounce">👑</div>
-      <h1 class="splash-title">הבן יקיר</h1>
-      <div class="splash-sub">עולם של משחקים, מצוות וערכים</div>
-      <p class="splash-desc">
-        ברוכים הבאים לאתר <strong>"הבן יקיר"</strong>! כאן מחכים לכם משחקים אינטראקטיביים מלאי שמחה,
-        מנגינות חסידיות, בניית איים, מבצע תפילין ועוד הפתעות מרתקות לכל המשפחה.
-      </p>
-      <button class="enter-portal-btn" onclick="enterPortal()">
-        <span>▶ כניסה לאתר הבן יקיר</span>
-      </button>
+    <div class="splash-3d-stage">
+      <div class="splash-card">
+        <div class="crown-3d">👑</div>
+        <h1 class="splash-title">הבן יקיר</h1>
+        <div class="splash-sub">עולם המשחקים היהודי בתלת-ממד</div>
+        <p style="font-size:0.98rem;line-height:1.65;color:#334155;margin:0 0 22px;">
+          ברוכים הבאים לפורטל <strong>"הבן יקיר"</strong>! 6 משחקים מלאים ועשירים מחכים לכם כאן עם
+          <strong>ניגוני חב"ד שמחים</strong> ("משיח משיח", "יחי אדוננו", ניגוני הקפות),
+          עולמות תלת-ממדיים, משימות, שדרוגים והרפתקאות לכל המשפחה!
+        </p>
+        <button class="enter-portal-btn" onclick="enterPortal()">
+          ▶ כניסה לאתר הבן יקיר (עם ניגון משיח)
+        </button>
+      </div>
     </div>
   </div>
-
-  <!-- קישוטי רקע -->
-  <div class="bg-decor" style="top:8%; left:4%;">🎈</div>
-  <div class="bg-decor" style="top:35%; left:7%; animation-delay:1s;">🪁</div>
-  <div class="bg-decor" style="top:70%; left:5%; animation-delay:2s;">🎈</div>
-  <div class="bg-decor" style="top:18%; right:5%; animation-delay:1.5s;">🪁</div>
-  <div class="bg-decor" style="top:55%; right:4%; animation-delay:0.5s;">🎈</div>
 
   <div class="portal-wrap">
     <header class="portal-header">
@@ -255,19 +237,16 @@
         <div class="brand-logo">👑</div>
         <div>
           <h1>הבן יקיר</h1>
-          <p>פורטל המשחקים היהודי — הרפתקאות, בנייה ומצוות</p>
+          <p>6 משחקים פעילים בתלת-ממד • ניגוני חב״ד • מצוות וערכים</p>
         </div>
       </div>
       <div class="top-actions">
-        <button id="portalMusicBtn" class="hdr-btn" onclick="togglePortalMusic()">🔇 מנגינת רקע</button>
-        <button class="hdr-btn" onclick="openHelpModal()">📖 הוראות האתר</button>
+        <span id="trackName" class="track-pill">ניגון משיח (משיח! משיח!)</span>
+        <button id="musicBtn" class="hdr-btn" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
+        <button class="hdr-btn" onclick="ChabadAudio.nextTrack()">⏭ החלף ניגון</button>
+        <button class="hdr-btn" onclick="openHelpModal()">📖 הוראות</button>
       </div>
     </header>
-
-    <div id="recentSection" style="display:none;">
-      <div class="cat-bar"><span class="cat-pill">שיחקתם לאחרונה</span></div>
-      <div id="recentList" class="recent-row"></div>
-    </div>
 
     <div id="catalogContainer"></div>
   </div>
@@ -286,109 +265,52 @@
     </div>
   </div>
 
-  <!-- חלון הוראות האתר -->
+  <!-- חלון הוראות -->
   <div id="helpModal" class="modal-backdrop">
     <div class="help-box">
-      <h2 style="margin:0 0 12px;text-align:center;color:#0f172a;">📖 הוראות שימוש באתר "הבן יקיר"</h2>
-      <div class="help-step">
-        <span style="font-size:1.5rem;">🎮</span>
-        <div><strong>בחירת משחק:</strong> לחצו על כפתור <em>"▶ לשחק"</em> בכל משחק פתוח כדי להפעיל אותו מיד עם אנימציות ומנגינת רקע.</div>
-      </div>
-      <div class="help-step">
-        <span style="font-size:1.5rem;">🎵</span>
-        <div><strong>מנגינות ואפקטים:</strong> בכל משחק ובדף הבית יש כפתור <em>מנגינת רקע</em> למעלה להפעלה או השתקה של הניגון.</div>
-      </div>
-      <div class="help-step">
-        <span style="font-size:1.5rem;">📖</span>
-        <div><strong>הוראות בתוך כל משחק:</strong> בתוך כל משחק מחכה לכם כפתור <em>"הוראות"</em> שמסביר בדיוק איך לצבור נקודות ולהתקדם.</div>
-      </div>
-      <div class="help-step">
-        <span style="font-size:1.5rem;">♥</span>
-        <div><strong>מועדפים והיסטוריה:</strong> סמנו לב על המשחקים האהובים עליכם — האתר זוכר אוטומטית מה שיחקתם לאחרונה.</div>
-      </div>
+      <h2 style="margin:0 0 12px;text-align:center;color:#0f172a;">📖 הוראות האתר "הבן יקיר"</h2>
+      <div class="help-step"><span style="font-size:1.5rem;">🎮</span><div><strong>כל 6 המשחקים פתוחים:</strong> לחצו על <em>"▶ לשחק"</em> בכל כרטיס כדי להיכנס מיד למשחק מלא.</div></div>
+      <div class="help-step"><span style="font-size:1.5rem;">🎵</span><div><strong>ניגוני חב"ד:</strong> תוכלו להחליף בכל רגע בין "ניגון משיח", "יחי אדוננו" ו"ניגון הקפות" דרך כפתור <em>החלף ניגון</em>.</div></div>
+      <div class="help-step"><span style="font-size:1.5rem;">🏆</span><div><strong>התקדמות ושדרוגים:</strong> בכל משחק יש שלבים, חנות שדרוגים, ניקוד ומשימות מגוונות.</div></div>
       <div style="text-align:center;margin-top:14px;">
-        <button class="play-btn" onclick="closeHelpModal()" style="margin:0 auto;padding:8px 24px;font-size:13px;">הבנתי, בואו נשחק!</button>
+        <button class="play-btn" onclick="closeHelpModal()" style="padding:8px 26px;font-size:13px;">הבנתי, בואו נשחק!</button>
       </div>
     </div>
   </div>
 
   <script>
-    // מנגינת רקע נעימה לפורטל באמצעות Web Audio API
-    let audioCtx = null, portalMusicOn = false, portalTimer = null, noteIdx = 0;
-    const PORTAL_MELODY = [261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 329.63, 293.66, 349.23, 440.00, 392.00, 329.63];
-
-    function playTone(freq, dur = 0.28, vol = 0.04) {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
-    }
-
-    function togglePortalMusic(forceState) {
-      portalMusicOn = typeof forceState === 'boolean' ? forceState : !portalMusicOn;
-      const btn = document.getElementById('portalMusicBtn');
-      if (portalMusicOn) {
-        btn.textContent = '🎵 מנגינה פועלת';
-        btn.classList.add('music-on');
-        clearInterval(portalTimer);
-        portalTimer = setInterval(() => {
-          if (!portalMusicOn || document.getElementById('playerModal').classList.contains('open')) return;
-          playTone(PORTAL_MELODY[noteIdx % PORTAL_MELODY.length], 0.35, 0.035);
-          noteIdx++;
-        }, 420);
-      } else {
-        btn.textContent = '🔇 מנגינת רקע';
-        btn.classList.remove('music-on');
-        clearInterval(portalTimer);
-      }
-    }
-
     function enterPortal() {
       const splash = document.getElementById('splashScreen');
       splash.classList.add('fade-out');
-      playTone(523.25, 0.25, 0.06);
-      setTimeout(() => playTone(659.25, 0.35, 0.06), 120);
-      togglePortalMusic(true);
-      setTimeout(() => { splash.style.display = 'none'; }, 650);
+      ChabadAudio.start(0); // מתחיל מיד בניגון "משיח משיח"
+      setTimeout(() => { splash.style.display = 'none'; }, 700);
     }
 
     function openHelpModal() { document.getElementById('helpModal').classList.add('open'); }
     function closeHelpModal() { document.getElementById('helpModal').classList.remove('open'); }
 
     const GAMES = [
-      { id: 'tefillin', category: 'בונים, מבשלים ומנהלים', title: 'הנחת?! מבצע תפילין', tag: 'יהודים', age: 'מגיל 7', isNew: true, icon: '⬛', bg: '#c7d2fe', desc: 'עומדים בדוכן עם החבר, שואלים עוברים ושבים ומניחים בהם בחיות המלך.', url: 'games/tefillin.html' },
-      { id: 'torakid', category: 'בונים, מבשלים ומנהלים', title: 'ענני הגאולה (ToraKid)', tag: 'יהודים', age: 'מגיל 7', isNew: true, icon: '🏝️', bg: '#a7f3d0', desc: 'בונים אי משלכם, מגדלים יבולים בגן, סוחרים בבורסה ומקימים ברית.', url: 'games/torakid.html' },
-      { id: 'g1', category: 'הרפתקאות ופעולה', title: 'מעגלי במשיח: שכונת המלך', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🏘️', bg: '#bbf7d0', desc: 'עולם פתוח מרתק בשכונת המלך. מסתובבים ברחוב, פוגשים דמויות ואוספים מצוות.', url: '' },
-      { id: 'g2', category: 'הרפתקאות ופעולה', title: 'ייעוד הגאולה - המסע', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🏔️', bg: '#fef08a', desc: 'מסע בעולם פתוח, מביאים את השליחים למחוז חפצם ובונים קהילות.', url: '' },
-      { id: 'g3', category: 'הרפתקאות ופעולה', title: 'גלגלי חסד', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🚗', bg: '#bae6fd', desc: 'נוהגים ברחבי הארץ, עוזרים ליהודים בדרך ואוספים נקודות חסד.', url: '' },
-      { id: 'g5', category: 'בונים, מבשלים ומנהלים', title: 'המטבח היהודי', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🥖', bg: '#fde68a', desc: 'מבשלים בשר עם סבתא שושנה: מכינים קציצות, מהדקים כיסונים ומרדדים בצק.', url: '' }
+      { id: 'tefillin', category: 'מצוות, בנייה וניהול', title: 'הנחת?! מבצע תפילין 3D', tag: 'מבצעים', age: 'מגיל 7', badge: 'חדש 3D!', icon: '⬛', bg: 'linear-gradient(135deg,#c7d2fe,#818cf8)', desc: 'מנהלים דוכן תפילין ברחוב תלת-ממדי, משדרגים שלטים, מניחים תפילין של יד וראש וצוברים חיות המלך.', url: 'games/tefillin.html' },
+      { id: 'torakid', category: 'מצוות, בנייה וניהול', title: 'ענני הגאולה (ToraKid 3D)', tag: 'בנייה וניהול', age: 'מגיל 7', badge: 'עולם פתוח', icon: '🏝️', bg: 'linear-gradient(135deg,#a7f3d0,#34d399)', desc: 'מפתחים אי מעופף בתלת-ממד, קוצרים חיטה, כורים זהב, בונים מבנים וסוחרים בבורסת השבטים.', url: 'games/torakid.html' },
+      { id: 'kitchen', category: 'מצוות, בנייה וניהול', title: 'המטבח היהודי של סבתא שושנה', tag: 'בישול ואירוח', age: 'מגיל 6', badge: 'משחק מלא!', icon: '🍲', bg: 'linear-gradient(135deg,#fde68a,#f59e0b)', desc: 'מכינים חלות לשבת, מרק עוף, קציצות וכיסונים לפי הזמנות האורחים במטבח תלת-ממדי.', url: 'games/kitchen.html' },
+      { id: 'neighborhood', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'מעגלי במשיח: שכונת המלך', tag: 'עולם פתוח', age: 'מגיל 7', badge: 'משחק מלא!', icon: '🏘️', bg: 'linear-gradient(135deg,#bbf7d0,#22c55e)', desc: 'מסתובבים בשכונת המלך התלת-ממדית (770, בית הכנסת, גן השעשועים), עוזרים לתושבים ואוספים מטבעות צדקה.', url: 'games/neighborhood.html' },
+      { id: 'journey', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'ייעוד הגאולה - מסע השליחים', tag: 'הרפתקאות', age: 'מגיל 7', badge: 'משחק מלא!', icon: '🏔️', bg: 'linear-gradient(135deg,#fef08a,#eab308)', desc: 'יוצאים למסע ברחבי העולם, מביאים שליחים לערים רחוקות, מקימים בתי חב״ד ומאירים את העולם.', url: 'games/journey.html' },
+      { id: 'chesed_wheels', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'גלגלי חסד — טנק המבצעים', tag: 'נהיגה ופעולה', age: 'מגיל 6', badge: 'משחק מלא!', icon: '🚐', bg: 'linear-gradient(135deg,#bae6fd,#0284c7)', desc: 'נוהגים בטנק המבצעים בכביש תלת-ממדי, אוספים נרות שבת וסידורים ועוזרים ליהודים בדרך.', url: 'games/wheels.html' }
     ];
 
-    let favs = JSON.parse(localStorage.getItem('hy_favs') || '[]');
-    let recent = JSON.parse(localStorage.getItem('hy_recent') || '[]');
+    let favs = JSON.parse(localStorage.getItem('hy_favs_v2') || '[]');
 
     function toggleFav(e, id) {
       e.stopPropagation();
       favs = favs.includes(id) ? favs.filter(x => x !== id) : [...favs, id];
-      localStorage.setItem('hy_favs', JSON.stringify(favs));
+      localStorage.setItem('hy_favs_v2', JSON.stringify(favs));
       renderPortal();
     }
 
     function launchGame(id) {
       const g = GAMES.find(x => x.id === id);
-      if (!g || g.soon || !g.url) return;
-      recent = [id, ...recent.filter(x => x !== id)].slice(0, 5);
-      localStorage.setItem('hy_recent', JSON.stringify(recent));
-      renderRecent();
-
+      if (!g) return;
+      ChabadAudio.stop(); // עוצר מנגינת פורטל כדי שהמשחק ינגן בעצמו
       document.getElementById('activeGameTitle').textContent = 'הבן יקיר — ' + g.title;
       document.getElementById('openNewTabBtn').href = g.url;
       document.getElementById('gameIframe').src = g.url;
@@ -400,22 +322,7 @@
       document.getElementById('gameIframe').src = '';
     }
 
-    function renderRecent() {
-      const sec = document.getElementById('recentSection');
-      const list = document.getElementById('recentList');
-      const items = recent.map(id => GAMES.find(g => g.id === id)).filter(Boolean);
-      if (!items.length) { sec.style.display = 'none'; return; }
-      sec.style.display = 'block';
-      list.innerHTML = items.map(g => `
-        <div class="recent-item" onclick="launchGame('${g.id}')">
-          <div class="recent-thumb" style="background:${g.bg};">${g.icon}</div>
-          <div class="recent-title">${g.title}</div>
-        </div>
-      `).join('');
-    }
-
     function renderPortal() {
-      renderRecent();
       const categories = [...new Set(GAMES.map(g => g.category))];
       const container = document.getElementById('catalogContainer');
       container.innerHTML = categories.map(cat => {
@@ -424,23 +331,20 @@
           <div class="cat-bar"><span class="cat-pill">${cat}</span></div>
           <div class="games-grid">
             ${catGames.map(g => `
-              <div class="game-card ${g.soon ? 'coming-soon' : ''}">
+              <div class="game-card" onclick="launchGame('${g.id}')" style="cursor:pointer;">
                 <div class="card-cover" style="background:${g.bg};">
                   <button class="fav-btn ${favs.includes(g.id) ? 'active' : ''}" onclick="toggleFav(event, '${g.id}')">
                     ${favs.includes(g.id) ? '♥' : '♡'}
                   </button>
-                  ${g.isNew ? '<span class="ribbon-new">חדש!</span>' : ''}
+                  <span class="ribbon-3d">${g.badge}</span>
                   <span class="game-ico">${g.icon}</span>
-                  ${g.soon ? '<div class="soon-badge">בקרוב!</div>' : ''}
                 </div>
                 <span class="tag-pill">${g.tag}</span>
                 <div class="card-title">${g.title}</div>
                 <div class="card-desc">${g.desc}</div>
                 <div class="card-footer">
                   <span class="age-tag">${g.age}</span>
-                  <button class="play-btn" ${g.soon ? 'disabled' : `onclick="launchGame('${g.id}')"`}>
-                    ${g.soon ? 'בקרוב' : '▶ לשחק'}
-                  </button>
+                  <button class="play-btn" onclick="event.stopPropagation(); launchGame('${g.id}')">▶ לשחק</button>
                 </div>
               </div>
             `).join('')}
