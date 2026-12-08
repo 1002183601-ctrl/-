@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>פורטל המשחקים היהודי</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background-color: #fdfbf2;
+      background-image: radial-gradient(#fde047 2px, transparent 2px), radial-gradient(#93c5fd 2px, transparent 2px), radial-gradient(#f9a8d4 2px, transparent 2px);
+      background-size: 90px 90px;
+      background-position: 0 0, 30px 30px, 60px 60px;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+    .bg-decor { position: fixed; font-size: 2.2rem; opacity: 0.75; pointer-events: none; z-index: 0; animation: floatY 5s ease-in-out infinite; }
+    @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+
+    .portal-wrap { position: relative; z-index: 1; max-width: 780px; margin: 20px auto 60px; padding: 0 14px; }
+    .portal-header {
+      text-align: center; background: #ffffff; border: 3px solid #facc15;
+      border-radius: 18px; padding: 14px 20px; margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+    }
+    .portal-header h1 { margin: 0; font-size: 1.7rem; color: #0f172a; font-weight: 900; }
+    .portal-header p { margin: 4px 0 0; font-size: 0.85rem; color: #64748b; }
+
+    .cat-bar { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; }
+    .cat-bar::before, .cat-bar::after { content: ""; flex: 1; height: 2px; border-bottom: 2px dashed #cbd5e1; }
+    .cat-pill {
+      background: #ffffff; border: 2px solid #cbd5e1; border-radius: 999px;
+      padding: 4px 18px; font-weight: 900; font-size: 0.9rem; color: #1e293b;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .recent-row {
+      display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+      background: rgba(255,255,255,0.88); border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 10px;
+    }
+    .recent-item {
+      width: 96px; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      padding: 5px; text-align: center; cursor: pointer; transition: transform 0.15s;
+    }
+    .recent-item:hover { transform: translateY(-2px); border-color: #eab308; }
+    .recent-thumb { height: 48px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
+    .recent-title { font-size: 10px; font-weight: 800; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 640px) { .games-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .game-card {
+      position: relative; background: #ffffff; border: 2px solid #cbd5e1;
+      border-radius: 14px; padding: 8px; display: flex; flex-direction: column;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: transform 0.18s, box-shadow 0.18s;
+    }
+    .game-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); border-color: #eab308; }
+    .game-card.coming-soon { border-style: dashed; opacity: 0.9; }
+
+    .card-cover {
+      position: relative; height: 118px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 3.1rem; overflow: hidden;
+    }
+    .fav-btn {
+      position: absolute; top: 6px; left: 6px; width: 26px; height: 26px;
+      border-radius: 50%; border: none; background: rgba(255,255,255,0.92);
+      cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+    }
+    .fav-btn.active { color: #ef4444; }
+    .ribbon-new {
+      position: absolute; top: 6px; right: -4px; background: #ef4444; color: #fff;
+      font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 4px;
+    }
+    .soon-badge {
+      position: absolute; background: #facc15; color: #0f172a; border: 2px solid #0f172a;
+      font-weight: 900; font-size: 12px; padding: 4px 12px; border-radius: 8px; transform: rotate(-6deg);
+    }
+    .tag-pill {
+      align-self: center; margin-top: -10px; z-index: 2;
+      background: #fef08a; border: 1.5px solid #eab308; color: #713f12;
+      font-size: 10px; font-weight: 900; padding: 1px 10px; border-radius: 999px;
+    }
+    .card-title { margin: 6px 0 4px; font-size: 0.92rem; font-weight: 900; text-align: center; color: #0f172a; }
+    .card-desc { font-size: 0.72rem; color: #475569; line-height: 1.35; text-align: right; flex: 1; margin-bottom: 10px; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
+    .age-tag {
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px;
+    }
+    .play-btn {
+      background: #facc15; border: 1.5px solid #ca8a04; color: #0f172a;
+      font-size: 11px; font-weight: 900; padding: 4px 12px; border-radius: 8px;
+      cursor: pointer; display: flex; align-items: center; gap: 4px;
+    }
+    .play-btn:hover { background: #fde047; }
+    .play-btn:disabled { background: #e2e8f0; border-color: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .game-player-box {
+      width: 100%; max-width: 980px; background: #fff; border: 4px solid #facc15;
+      border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .player-top {
+      background: #0f172a; color: #fff; padding: 9px 16px;
+      display: flex; align-items: center; justify-content: space-between; font-weight: 900;
+    }
+    .player-frame { width: 100%; height: 78vh; border: none; background: #f8fafc; }
+  </style>
+</head>
+<body>
+
+  <div class="bg-decor" style="top:8%; left:4%;">🎈</div>
+  <div class="bg-decor" style="top:35%; left:7%; animation-delay:1s;">🪁</div>
+  <div class="bg-decor" style="top:70%; left:5%; animation-delay:2s;">🎈</div>
+  <div class="bg-decor" style="top:18%; right:5%; animation-delay:1.5s;">🪁</div>
+  <div class="bg-decor" style="top:55%; right:4%; animation-delay:0.5s;">🎈</div>
+
+  <div class="portal-wrap">
+    <header class="portal-header">
+      <h1>🎮 פורטל המשחקים היהודי</h1>
+      <p>משחקי הרפתקאות, בנייה, ניהול ומצוות — ישר בדפדפן</p>
+    </header>
+
+    <div id="recentSection" style="display:none;">
+      <div class="cat-bar"><span class="cat-pill">שיחקתם לאחרונה</span></div>
+      <div id="recentList" class="recent-row"></div>
+    </div>
+
+    <div id="catalogContainer"></div>
+  </div>
+
+  <div id="playerModal" class="modal-backdrop">
+    <div class="game-player-box">
+      <div class="player-top">
+        <span id="activeGameTitle">שם המשחק</span>
+        <div style="display:flex;gap:8px;">
+          <a id="openNewTabBtn" href="#" target="_blank" style="background:#0284c7;color:#fff;text-decoration:none;border-radius:6px;padding:5px 12px;font-size:12px;">↗ מסך מלא</a>
+          <button onclick="closeGame()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-weight:900;cursor:pointer;">✕ סגור משחק</button>
+        </div>
+      </div>
+      <iframe id="gameIframe" class="player-frame" src=""></iframe>
+    </div>
+  </div>
+
+  <script>
+    const GAMES = [
+      { id: 'tefillin', category: 'בונים, מבשלים ומנהלים', title: 'הנחת?! מבצע תפילין', tag: 'יהודים', age: 'מגיל 7', isNew: true, icon: '⬛', bg: '#c7d2fe', desc: 'עומדים בדוכן עם החבר, שואלים עוברים ושבים ומניחים בהם בחיות המלך.', url: 'games/tefillin.html' },
+      { id: 'torakid', category: 'בונים, מבשלים ומנהלים', title: 'ענני הגאולה (ToraKid)', tag: 'יהודים', age: 'מגיל 7', isNew: true, icon: '🏝️', bg: '#a7f3d0', desc: 'בונים אי משלכם, מגדלים יבולים בגן, סוחרים בבורסה ומקימים ברית.', url: 'games/torakid.html' },
+      { id: 'g1', category: 'הרפתקאות ופעולה', title: 'מעגלי במשיח: שכונת המלך', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🏘️', bg: '#bbf7d0', desc: 'עולם פתוח מרתק בשכונת המלך. מסתובבים ברחוב, פוגשים דמויות ואוספים מצוות.', url: '' },
+      { id: 'g2', category: 'הרפתקאות ופעולה', title: 'ייעוד הגאולה - המסע', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🏔️', bg: '#fef08a', desc: 'מסע בעולם פתוח, מביאים את השליחים למחוז חפצם ובונים קהילות.', url: '' },
+      { id: 'g3', category: 'הרפתקאות ופעולה', title: 'גלגלי חסד', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🚗', bg: '#bae6fd', desc: 'נוהגים ברחבי הארץ, עוזרים ליהודים בדרך ואוספים נקודות חסד.', url: '' },
+      { id: 'g5', category: 'בונים, מבשלים ומנהלים', title: 'המטבח היהודי', tag: 'יהודים', age: 'בקרוב', soon: true, icon: '🥖', bg: '#fde68a', desc: 'מבשלים בשר עם סבתא שושנה: מכינים קציצות, מהדקים כיסונים ומרדדים בצק.', url: '' }
+    ];
+
+    let favs = JSON.parse(localStorage.getItem('portal_favs') || '[]');
+    let recent = JSON.parse(localStorage.getItem('portal_recent') || '[]');
+
+    function toggleFav(e, id) {
+      e.stopPropagation();
+      favs = favs.includes(id) ? favs.filter(x => x !== id) : [...favs, id];
+      localStorage.setItem('portal_favs', JSON.stringify(favs));
+      renderPortal();
+    }
+
+    function launchGame(id) {
+      const g = GAMES.find(x => x.id === id);
+      if (!g || g.soon || !g.url) return;
+
+      recent = [id, ...recent.filter(x => x !== id)].slice(0, 5);
+      localStorage.setItem('portal_recent', JSON.stringify(recent));
+      renderRecent();
+
+      document.getElementById('activeGameTitle').textContent = g.title;
+      document.getElementById('openNewTabBtn').href = g.url;
+      document.getElementById('gameIframe').src = g.url;
+      document.getElementById('playerModal').classList.add('open');
+    }
+
+    function closeGame() {
+      document.getElementById('playerModal').classList.remove('open');
+      document.getElementById('gameIframe').src = '';
+    }
+
+    function renderRecent() {
+      const sec = document.getElementById('recentSection');
+      const list = document.getElementById('recentList');
+      const items = recent.map(id => GAMES.find(g => g.id === id)).filter(Boolean);
+      if (!items.length) { sec.style.display = 'none'; return; }
+      sec.style.display = 'block';
+      list.innerHTML = items.map(g => `
+        <div class="recent-item" onclick="launchGame('${g.id}')">
+          <div class="recent-thumb" style="background:${g.bg};">${g.icon}</div>
+          <div class="recent-title">${g.title}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderPortal() {
+      renderRecent();
+      const categories = [...new Set(GAMES.map(g => g.category))];
+      const container = document.getElementById('catalogContainer');
+      container.innerHTML = categories.map(cat => {
+        const catGames = GAMES.filter(g => g.category === cat);
+        return `
+          <div class="cat-bar"><span class="cat-pill">${cat}</span></div>
+          <div class="games-grid">
+            ${catGames.map(g => `
+              <div class="game-card ${g.soon ? 'coming-soon' : ''}">
+                <div class="card-cover" style="background:${g.bg};">
+                  <button class="fav-btn ${favs.includes(g.id) ? 'active' : ''}" onclick="toggleFav(event, '${g.id}')">
+                    ${favs.includes(g.id) ? '♥' : '♡'}
+                  </button>
+                  ${g.isNew ? '<span class="ribbon-new">חדש!</span>' : ''}
+                  <span>${g.icon}</span>
+                  ${g.soon ? '<div class="soon-badge">בקרוב!</div>' : ''}
+                </div>
+                <span class="tag-pill">${g.tag}</span>
+                <div class="card-title">${g.title}</div>
+                <div class="card-desc">${g.desc}</div>
+                <div class="card-footer">
+                  <span class="age-tag">${g.age}</span>
+                  <button class="play-btn" ${g.soon ? 'disabled' : `onclick="launchGame('${g.id}')"`}>
+                    ${g.soon ? 'בקרוב' : '▶ לשחק'}
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderPortal();
+  </script>
+</body>
+</html>
