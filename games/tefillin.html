@@ -3,113 +3,216 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>הנחת?! מבצע תפילין</title>
+<title>הנחת?! מבצע תפילין — הבן יקיר</title>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
-  body { margin: 0; background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 58%, #cbd5e1 58%, #94a3b8 100%); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 56%, #94a3b8 56%, #64748b 100%);
+    height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+  }
+
+  /* סרגל עליון */
   .hud {
-    background: #0f172a; color: #fff; padding: 8px 16px;
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 14px; z-index: 10;
+    background: #0f172a; color: #fff; padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 13px; z-index: 15;
   }
-  .hud-pill { background: #1e293b; border: 1px solid #334155; padding: 4px 12px; border-radius: 99px; display: flex; align-items: center; gap: 6px; }
+  .hud-group { display: flex; align-items: center; gap: 8px; }
+  .hud-pill { background: #1e293b; border: 1px solid #334155; padding: 4px 11px; border-radius: 99px; display: flex; align-items: center; gap: 5px; }
   .gold { color: #facc15; }
-  .street-stage { position: relative; flex: 1; width: 100%; overflow: hidden; }
-  .buildings {
-    position: absolute; bottom: 42%; left: 0; right: 0; height: 170px;
-    display: flex; justify-content: space-around; align-items: flex-end; pointer-events: none; opacity: 0.85;
+  .hud-btn {
+    background: #1e293b; color: #fff; border: 1.5px solid #475569; border-radius: 99px;
+    padding: 4px 11px; font-weight: 900; font-size: 12px; cursor: pointer;
   }
-  .bld { width: 130px; background: #fef3c7; border: 2px solid #d97706; border-bottom: none; border-radius: 6px 6px 0 0; padding: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .win { height: 22px; background: #38bdf8; border: 1px solid #0284c7; border-radius: 2px; }
+  .hud-btn:hover { border-color: #facc15; }
+  .hud-btn.on { background: #15803d; border-color: #4ade80; }
+
+  /* זירת הרחוב והאנימציות */
+  .street-stage { position: relative; flex: 1; width: 100%; overflow: hidden; }
+
+  /* שמש ועננים נעים */
+  .sun {
+    position: absolute; top: 18px; left: 32px; font-size: 3.4rem;
+    animation: spinSlow 24s linear infinite; pointer-events: none;
+  }
+  @keyframes spinSlow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  .cloud {
+    position: absolute; font-size: 3.2rem; opacity: 0.85; pointer-events: none;
+    animation: cloudMove 28s linear infinite;
+  }
+  @keyframes cloudMove { 0% { transform: translateX(-100px); } 100% { transform: translateX(105vw); } }
+
+  /* בניינים ועצים */
+  .buildings {
+    position: absolute; bottom: 44%; left: 0; right: 0; height: 175px;
+    display: flex; justify-content: space-around; align-items: flex-end; pointer-events: none;
+  }
+  .bld {
+    width: 135px; background: #fef3c7; border: 2.5px solid #b45309; border-bottom: none;
+    border-radius: 8px 8px 0 0; padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .win { height: 22px; background: #38bdf8; border: 1.5px solid #0284c7; border-radius: 3px; }
+  .tree { font-size: 3.2rem; animation: swayTree 3.5s ease-in-out infinite; transform-origin: bottom center; }
+  @keyframes swayTree { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+
+  /* פס מדרכה */
+  .sidewalk {
+    position: absolute; bottom: 38%; left: 0; right: 0; height: 6%;
+    background: #cbd5e1; border-top: 2px solid #94a3b8; border-bottom: 3px solid #475569;
+  }
+
+  /* דוכן התפילין המונפש */
   .booth-area {
-    position: absolute; bottom: 18%; right: 24px; width: 250px; z-index: 5;
+    position: absolute; bottom: 16%; right: 24px; width: 260px; z-index: 6;
     display: flex; flex-direction: column; align-items: center;
   }
   .booth-banner {
     background: #facc15; color: #0f172a; border: 2.5px solid #0f172a;
-    font-weight: 900; font-size: 12px; padding: 4px 10px; border-radius: 8px;
-    box-shadow: 0 3px 0 #0f172a; margin-bottom: 4px; text-align: center;
+    font-weight: 900; font-size: 12px; padding: 4px 12px; border-radius: 10px;
+    box-shadow: 0 3px 0 #0f172a; margin-bottom: 6px; text-align: center;
+    animation: bannerPulse 2.5s ease-in-out infinite;
   }
-  .boys-row { display: flex; gap: 18px; align-items: flex-end; margin-bottom: -6px; }
-  .boy { display: flex; flex-direction: column; align-items: center; }
+  @keyframes bannerPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+
+  .boys-row { display: flex; gap: 22px; align-items: flex-end; margin-bottom: -6px; }
+  .boy { display: flex; flex-direction: column; align-items: center; animation: boyBob 1.8s ease-in-out infinite; }
+  .boy:nth-child(2) { animation-delay: 0.6s; }
+  @keyframes boyBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
   .boy-hat { width: 34px; height: 12px; background: #0f172a; border-radius: 6px 6px 0 0; position: relative; }
   .boy-hat::after { content: ""; position: absolute; bottom: 0; left: -5px; right: -5px; height: 3px; background: #0f172a; border-radius: 2px; }
   .boy-head { width: 26px; height: 26px; background: #fde68a; border-radius: 50%; border: 1.5px solid #b45309; }
   .boy-body { width: 34px; height: 42px; background: #0f172a; border-radius: 8px 8px 0 0; display: flex; justify-content: center; }
   .boy-shirt { width: 10px; height: 22px; background: #fff; }
+
   .booth-table {
-    width: 230px; height: 58px; background: #92400e; border: 3px solid #451a03;
-    border-radius: 6px; position: relative; display: flex; align-items: center; justify-content: space-around;
-    box-shadow: 0 8px 16px rgba(0,0,0,0.28);
+    width: 240px; height: 60px; background: #92400e; border: 3px solid #451a03;
+    border-radius: 8px; position: relative; display: flex; align-items: center; justify-content: space-around;
+    box-shadow: 0 10px 18px rgba(0,0,0,0.3);
   }
   .booth-cloth { position: absolute; top: 0; left: 0; right: 0; height: 16px; background: #1d4ed8; border-bottom: 2px solid #facc15; }
-  .table-item { font-size: 22px; z-index: 2; margin-top: 8px; }
+  .table-item { font-size: 23px; z-index: 2; margin-top: 8px; }
+
+  /* עוברים ושבים עם אנימציית הליכה */
   .pedestrian {
-    position: absolute; bottom: 16%; cursor: pointer; z-index: 6;
-    display: flex; flex-direction: column; align-items: center; transition: transform 0.12s;
+    position: absolute; bottom: 14%; cursor: pointer; z-index: 7;
+    display: flex; flex-direction: column; align-items: center;
+    transition: transform 0.15s;
   }
-  .pedestrian:hover { transform: scale(1.08); }
+  .pedestrian:hover { transform: scale(1.1); }
   .ped-bubble {
     background: #ffffff; border: 2px solid #0f172a; border-radius: 12px;
     padding: 4px 10px; font-size: 11px; font-weight: 900; white-space: nowrap;
-    margin-bottom: 4px; box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    margin-bottom: 4px; box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+    animation: bubbleBounce 1.4s ease-in-out infinite;
   }
-  .ped-avatar { font-size: 46px; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.25)); }
+  @keyframes bubbleBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+  .ped-avatar {
+    font-size: 48px; line-height: 1;
+    filter: drop-shadow(0 5px 5px rgba(0,0,0,0.28));
+    animation: walkWobble 0.45s ease-in-out infinite alternate;
+  }
+  @keyframes walkWobble {
+    0% { transform: translateY(0) rotate(-3deg); }
+    100% { transform: translateY(-5px) rotate(3deg); }
+  }
   .ped-tag {
     background: #facc15; color: #0f172a; font-size: 10px; font-weight: 900;
-    padding: 1px 7px; border-radius: 99px; border: 1px solid #0f172a; margin-top: 2px;
+    padding: 1px 8px; border-radius: 99px; border: 1px solid #0f172a; margin-top: 2px;
   }
+
+  /* אפקט ניקוד צף */
+  .float-score {
+    position: absolute; z-index: 40; font-weight: 900; font-size: 18px;
+    color: #facc15; text-shadow: 0 2px 4px #0f172a; pointer-events: none;
+    animation: floatScoreUp 1.1s ease-out forwards;
+  }
+  @keyframes floatScoreUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.8); }
+    100% { opacity: 0; transform: translateY(-55px) scale(1.25); }
+  }
+
+  /* חלונית שיחה והנחת תפילין אינטראקטיבית */
   .action-panel {
-    position: absolute; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 20;
+    position: absolute; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 25;
     display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .action-panel.open { display: flex; }
   .card-modal {
-    background: #ffffff; border: 4px solid #facc15; border-radius: 18px;
-    width: 100%; max-width: 470px; padding: 18px; text-align: center;
-    box-shadow: 0 14px 35px rgba(0,0,0,0.35);
+    background: #ffffff; border: 4px solid #facc15; border-radius: 20px;
+    width: 100%; max-width: 480px; padding: 20px; text-align: center;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+    animation: modalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  @keyframes modalPop { 0% { opacity: 0; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1); } }
+
   .dialog-quote {
     background: #f1f5f9; border: 1.5px solid #cbd5e1; border-radius: 12px;
     padding: 10px 14px; font-size: 14px; font-weight: 800; margin: 10px 0 14px; color: #0f172a;
   }
   .choice-btn {
     width: 100%; background: #0284c7; color: #fff; border: none; border-radius: 10px;
-    padding: 10px 14px; font-size: 13px; font-weight: 900; cursor: pointer; margin-bottom: 8px;
+    padding: 11px 14px; font-size: 13px; font-weight: 900; cursor: pointer; margin-bottom: 8px;
+    transition: transform 0.12s, background 0.15s;
   }
-  .choice-btn:hover { background: #0369a1; }
+  .choice-btn:hover { background: #0369a1; transform: translateY(-1px); }
   .choice-btn.gold-btn { background: #facc15; color: #0f172a; border: 2px solid #ca8a04; }
   .choice-btn.gold-btn:hover { background: #fde047; }
+
+  /* המחשה ויזואלית מונפשת של כריכת התפילין */
   .wrap-visual {
     background: #fefce8; border: 2px dashed #eab308; border-radius: 14px;
     padding: 12px; margin: 10px 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
   }
   .arm-bar { width: 100%; height: 18px; background: #e2e8f0; border-radius: 99px; overflow: hidden; border: 1px solid #cbd5e1; }
   .arm-fill { height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); width: 0%; transition: width 0.2s; }
+
   .overlay-screen {
-    position: absolute; inset: 0; background: rgba(15, 23, 42, 0.86); z-index: 30;
+    position: absolute; inset: 0; background: rgba(15, 23, 42, 0.88); z-index: 35;
     display: flex; align-items: center; justify-content: center; padding: 16px; color: #fff;
   }
   .overlay-box {
-    background: #1e293b; border: 3px solid #facc15; border-radius: 18px;
-    max-width: 440px; width: 100%; padding: 22px; text-align: center;
+    background: #1e293b; border: 3px solid #facc15; border-radius: 20px;
+    max-width: 470px; width: 100%; padding: 22px; text-align: center;
+  }
+  .inst-row {
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+    padding: 8px 12px; margin-bottom: 8px; text-align: right; font-size: 12.5px;
   }
 </style>
 </head>
 <body>
 
   <div class="hud">
-    <div class="hud-pill">🕍 יהודים שהניחו: <span id="hudCount" class="gold">0</span></div>
-    <div class="hud-pill">👑 חיות המלך: <span id="hudScore" class="gold">0</span></div>
-    <div class="hud-pill">⏳ זמן משמרת: <span id="hudTime" class="gold">90</span> שנ׳</div>
+    <div class="hud-group">
+      <div class="hud-pill">🕍 הניחו: <span id="hudCount" class="gold">0</span></div>
+      <div class="hud-pill">👑 חיות המלך: <span id="hudScore" class="gold">0</span></div>
+      <div class="hud-pill">⏳ זמן: <span id="hudTime" class="gold">90</span></div>
+    </div>
+    <div class="hud-group">
+      <button id="musicBtn" class="hud-btn" onclick="toggleMusic()">🔇 מנגינה</button>
+      <button class="hud-btn" onclick="openInstructions()">📖 הוראות</button>
+    </div>
   </div>
 
   <div class="street-stage" id="streetStage">
+    <div class="sun">☀️</div>
+    <div class="cloud" style="top:22px; left:-80px;">☁️</div>
+    <div class="cloud" style="top:65px; left:240px; animation-delay:-12s;">☁️</div>
+
     <div class="buildings">
       <div class="bld"><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div></div>
+      <div class="tree">🌳</div>
       <div class="bld" style="height:145px;"><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div></div>
+      <div class="tree" style="animation-delay:1s;">🌳</div>
       <div class="bld"><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div><div class="win"></div></div>
     </div>
+
+    <div class="sidewalk"></div>
 
     <div class="booth-area">
       <div class="booth-banner">👑 מבצע תפילין — הרבי מלך המשיח</div>
@@ -129,27 +232,85 @@
 
   <div class="action-panel" id="actionPanel"><div class="card-modal" id="modalBody"></div></div>
 
+  <!-- מסך פתיחה והוראות -->
   <div class="overlay-screen" id="startScreen">
     <div class="overlay-box">
-      <div style="font-size:3.2rem;margin-bottom:6px;">⬛📖👑</div>
-      <h2 style="margin:0 0 8px;color:#facc15;font-size:1.5rem;">הנחת?! מבצע תפילין</h2>
-      <p style="font-size:13px;line-height:1.55;color:#e2e8f0;margin-bottom:16px;">
-        עמוד בדוכן יחד עם החבר! לחץ על עוברים ושבים ברחוב, שאל אותם בחיוך <strong>"הנחת תפילין היום?"</strong>, שכנע את המתלבטים והנח להם תפילין של יד ושל ראש בחיות המלך!
-      </p>
-      <button class="choice-btn gold-btn" onclick="startGame()" style="font-size:15px;padding:12px;">▶ צא למבצע תפילין!</button>
+      <div style="font-size:3.2rem;margin-bottom:4px;">⬛📖👑</div>
+      <h2 style="margin:0 0 6px;color:#facc15;font-size:1.5rem;">הנחת?! מבצע תפילין</h2>
+      <div class="inst-row"><strong>1. פונים לעוברים ושבים:</strong> לחצו על אנשים שהולכים ברחוב ושאלו בחיוך <em>"הנחת תפילין היום?"</em></div>
+      <div class="inst-row"><strong>2. משכנעים בחיות המלך:</strong> אם מישהו ממהר או מתלבט, בחרו תשובה מעודדת ומאירת פנים.</div>
+      <div class="inst-row"><strong>3. מניחים שלב-אחר-שלב:</strong> תפילין של יד, 7 כריכות על הזרוע, תפילין של ראש וקריאת שמע!</div>
+      <button class="choice-btn gold-btn" onclick="startGame()" style="font-size:15px;padding:12px;margin-top:8px;">▶ התחל מבצע תפילין (עם מנגינה)</button>
     </div>
   </div>
 
+  <!-- חלון הוראות במהלך המשחק -->
+  <div class="overlay-screen" id="helpOverlay" style="display:none;">
+    <div class="overlay-box">
+      <h2 style="margin:0 0 10px;color:#facc15;">📖 הוראות המשחק</h2>
+      <div class="inst-row">• <strong>מטרה:</strong> להניח תפילין לכמה שיותר יהודים תוך 90 שניות.</div>
+      <div class="inst-row">• <strong>ניקוד:</strong> +100 נקודות חיות המלך על כל הנחת תפילין מלאה, ו-+15 נקודות גם על פנייה ליהודי שכבר הניח.</div>
+      <div class="inst-row">• <strong>טיפ:</strong> אל תתנו לעוברים ושבים לחלוף על פני הדוכן בלי לשאול אותם!</div>
+      <button class="choice-btn gold-btn" onclick="closeInstructions()" style="margin-top:10px;">חזור למשחק</button>
+    </div>
+  </div>
+
+  <!-- מסך סיום -->
   <div class="overlay-screen" id="endScreen" style="display:none;">
     <div class="overlay-box">
-      <div style="font-size:3rem;margin-bottom:6px;">🎉👑</div>
+      <div style="font-size:3.2rem;margin-bottom:6px;">🎉👑</div>
       <h2 style="margin:0 0 8px;color:#facc15;">כל הכבוד! המשמרת הסתיימה</h2>
-      <p id="endSummary" style="font-size:14px;line-height:1.6;color:#f8fafc;margin-bottom:16px;"></p>
+      <p id="endSummary" style="font-size:15px;line-height:1.6;color:#f8fafc;margin-bottom:16px;"></p>
       <button class="choice-btn gold-btn" onclick="startGame()">🔄 משמרת נוספת</button>
     </div>
   </div>
 
 <script>
+  // מנגינת רקע שמחה בסגנון ניגון חסידי (Web Audio API)
+  let ctx = null, musicOn = false, musicTimer = null, stepIdx = 0;
+  const NIGGUN = [
+    293.66, 349.23, 440.00, 440.00, 493.88, 440.00, 392.00, 349.23,
+    392.00, 440.00, 349.23, 329.63, 293.66, 293.66, 440.00, 293.66
+  ];
+
+  function playNote(freq, dur = 0.24, vol = 0.045, type = 'triangle') {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  }
+
+  function playSuccessFanfare() {
+    if (!musicOn) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => playNote(f, 0.25, 0.06, 'sine'), i * 95);
+    });
+  }
+
+  function toggleMusic(force) {
+    musicOn = typeof force === 'boolean' ? force : !musicOn;
+    const btn = document.getElementById('musicBtn');
+    if (musicOn) {
+      btn.textContent = '🎵 מנגינה פועלת';
+      btn.classList.add('on');
+      clearInterval(musicTimer);
+      musicTimer = setInterval(() => {
+        if (!musicOn) return;
+        playNote(NIGGUN[stepIdx % NIGGUN.length], 0.28, 0.035);
+        stepIdx++;
+      }, 340);
+    } else {
+      btn.textContent = '🔇 מנגינה';
+      btn.classList.remove('on');
+      clearInterval(musicTimer);
+    }
+  }
+
   const PEOPLE_TYPES = [
     { name: 'יוסי', avatar: '🧑', mood: 'happy', greet: 'שלום עליכם! בדיוק חיפשתי דוכן תפילין!', reply: 'בשמחה רבה! בוא נניח!' },
     { name: 'דוד', avatar: '🧔', mood: 'busy', greet: 'וואו אני ממש ממהר לפגישה...',
@@ -167,6 +328,19 @@
   let pedestrians = [], spawnTimer = null, gameLoop = null, clockTimer = null;
   let currentPed = null, wrapStep = 0, coils = 0;
 
+  function openInstructions() { paused = true; document.getElementById('helpOverlay').style.display = 'flex'; }
+  function closeInstructions() { document.getElementById('helpOverlay').style.display = 'none'; if (!currentPed) paused = false; }
+
+  function spawnFloatingPoints(text, x, y) {
+    const el = document.createElement('div');
+    el.className = 'float-score';
+    el.textContent = text;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    document.getElementById('streetStage').appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+
   function startGame() {
     count = 0; score = 0; timeLeft = 90; active = true; paused = false;
     pedestrians.forEach(p => p.el.remove());
@@ -175,11 +349,12 @@
     document.getElementById('startScreen').style.display = 'none';
     document.getElementById('endScreen').style.display = 'none';
     document.getElementById('actionPanel').classList.remove('open');
+    toggleMusic(true);
 
     clearInterval(spawnTimer); clearInterval(gameLoop); clearInterval(clockTimer);
     spawnPedestrian();
-    spawnTimer = setInterval(() => { if (!paused && active) spawnPedestrian(); }, 2600);
-    gameLoop = setInterval(tickMove, 30);
+    spawnTimer = setInterval(() => { if (!paused && active) spawnPedestrian(); }, 2400);
+    gameLoop = setInterval(tickMove, 28);
     clockTimer = setInterval(() => {
       if (!paused && active) {
         timeLeft--;
@@ -201,14 +376,14 @@
     const stage = document.getElementById('streetStage');
     const el = document.createElement('div');
     el.className = 'pedestrian';
-    el.style.left = '-70px';
-    el.style.bottom = (13 + Math.random() * 10) + '%';
+    el.style.left = '-75px';
+    el.style.bottom = (13 + Math.random() * 11) + '%';
     el.innerHTML = `
       <div class="ped-bubble">לחץ לשאול: "הנחת?"</div>
       <div class="ped-avatar">${tpl.avatar}</div>
       <div class="ped-tag">${tpl.name}</div>
     `;
-    const pedObj = { el, x: -70, speed: 1.3 + Math.random() * 0.9, data: tpl };
+    const pedObj = { el, x: -75, speed: 1.4 + Math.random() * 0.9, data: tpl };
     el.onclick = () => interactPedestrian(pedObj);
     stage.appendChild(el);
     pedestrians.push(pedObj);
@@ -216,7 +391,7 @@
 
   function tickMove() {
     if (paused || !active) return;
-    const maxW = window.innerWidth - 260;
+    const maxW = window.innerWidth - 270;
     pedestrians.forEach((p, idx) => {
       p.x += p.speed;
       p.el.style.left = p.x + 'px';
@@ -235,11 +410,13 @@
     const panel = document.getElementById('actionPanel');
     const body = document.getElementById('modalBody');
     panel.classList.add('open');
+    if (musicOn) playNote(440, 0.15, 0.05);
 
     if (d.mood === 'done') {
       score += 15; updateHud();
+      spawnFloatingPoints('+15 👑', pedObj.x + 20, 220);
       body.innerHTML = `
-        <div style="font-size:2.8rem;">${d.avatar}</div>
+        <div style="font-size:3rem;">${d.avatar}</div>
         <h3 style="margin:4px 0;">${d.name}</h3>
         <div class="dialog-quote">"${d.greet}"</div>
         <div style="font-size:12px;color:#16a34a;font-weight:900;margin-bottom:10px;">+15 נקודות חיות המלך על הפנייה!</div>
@@ -250,7 +427,7 @@
 
     if (d.mood === 'happy') {
       body.innerHTML = `
-        <div style="font-size:2.8rem;">${d.avatar}</div>
+        <div style="font-size:3rem;">${d.avatar}</div>
         <h3 style="margin:4px 0;">${d.name}</h3>
         <div class="dialog-quote">"${d.greet}"</div>
         <button class="choice-btn gold-btn" onclick="startTefillinWrap()">⬛ הזמן לדוכן והנח תפילין!</button>
@@ -259,7 +436,7 @@
     }
 
     body.innerHTML = `
-      <div style="font-size:2.8rem;">${d.avatar}</div>
+      <div style="font-size:3rem;">${d.avatar}</div>
       <h3 style="margin:4px 0;">${d.name}</h3>
       <div class="dialog-quote">"${d.greet}"</div>
       <div style="font-size:12px;color:#475569;margin-bottom:8px;font-weight:800;">איך תענה לו בחיוך?</div>
@@ -269,9 +446,10 @@
   }
 
   function persuadeSuccess() {
+    if (musicOn) playNote(587.33, 0.18, 0.05);
     const d = currentPed.data;
     document.getElementById('modalBody').innerHTML = `
-      <div style="font-size:2.8rem;">${d.avatar}</div>
+      <div style="font-size:3rem;">${d.avatar}</div>
       <h3 style="margin:4px 0;color:#16a34a;">${d.name} השתכנע!</h3>
       <div class="dialog-quote">"${d.reply}"</div>
       <button class="choice-btn gold-btn" onclick="startTefillinWrap()">⬛ התחל בהנחת תפילין</button>
@@ -287,18 +465,30 @@
       body.innerHTML = `
         <h3 style="margin:0 0 6px;">שלב 1: תפילין של יד 💪</h3>
         <div class="wrap-visual">
-          <div style="font-size:2.4rem;">💪⬛</div>
+          <svg width="160" height="70" viewBox="0 0 160 70">
+            <rect x="20" y="25" width="120" height="24" rx="12" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+            <rect x="65" y="12" width="26" height="26" rx="4" fill="#0f172a"/>
+            <line x1="65" y1="36" x2="91" y2="36" stroke="#0f172a" stroke-width="4"/>
+          </svg>
           <div style="font-size:12px;font-weight:800;">הנח את התפילין של יד על הזרוע השמאלית וברך:</div>
           <div style="font-size:12px;color:#1e3a8a;font-weight:900;">"בָּרוּךְ אַתָּה ה'... אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ לְהָנִיחַ תְּפִלִּין"</div>
         </div>
-        <button class="choice-btn gold-btn" onclick="wrapStep=2; renderWrapStep();">אמן! המשך לכריכות על הזרוע</button>
+        <button class="choice-btn gold-btn" onclick="if(musicOn)playNote(523.25,0.15,0.05); wrapStep=2; renderWrapStep();">אמן! המשך לכריכות על הזרוע</button>
       `;
     } else if (wrapStep === 2) {
       const pct = Math.min(100, Math.round((coils / 7) * 100));
+      let strapsSvg = '';
+      for (let i = 0; i < coils; i++) {
+        const xPos = 35 + i * 13;
+        strapsSvg += `<line x1="${xPos}" y1="22" x2="${xPos+5}" y2="52" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>`;
+      }
       body.innerHTML = `
         <h3 style="margin:0 0 6px;">שלב 2: שבע כריכות על הזרוע (${coils}/7)</h3>
         <div class="wrap-visual">
-          <div style="font-size:2.2rem;">➰💪</div>
+          <svg width="160" height="70" viewBox="0 0 160 70">
+            <rect x="20" y="25" width="120" height="24" rx="12" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+            ${strapsSvg}
+          </svg>
           <div class="arm-bar"><div class="arm-fill" style="width:${pct}%;"></div></div>
           <div style="font-size:12px;font-weight:800;">לחץ 7 פעמים כדי לכרוך את הרצועה על הזרוע!</div>
         </div>
@@ -308,26 +498,43 @@
       body.innerHTML = `
         <h3 style="margin:0 0 6px;">שלב 3: תפילין של ראש 👑</h3>
         <div class="wrap-visual">
-          <div style="font-size:2.4rem;">⬛🙂</div>
+          <svg width="120" height="80" viewBox="0 0 120 80">
+            <circle cx="60" cy="46" r="26" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+            <rect x="48" y="14" width="24" height="22" rx="4" fill="#0f172a"/>
+            <path d="M35,34 Q60,38 85,34" fill="none" stroke="#0f172a" stroke-width="4"/>
+          </svg>
           <div style="font-size:12px;font-weight:800;">מקם את התפילין של ראש בדיוק מעל המצח בין העיניים!</div>
         </div>
-        <button class="choice-btn gold-btn" onclick="wrapStep=4; renderWrapStep();">✨ הנח תפילין של ראש</button>
+        <button class="choice-btn gold-btn" onclick="if(musicOn)playNote(659.25,0.2,0.05); wrapStep=4; renderWrapStep();">✨ הנח תפילין של ראש</button>
       `;
     } else {
       body.innerHTML = `
         <h3 style="margin:0 0 6px;color:#16a34a;">שלב 4: קריאת שמע ישראל! 📖</h3>
         <div class="wrap-visual">
-          <div style="font-size:2.2rem;">📖👑</div>
-          <div style="font-size:14px;font-weight:900;color:#0f172a;">"שְׁמַע יִשְׂרָאֵל ה' אֱלֹקֵינוּ ה' אֶחָד!"</div>
-          <div style="font-size:11px;color:#b45309;font-weight:900;">החבר בדוכן מריע: "אשריך ${d.name}! איזו זכות!"</div>
+          <div style="font-size:2.4rem;">📖👑</div>
+          <div style="font-size:15px;font-weight:900;color:#0f172a;">"שְׁמַע יִשְׂרָאֵל ה' אֱלֹקֵינוּ ה' אֶחָד!"</div>
+          <div style="font-size:12px;color:#b45309;font-weight:900;">החבר בדוכן מריע: "אשריך ${d.name}! איזו זכות!"</div>
         </div>
         <button class="choice-btn gold-btn" onclick="completeMitzvah()">🎉 סיים בהצלחה (+100 חיות המלך!)</button>
       `;
     }
   }
 
-  function doCoil() { coils++; if (coils >= 7) wrapStep = 3; renderWrapStep(); }
-  function completeMitzvah() { count++; score += 100; updateHud(); closeInteraction(true); }
+  function doCoil() {
+    coils++;
+    if (musicOn) playNote(330 + coils * 45, 0.12, 0.05);
+    if (coils >= 7) wrapStep = 3;
+    renderWrapStep();
+  }
+
+  function completeMitzvah() {
+    count++;
+    score += 100;
+    updateHud();
+    playSuccessFanfare();
+    if (currentPed) spawnFloatingPoints('+100 👑', currentPed.x + 20, 200);
+    closeInteraction(true);
+  }
 
   function closeInteraction(removePed) {
     if (removePed && currentPed) {
@@ -343,6 +550,7 @@
     active = false;
     clearInterval(spawnTimer); clearInterval(gameLoop); clearInterval(clockTimer);
     document.getElementById('actionPanel').classList.remove('open');
+    playSuccessFanfare();
     document.getElementById('endSummary').innerHTML = `
       זכית להניח תפילין ל-<strong>${count} יהודים</strong>!<br/>
       צברת <strong>${score} נקודות חיות המלך</strong>! 👑
