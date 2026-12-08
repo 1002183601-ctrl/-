@@ -3,14 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>המטבח היהודי — הבן יקיר</title>
+<title>המטבח היהודי — WebGL 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="chabad-audio.js"></script>
+<script src="engine3d.js"></script>
 <style>
-  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
-  body {
-    margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column;
-    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 55%, #b45309 55%, #78350f 100%);
-  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
   .hud {
     background: #0f172a; color: #fff; padding: 8px 14px;
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
@@ -19,184 +18,140 @@
   .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 99px; }
   .btn-sm { background: #1e293b; color: #fff; border: 1.5px solid #475569; border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer; }
   .btn-sm.on { background: #15803d; border-color: #4ade80; }
-
-  .kitchen-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px; perspective: 900px; }
-
-  /* כרטיס הזמנה נוכחית */
-  .order-card {
-    background: #fff; border: 4px solid #eab308; border-radius: 20px; padding: 14px 22px;
-    max-width: 560px; width: 100%; text-align: center;
-    box-shadow: 0 8px 0 #ca8a04, 0 18px 34px rgba(0,0,0,0.25);
+  #kitchenWrap { position: relative; flex: 1; width: 100%; }
+  .order-overlay {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.95); border: 3px solid #eab308; border-radius: 16px;
+    padding: 10px 20px; text-align: center; min-width: 320px;
   }
-  .recipe-steps { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .step-chip {
-    background: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 10px; padding: 5px 12px;
-    font-size: 13px; font-weight: 900;
-  }
-  .step-chip.done { background: #dcfce7; border-color: #16a34a; color: #14532d; text-decoration: line-through; }
-
-  /* סיר בישול תלת-ממדי */
-  .pot-3d {
-    width: 190px; height: 120px; background: radial-gradient(circle at 35% 30%, #475569, #0f172a);
-    border-radius: 16px 16px 55px 55px; border: 4px solid #cbd5e1;
-    box-shadow: 0 14px 0 #334155, 0 24px 36px rgba(0,0,0,0.45);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: #fff; position: relative; transition: transform 0.15s;
-  }
-  .pot-3d.bounce { transform: scale(1.12); }
-
-  /* מדף מצרכים תלת-ממדי */
-  .ingredients-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 640px; width: 100%;
+  .ing-bar {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 95%;
   }
   .ing-btn {
-    background: #fff; border: 2.5px solid #0f172a; border-radius: 14px; padding: 10px 6px;
-    font-weight: 900; font-size: 13px; cursor: pointer;
-    box-shadow: 0 5px 0 #0f172a; transition: transform 0.1s;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: #facc15; color: #0f172a; border: 2px solid #000; border-radius: 10px;
+    padding: 8px 14px; font-weight: 900; font-size: 12.5px; cursor: pointer;
   }
-  .ing-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0f172a; }
-
-  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.82); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 14px; }
-  .modal-card { background: #fff; border: 4px solid #eab308; border-radius: 20px; max-width: 460px; width: 100%; padding: 22px; text-align: center; box-shadow: 0 8px 0 #ca8a04; }
 </style>
 </head>
 <body>
   <div class="hud">
     <div style="display:flex;gap:8px;align-items:center;">
-      <span class="pill">🍲 מנות מוכנות: <span id="hudMeals" style="color:#facc15;">0</span></span>
-      <span class="pill">👑 ניקוד: <span id="hudScore" style="color:#facc15;">0</span></span>
-      <span class="pill">⏳ זמן: <span id="hudTime" style="color:#facc15;">90</span></span>
+      <span class="pill">מנות לשבת: <span id="hudMeals" style="color:#facc15;">0</span></span>
+      <span class="pill">ניקוד: <span id="hudScore" style="color:#facc15;">0</span></span>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
-      <span id="trackName" class="pill" style="color:#fde047;font-size:11px;">ניגון משיח</span>
+      <span id="trackName" class="pill" style="color:#fde047;font-size:11px;">משיח</span>
       <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
-      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף ניגון</button>
-      <button class="btn-sm" onclick="alert('הוראות: לחצו על המצרכים לפי הסדר המופיע בכרטיס ההזמנה למעלה כדי להכין מנות לכבוד שבת קודש!')">📖 הוראות</button>
+      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף (משיח / יחי)</button>
     </div>
   </div>
 
-  <div class="kitchen-stage">
-    <div class="order-card">
-      <div style="font-size:12px;color:#b45309;font-weight:900;">👵 סבתא שושנה מבקשת להכין:</div>
-      <h2 id="dishTitle" style="margin:4px 0;">חלת שבת קלועה</h2>
-      <div class="recipe-steps" id="recipeSteps"></div>
+  <div id="kitchenWrap">
+    <div class="order-overlay">
+      <div style="font-size:11.5px;color:#b45309;font-weight:900;">הזמנת סבתא שושנה לכבוד שבת:</div>
+      <h3 id="dishName" style="margin:4px 0;">חלת שבת קלועה</h3>
+      <div id="stepsList" style="font-size:12.5px;font-weight:800;color:#1e293b;"></div>
     </div>
-
-    <div class="pot-3d" id="potBox">
-      <div id="potIcons" style="font-size:2.2rem;">🔥</div>
-      <div style="font-size:11px;font-weight:900;color:#fde047;margin-top:4px;">סיר הבישול של שבת</div>
-    </div>
-
-    <div class="ingredients-grid" id="ingGrid"></div>
-  </div>
-
-  <div class="modal-bg" id="startModal">
-    <div class="modal-card">
-      <div style="font-size:3.2rem;">👵🍲🥖</div>
-      <h2>המטבח היהודי של סבתא שושנה</h2>
-      <p style="font-size:13px;color:#475569;line-height:1.55;">
-        עזרו לסבתא שושנה להכין מטעמים לכבוד שבת קודש! בחרו את המצרכים הנכונים לפי הסדר שבמתכון וצברו ניקוד.
-      </p>
-      <button onclick="startGame()" style="background:#facc15;border:2px solid #0f172a;border-radius:12px;padding:10px 26px;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #0f172a;">▶ התחל לבשל (עם ניגון חב״די)</button>
-    </div>
+    <div class="ing-bar" id="ingBar"></div>
   </div>
 
 <script>
+  const wrap = document.getElementById('kitchenWrap');
+  const renderer = HY3D.createRenderer(wrap);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xfef3c7);
+
+  const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+  camera.position.set(0, 7, 11);
+  camera.lookAt(0, 1.5, 0);
+  HY3D.addLights(scene);
+
+  // שולחן מטבח 3D
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(12, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+  counter.position.y = 0.7;
+  scene.add(counter);
+
+  // סיר בישול 3D
+  const potGroup = new THREE.Group();
+  const pot = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.8, 1.5, 1.8, 32),
+    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.25 })
+  );
+  pot.position.y = 2.3;
+  potGroup.add(pot);
+  scene.add(potGroup);
+
   const INGREDIENTS = [
-    { id: 'flour', name: 'קמח מנופה', icon: '🌾' },
-    { id: 'water', name: 'מים חמימים', icon: '💧' },
-    { id: 'yeast', name: 'שמרים וסוכר', icon: '🍯' },
-    { id: 'braid', name: 'קליעת חלה', icon: '🥖' },
-    { id: 'meat', name: 'בשר טחון', icon: '🥩' },
-    { id: 'onion', name: 'בצל ותבלינים', icon: '🧅' },
-    { id: 'potato', name: 'תפוחי אדמה', icon: '🥔' },
-    { id: 'pot', name: 'בישול על האש', icon: '🔥' }
+    { id: 'flour', name: 'קמח מנופה', color: 0xffffff },
+    { id: 'water', name: 'מים חמימים', color: 0x38bdf8 },
+    { id: 'yeast', name: 'שמרים וסוכר', color: 0xfacc15 },
+    { id: 'meat', name: 'בשר טחון', color: 0xdc2626 },
+    { id: 'potato', name: 'תפוחי אדמה', color: 0xd97706 },
+    { id: 'fire', name: 'בישול על האש', color: 0xf97316 }
   ];
 
   const RECIPES = [
-    { name: 'חלת שבת קלועה 🥖', steps: ['flour', 'water', 'yeast', 'braid'] },
-    { name: 'קציצות בשר של סבתא 🥩', steps: ['meat', 'onion', 'flour', 'pot'] },
-    { name: 'חמין / צ׳ולנט חם לשבת 🍲', steps: ['meat', 'potato', 'onion', 'water', 'pot'] },
-    { name: 'כיסוני בשר (קרעפלך) 🥟', steps: ['flour', 'water', 'meat', 'pot'] }
+    { name: 'חלת שבת קלועה', steps: ['flour', 'water', 'yeast', 'fire'] },
+    { name: 'חמין / צ׳ולנט חם לשבת', steps: ['meat', 'potato', 'water', 'fire'] },
+    { name: 'קציצות בשר של סבתא', steps: ['meat', 'flour', 'fire'] }
   ];
 
-  let meals = 0, score = 0, timeLeft = 90, curRecipe = null, stepIdx = 0, timer = null;
+  let meals = 0, score = 0, curRecipe = RECIPES[0], stepIdx = 0, addedMeshes = [];
 
-  function renderIngredients() {
-    document.getElementById('ingGrid').innerHTML = INGREDIENTS.map(ing => `
-      <button class="ing-btn" onclick="pickIng('${ing.id}')">
-        <span style="font-size:1.9rem;">${ing.icon}</span>
-        <span>${ing.name}</span>
-      </button>
-    `).join('');
-  }
+  document.getElementById('ingBar').innerHTML = INGREDIENTS.map(ing =>
+    `<button class="ing-btn" onclick="addIngredient('${ing.id}')">+ ${ing.name}</button>`
+  ).join('');
 
-  function nextRecipe() {
-    curRecipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
-    stepIdx = 0;
-    document.getElementById('potIcons').textContent = '🍲';
-    renderRecipe();
-  }
-
-  function renderRecipe() {
-    document.getElementById('dishTitle').textContent = curRecipe.name;
-    document.getElementById('recipeSteps').innerHTML = curRecipe.steps.map((sId, idx) => {
-      const ing = INGREDIENTS.find(x => x.id === sId);
-      return `<span class="step-chip ${idx < stepIdx ? 'done' : ''}">${ing.icon} ${ing.name}</span>`;
+  function renderOrder() {
+    document.getElementById('dishName').textContent = curRecipe.name;
+    document.getElementById('stepsList').innerHTML = curRecipe.steps.map((s, i) => {
+      const name = INGREDIENTS.find(x => x.id === s).name;
+      return `<span style="padding:2px 8px;border-radius:6px;margin:0 3px;background:${i < stepIdx ? '#bbf7d0' : '#f1f5f9'};">${i + 1}. ${name}</span>`;
     }).join('');
   }
 
-  function pickIng(id) {
-    if (!curRecipe) return;
-    const expected = curRecipe.steps[stepIdx];
-    const pot = document.getElementById('potBox');
-    if (id === expected) {
+  function addIngredient(id) {
+    if (!ChabadAudio.isPlaying()) ChabadAudio.start(0);
+    if (curRecipe.steps[stepIdx] === id) {
+      const ing = INGREDIENTS.find(x => x.id === id);
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 16, 16),
+        new THREE.MeshStandardMaterial({ color: ing.color })
+      );
+      sphere.position.set((Math.random() - 0.5) * 1.2, 3.2 + stepIdx * 0.3, (Math.random() - 0.5) * 1.2);
+      potGroup.add(sphere);
+      addedMeshes.push(sphere);
+
       stepIdx++;
       ChabadAudio.sfx('step');
-      pot.classList.add('bounce');
-      setTimeout(() => pot.classList.remove('bounce'), 160);
-      const added = curRecipe.steps.slice(0, stepIdx).map(x => INGREDIENTS.find(i => i.id === x).icon).join('');
-      document.getElementById('potIcons').textContent = added;
-      renderRecipe();
+      renderOrder();
 
       if (stepIdx >= curRecipe.steps.length) {
-        meals++; score += 120;
+        meals++; score += 150;
+        document.getElementById('hudMeals').textContent = meals;
+        document.getElementById('hudScore').textContent = score;
         ChabadAudio.sfx('win');
-        updateHud();
-        setTimeout(nextRecipe, 450);
+        setTimeout(() => {
+          addedMeshes.forEach(m => potGroup.remove(m));
+          addedMeshes = [];
+          curRecipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+          stepIdx = 0;
+          renderOrder();
+        }, 500);
       }
     } else {
       ChabadAudio.sfx('hit');
-      score = Math.max(0, score - 15);
-      updateHud();
     }
   }
 
-  function updateHud() {
-    document.getElementById('hudMeals').textContent = meals;
-    document.getElementById('hudScore').textContent = score;
-    document.getElementById('hudTime').textContent = timeLeft;
+  renderOrder();
+  function animate() {
+    requestAnimationFrame(animate);
+    potGroup.rotation.y += 0.008;
+    renderer.render(scene, camera);
   }
-
-  function startGame() {
-    meals = 0; score = 0; timeLeft = 90;
-    document.getElementById('startModal').style.display = 'none';
-    ChabadAudio.start(2);
-    renderIngredients();
-    nextRecipe();
-    updateHud();
-    clearInterval(timer);
-    timer = setInterval(() => {
-      timeLeft--; updateHud();
-      if (timeLeft <= 0) {
-        clearInterval(timer);
-        ChabadAudio.sfx('win');
-        alert(`כל הכבוד! הכנת ${meals} מנות לשבת וצברת ${score} נקודות!`);
-        document.getElementById('startModal').style.display = 'flex';
-      }
-    }, 1000);
-  }
+  animate();
 </script>
 </body>
 </html>

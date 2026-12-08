@@ -3,250 +3,212 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>הבן יקיר — פורטל המשחקים היהודי</title>
+  <title>הבן יקיר — פורטל המשחקים היהודי בתלת-ממד</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="games/chabad-audio.js"></script>
+  <script src="games/engine3d.js"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 50% 0%, #fef9c3 0%, #f8fafc 45%, #e0f2fe 100%);
+      background: radial-gradient(circle at 50% 0%, #0f172a 0%, #1e3a8a 48%, #0284c7 100%);
       color: #1e293b;
       overflow-x: hidden;
-      perspective: 1200px;
     }
 
-    /* ==================== מסך פתיחה תלת-ממדי: הבן יקיר ==================== */
+    /* ==================== מסך פתיחה WebGL 3D אמיתי: הבן יקיר ==================== */
     #splashScreen {
       position: fixed; inset: 0; z-index: 999;
-      background: radial-gradient(circle at 50% 35%, #fef08a 0%, #38bdf8 55%, #1e3a8a 100%);
+      background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #090d16 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 20px; text-align: center;
-      transition: opacity 0.7s ease, transform 0.7s ease;
+      transition: opacity 0.65s ease;
     }
-    #splashScreen.fade-out { opacity: 0; transform: scale(1.08) translateZ(80px); pointer-events: none; }
-
-    .splash-3d-stage {
-      position: relative; z-index: 2;
-      transform-style: preserve-3d;
-      animation: float3D 4s ease-in-out infinite;
-    }
-    @keyframes float3D {
-      0%, 100% { transform: rotateX(3deg) rotateY(-3deg) translateY(0); }
-      50% { transform: rotateX(-2deg) rotateY(3deg) translateY(-10px); }
-    }
+    #splashScreen.fade-out { opacity: 0; pointer-events: none; }
+    #splash3DCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
     .splash-card {
-      background: linear-gradient(180deg, #ffffff 0%, #fefce8 100%);
-      border: 5px solid #eab308;
-      border-radius: 30px;
-      max-width: 560px; width: 100%;
-      padding: 32px 28px;
-      box-shadow:
-        0 14px 0 #ca8a04,
-        0 28px 60px rgba(15, 23, 42, 0.42),
-        inset 0 0 0 4px #fef08a;
-    }
-    .crown-3d {
-      font-size: 4.5rem; display: inline-block;
-      filter: drop-shadow(0 10px 12px rgba(180, 83, 9, 0.45));
-      animation: crownSpin 3s ease-in-out infinite;
-    }
-    @keyframes crownSpin {
-      0%, 100% { transform: translateY(0) scale(1) rotate(-4deg); }
-      50% { transform: translateY(-10px) scale(1.08) rotate(4deg); }
+      position: relative; z-index: 2;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      border: 3px solid #facc15;
+      border-radius: 26px;
+      max-width: 540px; width: 100%;
+      padding: 28px 24px;
+      color: #fff;
+      box-shadow: 0 12px 0 #ca8a04, 0 28px 60px rgba(0,0,0,0.65);
     }
     .splash-title {
-      margin: 4px 0; font-size: 3.3rem; font-weight: 900;
-      background: linear-gradient(180deg, #1e3a8a 0%, #0284c7 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      text-shadow: 0 4px 12px rgba(2, 132, 199, 0.18);
+      margin: 0 0 6px; font-size: 3.2rem; font-weight: 900;
+      color: #facc15; text-shadow: 0 4px 18px rgba(250, 204, 21, 0.45);
     }
     .splash-sub {
-      font-size: 1.05rem; font-weight: 900; color: #78350f;
-      background: #fde047; border: 2px solid #ca8a04;
-      display: inline-block; padding: 4px 18px; border-radius: 999px;
-      box-shadow: 0 3px 0 #ca8a04; margin-bottom: 14px;
+      font-size: 0.95rem; font-weight: 900; color: #0f172a;
+      background: #facc15; display: inline-block; padding: 4px 16px; border-radius: 999px;
+      margin-bottom: 14px;
     }
     .enter-portal-btn {
-      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
-      color: #0f172a; border: 3px solid #0f172a;
-      border-radius: 18px; padding: 15px 38px;
-      font-size: 1.25rem; font-weight: 900; cursor: pointer;
-      box-shadow: 0 7px 0 #0f172a, 0 14px 24px rgba(0,0,0,0.25);
-      transition: transform 0.15s, box-shadow 0.15s;
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      color: #0f172a; border: 3px solid #fff;
+      border-radius: 16px; padding: 14px 34px;
+      font-size: 1.2rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 6px 0 #854d0e; transition: transform 0.15s;
     }
-    .enter-portal-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 0 #0f172a, 0 18px 28px rgba(0,0,0,0.3); }
-    .enter-portal-btn:active { transform: translateY(4px); box-shadow: 0 3px 0 #0f172a; }
+    .enter-portal-btn:hover { transform: translateY(-3px); }
 
-    /* ==================== סרגל ניווט וניגוני חב"ד ==================== */
-    .portal-wrap { position: relative; z-index: 1; max-width: 900px; margin: 18px auto 60px; padding: 0 14px; }
+    /* ==================== סרגל ניווט ==================== */
+    .portal-wrap { position: relative; z-index: 1; max-width: 960px; margin: 18px auto 60px; padding: 0 14px; }
     .portal-header {
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-      border: 3px solid #eab308;
+      background: rgba(15, 23, 42, 0.92); color: #fff;
+      border: 3px solid #facc15;
       border-radius: 22px; padding: 14px 20px; margin-bottom: 18px;
-      box-shadow: 0 6px 0 #cbd5e1, 0 12px 28px rgba(0,0,0,0.09);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
     }
-    .brand-box { display: flex; align-items: center; gap: 12px; }
-    .brand-logo {
-      width: 54px; height: 54px; border-radius: 16px;
-      background: linear-gradient(135deg, #fef08a, #f59e0b);
-      border: 2.5px solid #0f172a; box-shadow: 0 4px 0 #0f172a;
-      display: flex; align-items: center; justify-content: center; font-size: 2rem;
-    }
-    .brand-box h1 { margin: 0; font-size: 1.75rem; color: #0f172a; font-weight: 900; }
-    .brand-box p { margin: 2px 0 0; font-size: 0.82rem; color: #475569; font-weight: 800; }
+    .brand-box h1 { margin: 0; font-size: 1.75rem; color: #facc15; font-weight: 900; }
+    .brand-box p { margin: 2px 0 0; font-size: 0.82rem; color: #cbd5e1; font-weight: 700; }
 
     .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .hdr-btn {
-      background: #ffffff; border: 2px solid #94a3b8; color: #0f172a;
+      background: #1e293b; border: 2px solid #475569; color: #fff;
       border-radius: 12px; padding: 7px 13px; font-weight: 900; font-size: 0.82rem;
-      cursor: pointer; box-shadow: 0 3px 0 #94a3b8; transition: all 0.15s;
+      cursor: pointer; transition: all 0.15s;
     }
-    .hdr-btn:hover { transform: translateY(-2px); border-color: #eab308; }
-    .hdr-btn.on { background: #dcfce7; border-color: #16a34a; color: #14532d; box-shadow: 0 3px 0 #16a34a; }
+    .hdr-btn:hover { border-color: #facc15; transform: translateY(-2px); }
+    .hdr-btn.on { background: #15803d; border-color: #4ade80; }
+    .hdr-btn.admin { background: #7e22ce; border-color: #d8b4fe; }
     .track-pill {
-      background: #fef9c3; border: 1.5px solid #eab308; color: #713f12;
+      background: #1e293b; border: 1.5px solid #facc15; color: #fde047;
       padding: 6px 12px; border-radius: 99px; font-size: 0.78rem; font-weight: 900;
     }
 
-    /* קטגוריות וכרטיסי משחק בעומק תלת-ממדי */
-    .cat-bar { display: flex; align-items: center; gap: 10px; margin: 24px 0 14px; }
-    .cat-bar::before, .cat-bar::after { content: ""; flex: 1; height: 2px; border-bottom: 2px dashed #cbd5e1; }
+    /* תצוגת WebGL 3D חיה בראש העמוד */
+    .hero-3d-banner {
+      position: relative; height: 210px; border-radius: 22px; overflow: hidden;
+      border: 3px solid #facc15; margin-bottom: 22px;
+      background: linear-gradient(180deg, #0284c7 0%, #bae6fd 100%);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    #hero3DContainer { width: 100%; height: 100%; }
+    .hero-overlay-badge {
+      position: absolute; bottom: 12px; right: 16px;
+      background: rgba(15, 23, 42, 0.85); color: #facc15; border: 2px solid #facc15;
+      padding: 6px 14px; border-radius: 12px; font-size: 12.5px; font-weight: 900;
+    }
+
+    /* קטגוריות וכרטיסי משחק */
+    .cat-bar { display: flex; align-items: center; gap: 10px; margin: 22px 0 14px; }
+    .cat-bar::before, .cat-bar::after { content: ""; flex: 1; height: 2px; border-bottom: 2px dashed rgba(255,255,255,0.35); }
     .cat-pill {
-      background: #ffffff; border: 2px solid #cbd5e1; border-radius: 999px;
+      background: #facc15; border: 2px solid #0f172a; border-radius: 999px;
       padding: 5px 22px; font-weight: 900; font-size: 0.95rem; color: #0f172a;
-      box-shadow: 0 3px 0 #cbd5e1;
     }
 
     .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    @media (max-width: 700px) { .games-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 460px) { .games-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .games-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .games-grid { grid-template-columns: 1fr; } }
 
     .game-card {
-      position: relative; background: #ffffff; border: 2.5px solid #cbd5e1;
-      border-radius: 20px; padding: 11px; display: flex; flex-direction: column;
-      box-shadow: 0 7px 0 #cbd5e1, 0 14px 26px rgba(15, 23, 42, 0.08);
-      transform-style: preserve-3d;
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.2s;
+      background: #ffffff; border: 3px solid #cbd5e1;
+      border-radius: 20px; padding: 12px; display: flex; flex-direction: column;
+      box-shadow: 0 8px 0 #94a3b8, 0 16px 30px rgba(0,0,0,0.28);
+      transition: transform 0.22s, border-color 0.2s;
     }
-    .game-card:hover {
-      transform: translateY(-7px) rotateX(4deg) rotateY(-2deg);
-      border-color: #eab308;
-      box-shadow: 0 11px 0 #eab308, 0 22px 36px rgba(15, 23, 42, 0.16);
+    .game-card:hover { transform: translateY(-6px); border-color: #facc15; }
+    .card-canvas-wrap {
+      position: relative; height: 135px; border-radius: 14px; overflow: hidden;
+      background: #0f172a;
     }
-
-    .card-cover {
-      position: relative; height: 132px; border-radius: 14px;
-      display: flex; align-items: center; justify-content: center; font-size: 3.6rem;
-      box-shadow: inset 0 -10px 20px rgba(0,0,0,0.12), inset 0 4px 10px rgba(255,255,255,0.6);
-      overflow: hidden;
-    }
-    .game-ico {
-      filter: drop-shadow(0 8px 8px rgba(0,0,0,0.25));
-      transition: transform 0.3s ease;
-    }
-    .game-card:hover .game-ico { transform: scale(1.18) translateY(-4px) rotate(-5deg); }
-
-    .fav-btn {
-      position: absolute; top: 8px; left: 8px; width: 30px; height: 30px;
-      border-radius: 50%; border: 1.5px solid #cbd5e1; background: rgba(255,255,255,0.94);
-      cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
-    }
-    .fav-btn.active { color: #ef4444; border-color: #ef4444; }
+    .card-3d-canvas { width: 100%; height: 100%; display: block; }
     .ribbon-3d {
       position: absolute; top: 8px; right: 8px; background: #16a34a; color: #fff;
       font-size: 10px; font-weight: 900; padding: 3px 9px; border-radius: 8px;
-      box-shadow: 0 2px 0 #14532d;
     }
     .tag-pill {
       align-self: center; margin-top: -11px; z-index: 2;
       background: #fef08a; border: 2px solid #eab308; color: #713f12;
       font-size: 10.5px; font-weight: 900; padding: 2px 12px; border-radius: 999px;
-      box-shadow: 0 2px 0 #eab308;
     }
-    .card-title { margin: 8px 0 4px; font-size: 1rem; font-weight: 900; text-align: center; color: #0f172a; }
-    .card-desc { font-size: 0.76rem; color: #475569; line-height: 1.42; text-align: right; flex: 1; margin-bottom: 12px; }
+    .card-title { margin: 8px 0 4px; font-size: 1.02rem; font-weight: 900; text-align: center; color: #0f172a; }
+    .card-desc { font-size: 0.77rem; color: #475569; line-height: 1.45; text-align: right; flex: 1; margin-bottom: 12px; }
     .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
-    .age-tag {
-      background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #334155;
-      font-size: 10.5px; font-weight: 800; padding: 4px 9px; border-radius: 8px;
-    }
+    .age-tag { background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #334155; font-size: 10.5px; font-weight: 800; padding: 4px 9px; border-radius: 8px; }
     .play-btn {
       background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
       border: 2px solid #0f172a; color: #0f172a;
-      font-size: 12px; font-weight: 900; padding: 6px 15px; border-radius: 10px;
-      cursor: pointer; box-shadow: 0 3px 0 #0f172a; transition: transform 0.12s;
+      font-size: 12.5px; font-weight: 900; padding: 6px 16px; border-radius: 10px;
+      cursor: pointer; box-shadow: 0 3px 0 #0f172a;
     }
-    .play-btn:hover { transform: translateY(-2px); }
-    .play-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0f172a; }
 
-    /* מודאל משחק והוראות */
+    /* מודאלים */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.82); z-index: 100;
-      display: none; align-items: center; justify-content: center; padding: 10px;
+      position: fixed; inset: 0; background: rgba(9, 13, 22, 0.85); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 12px;
     }
     .modal-backdrop.open { display: flex; }
     .game-player-box {
-      width: 100%; max-width: 1050px; background: #fff; border: 4px solid #facc15;
+      width: 100%; max-width: 1080px; background: #0f172a; border: 4px solid #facc15;
       border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
     }
     .player-top {
       background: #0f172a; color: #fff; padding: 10px 16px;
       display: flex; align-items: center; justify-content: space-between; font-weight: 900;
     }
-    .player-frame { width: 100%; height: 82vh; border: none; background: #f8fafc; }
+    .player-frame { width: 100%; height: 83vh; border: none; background: #0f172a; }
 
-    .help-box {
-      background: #ffffff; border: 4px solid #eab308; border-radius: 22px;
-      max-width: 520px; width: 100%; padding: 24px; text-align: right;
-      box-shadow: 0 10px 0 #ca8a04, 0 24px 50px rgba(0,0,0,0.4);
+    .admin-box {
+      background: #ffffff; border: 4px solid #7e22ce; border-radius: 22px;
+      max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto;
+      padding: 22px; text-align: right; box-shadow: 0 12px 40px rgba(0,0,0,0.5);
     }
-    .help-step {
-      display: flex; align-items: flex-start; gap: 10px;
-      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px;
-      padding: 10px 12px; margin-bottom: 10px; font-size: 13px;
+    .admin-section {
+      background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .admin-inp {
+      width: 100%; padding: 8px 10px; border: 2px solid #cbd5e1; border-radius: 9px;
+      font-size: 13px; margin-top: 4px; margin-bottom: 8px;
     }
   </style>
 </head>
 <body>
 
-  <!-- מסך פתיחה תלת-ממדי לאתר: הבן יקיר -->
+  <!-- מסך פתיחה WebGL 3D: הבן יקיר -->
   <div id="splashScreen">
-    <div class="splash-3d-stage">
-      <div class="splash-card">
-        <div class="crown-3d">👑</div>
-        <h1 class="splash-title">הבן יקיר</h1>
-        <div class="splash-sub">עולם המשחקים היהודי בתלת-ממד</div>
-        <p style="font-size:0.98rem;line-height:1.65;color:#334155;margin:0 0 22px;">
-          ברוכים הבאים לפורטל <strong>"הבן יקיר"</strong>! 6 משחקים מלאים ועשירים מחכים לכם כאן עם
-          <strong>ניגוני חב"ד שמחים</strong> ("משיח משיח", "יחי אדוננו", ניגוני הקפות),
-          עולמות תלת-ממדיים, משימות, שדרוגים והרפתקאות לכל המשפחה!
-        </p>
-        <button class="enter-portal-btn" onclick="enterPortal()">
-          ▶ כניסה לאתר הבן יקיר (עם ניגון משיח)
-        </button>
-      </div>
+    <canvas id="splash3DCanvas"></canvas>
+    <div class="splash-card">
+      <div class="splash-sub">אנימציה תלת-ממדית מלאה (WebGL 3D)</div>
+      <h1 class="splash-title" id="splashTitleText">הבן יקיר</h1>
+      <p style="font-size:0.96rem;line-height:1.65;color:#e2e8f0;margin:0 0 20px;">
+        ברוכים הבאים לאתר המשחקים <strong>"הבן יקיר"</strong>!
+        6 משחקי תלת-ממד מלאים עם דמויות, מבנים וכלי רכב בתלת-ממד אמיתי,
+        ונגן ניגוני <strong>משיח ויחי</strong> הניתן להתאמה אישית בהגדרות המנהל.
+      </p>
+      <button class="enter-portal-btn" onclick="enterPortal()">
+        ▶ כניסה לעולם התלת-ממד (עם ניגון משיח)
+      </button>
     </div>
   </div>
 
   <div class="portal-wrap">
     <header class="portal-header">
       <div class="brand-box">
-        <div class="brand-logo">👑</div>
-        <div>
-          <h1>הבן יקיר</h1>
-          <p>6 משחקים פעילים בתלת-ממד • ניגוני חב״ד • מצוות וערכים</p>
-        </div>
+        <h1 id="headerTitleText">הבן יקיר 3D</h1>
+        <p id="headerSubText">עולם המשחקים היהודי בתלת-ממד (WebGL 3D)</p>
       </div>
       <div class="top-actions">
-        <span id="trackName" class="track-pill">ניגון משיח (משיח! משיח!)</span>
+        <span id="trackName" class="track-pill">טראנס משיח (אורי דוידי)</span>
         <button id="musicBtn" class="hdr-btn" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
-        <button class="hdr-btn" onclick="ChabadAudio.nextTrack()">⏭ החלף ניגון</button>
-        <button class="hdr-btn" onclick="openHelpModal()">📖 הוראות</button>
+        <button class="hdr-btn" onclick="ChabadAudio.nextTrack()">⏭ החלף (משיח / יחי)</button>
+        <button class="hdr-btn admin" onclick="openAdminAuth()">🔐 הגדרות מנהל</button>
       </div>
     </header>
+
+    <!-- במת WebGL 3D חיה בראש הפורטל (770 + טנק המבצעים + דמויות בתנועה) -->
+    <div class="hero-3d-banner">
+      <div id="hero3DContainer"></div>
+      <div class="hero-overlay-badge">🏛️ בית חיינו 770 וטנק המבצעים בתלת-ממד חי</div>
+    </div>
 
     <div id="catalogContainer"></div>
   </div>
@@ -265,53 +227,156 @@
     </div>
   </div>
 
-  <!-- חלון הוראות -->
-  <div id="helpModal" class="modal-backdrop">
-    <div class="help-box">
-      <h2 style="margin:0 0 12px;text-align:center;color:#0f172a;">📖 הוראות האתר "הבן יקיר"</h2>
-      <div class="help-step"><span style="font-size:1.5rem;">🎮</span><div><strong>כל 6 המשחקים פתוחים:</strong> לחצו על <em>"▶ לשחק"</em> בכל כרטיס כדי להיכנס מיד למשחק מלא.</div></div>
-      <div class="help-step"><span style="font-size:1.5rem;">🎵</span><div><strong>ניגוני חב"ד:</strong> תוכלו להחליף בכל רגע בין "ניגון משיח", "יחי אדוננו" ו"ניגון הקפות" דרך כפתור <em>החלף ניגון</em>.</div></div>
-      <div class="help-step"><span style="font-size:1.5rem;">🏆</span><div><strong>התקדמות ושדרוגים:</strong> בכל משחק יש שלבים, חנות שדרוגים, ניקוד ומשימות מגוונות.</div></div>
-      <div style="text-align:center;margin-top:14px;">
-        <button class="play-btn" onclick="closeHelpModal()" style="padding:8px 26px;font-size:13px;">הבנתי, בואו נשחק!</button>
+  <!-- מודאל אימות קוד מנהל -->
+  <div id="adminAuthModal" class="modal-backdrop">
+    <div class="admin-box" style="max-width:380px;text-align:center;">
+      <h2 style="margin:0 0 8px;color:#581c87;">🔐 כניסת מנהל</h2>
+      <p style="font-size:13px;color:#475569;">הזן קוד מנהל לפתיחת הגדרות האתר והעלאת ביצועי המוזיקה (קוד ברירת מחדל: <strong>770</strong>)</p>
+      <input id="adminPinInput" type="password" class="admin-inp" placeholder="הזן קוד מנהל..." style="text-align:center;font-size:18px;letter-spacing:4px;" />
+      <div id="pinError" style="color:#dc2626;font-size:12px;font-weight:900;margin-bottom:8px;display:none;">קוד שגוי, נסה שוב!</div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="play-btn" onclick="verifyAdminPin()" style="background:#7e22ce;color:#fff;border-color:#581c87;">כניסה להגדרות</button>
+        <button class="hdr-btn" onclick="closeAdminAuth()">ביטול</button>
       </div>
     </div>
   </div>
 
+  <!-- מודאל הגדרות מנהל מלא -->
+  <div id="adminPanelModal" class="modal-backdrop">
+    <div class="admin-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;color:#581c87;">⚙️ הגדרות מנהל — הבן יקיר</h2>
+        <button class="hdr-btn" onclick="closeAdminPanel()">✕ סגור</button>
+      </div>
+
+      <div class="admin-section">
+        <h4 style="margin:0 0 8px;color:#0f172a;">🎵 העלאת 2 ביצועי המוזיקה שלך (משיח ויחי)</h4>
+        <p style="font-size:12px;color:#475569;margin:0 0 8px;">בחר קבצי MP3 / WAV מהמחשב והם יישמרו קבוע בדפדפן ויתנגנו בכל המשחקים:</p>
+
+        <label style="font-size:12px;font-weight:900;">1. ניגון "משיח" (קובץ אודיו):</label>
+        <input type="file" accept="audio/*" class="admin-inp" onchange="uploadCustomTrack(0, this)" />
+        <input id="cfgMashiachName" class="admin-inp" placeholder="שם תצוגה לניגון 1" />
+
+        <label style="font-size:12px;font-weight:900;">2. ניגון "יחי" (קובץ אודיו):</label>
+        <input type="file" accept="audio/*" class="admin-inp" onchange="uploadCustomTrack(1, this)" />
+        <input id="cfgYechiName" class="admin-inp" placeholder="שם תצוגה לניגון 2" />
+        <div id="uploadStatus" style="font-size:12px;color:#16a34a;font-weight:900;"></div>
+      </div>
+
+      <div class="admin-section">
+        <h4 style="margin:0 0 8px;color:#0f172a;">🎮 ניהול משחקים פעילים באתר</h4>
+        <div id="adminGamesToggles" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12.5px;font-weight:800;"></div>
+      </div>
+
+      <div class="admin-section">
+        <h4 style="margin:0 0 8px;color:#0f172a;">🔒 אבטחה ושם האתר</h4>
+        <label style="font-size:12px;font-weight:900;">כותרת האתר:</label>
+        <input id="cfgSiteTitle" class="admin-inp" />
+        <label style="font-size:12px;font-weight:900;">שינוי קוד מנהל (PIN):</label>
+        <input id="cfgNewPin" class="admin-inp" placeholder="קוד מנהל חדש" />
+      </div>
+
+      <button class="play-btn" onclick="saveAdminSettings()" style="width:100%;padding:11px;font-size:14px;background:#16a34a;color:#fff;">💾 שמור את כל הגדרות המנהל</button>
+    </div>
+  </div>
+
   <script>
+    const GAMES = [
+      { id: 'tefillin', category: 'מצוות, בנייה וניהול בתלת-ממד', title: 'הנחת?! מבצע תפילין 3D', tag: 'WebGL 3D', age: 'מגיל 7', badge: 'תלת-ממד מלא', model: 'tefillin', desc: 'רחוב תלת-ממדי מלא עם דמויות הולכות בתלת-ממד, בית תפילין מסתובב, שדרוגים והנחת תפילין.', url: 'games/tefillin.html' },
+      { id: 'torakid', category: 'מצוות, בנייה וניהול בתלת-ממד', title: 'ענני הגאולה (ToraKid 3D)', tag: 'עולם פתוח 3D', age: 'מגיל 7', badge: 'WebGL 3D', model: 'island', desc: 'אי מעופף תלת-ממדי המסתובב במרחב, בניית מבנים על האי, קציר חיטה, מכרה זהב ובורסה.', url: 'games/torakid.html' },
+      { id: 'kitchen', category: 'מצוות, בנייה וניהול בתלת-ממד', title: 'המטבח היהודי של סבתא שושנה', tag: 'בישול 3D', age: 'מגיל 6', badge: 'WebGL 3D', model: 'kitchen', desc: 'מטבח תלת-ממדי עם סיר בישול מסתובב, הכנת חלות לשבת, קציצות וצ׳ולנט לפי הזמנות.', url: 'games/kitchen.html' },
+      { id: 'neighborhood', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'מעגלי במשיח: שכונת המלך', tag: 'עולם פתוח 3D', age: 'מגיל 7', badge: 'WebGL 3D', model: 'b770', desc: 'סיור תלת-ממדי חופשי בשכונת המלך סביב בניין 770, איסוף מטבעות צדקה וספרי קודש.', url: 'games/neighborhood.html' },
+      { id: 'journey', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'ייעוד הגאולה - מסע השליחים', tag: 'גלובוס 3D', age: 'מגיל 7', badge: 'WebGL 3D', model: 'globe', desc: 'כדור הארץ תלת-ממדי מסתובב! הכשירו שליחים ב-770 ושלחו אותם להאיר את ערי העולם.', url: 'games/journey.html' },
+      { id: 'chesed_wheels', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'גלגלי חסד — טנק המבצעים', tag: 'נהיגה 3D', age: 'מגיל 6', badge: 'WebGL 3D', model: 'tank', desc: 'נהיגה תלת-ממדית בטנק המבצעים של הרבי בכביש 3 נתיבים, איסוף מצוות והתחמקות ממכשולים.', url: 'games/wheels.html' }
+    ];
+
+    function applyConfigToUI() {
+      const cfg = HY_CONFIG.get();
+      document.getElementById('splashTitleText').textContent = cfg.siteTitle;
+      document.getElementById('headerTitleText').textContent = cfg.siteTitle + ' 3D';
+      document.getElementById('headerSubText').textContent = cfg.siteSubtitle;
+      document.getElementById('trackName').textContent = cfg.mashiachName;
+    }
+
     function enterPortal() {
       const splash = document.getElementById('splashScreen');
       splash.classList.add('fade-out');
-      ChabadAudio.start(0); // מתחיל מיד בניגון "משיח משיח"
-      setTimeout(() => { splash.style.display = 'none'; }, 700);
+      ChabadAudio.start(0);
+      setTimeout(() => { splash.style.display = 'none'; }, 650);
     }
 
-    function openHelpModal() { document.getElementById('helpModal').classList.add('open'); }
-    function closeHelpModal() { document.getElementById('helpModal').classList.remove('open'); }
+    // ==================== הגדרות מנהל עם קוד ====================
+    function openAdminAuth() {
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('pinError').style.display = 'none';
+      document.getElementById('adminAuthModal').classList.add('open');
+      setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+    }
+    function closeAdminAuth() { document.getElementById('adminAuthModal').classList.remove('open'); }
 
-    const GAMES = [
-      { id: 'tefillin', category: 'מצוות, בנייה וניהול', title: 'הנחת?! מבצע תפילין 3D', tag: 'מבצעים', age: 'מגיל 7', badge: 'חדש 3D!', icon: '⬛', bg: 'linear-gradient(135deg,#c7d2fe,#818cf8)', desc: 'מנהלים דוכן תפילין ברחוב תלת-ממדי, משדרגים שלטים, מניחים תפילין של יד וראש וצוברים חיות המלך.', url: 'games/tefillin.html' },
-      { id: 'torakid', category: 'מצוות, בנייה וניהול', title: 'ענני הגאולה (ToraKid 3D)', tag: 'בנייה וניהול', age: 'מגיל 7', badge: 'עולם פתוח', icon: '🏝️', bg: 'linear-gradient(135deg,#a7f3d0,#34d399)', desc: 'מפתחים אי מעופף בתלת-ממד, קוצרים חיטה, כורים זהב, בונים מבנים וסוחרים בבורסת השבטים.', url: 'games/torakid.html' },
-      { id: 'kitchen', category: 'מצוות, בנייה וניהול', title: 'המטבח היהודי של סבתא שושנה', tag: 'בישול ואירוח', age: 'מגיל 6', badge: 'משחק מלא!', icon: '🍲', bg: 'linear-gradient(135deg,#fde68a,#f59e0b)', desc: 'מכינים חלות לשבת, מרק עוף, קציצות וכיסונים לפי הזמנות האורחים במטבח תלת-ממדי.', url: 'games/kitchen.html' },
-      { id: 'neighborhood', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'מעגלי במשיח: שכונת המלך', tag: 'עולם פתוח', age: 'מגיל 7', badge: 'משחק מלא!', icon: '🏘️', bg: 'linear-gradient(135deg,#bbf7d0,#22c55e)', desc: 'מסתובבים בשכונת המלך התלת-ממדית (770, בית הכנסת, גן השעשועים), עוזרים לתושבים ואוספים מטבעות צדקה.', url: 'games/neighborhood.html' },
-      { id: 'journey', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'ייעוד הגאולה - מסע השליחים', tag: 'הרפתקאות', age: 'מגיל 7', badge: 'משחק מלא!', icon: '🏔️', bg: 'linear-gradient(135deg,#fef08a,#eab308)', desc: 'יוצאים למסע ברחבי העולם, מביאים שליחים לערים רחוקות, מקימים בתי חב״ד ומאירים את העולם.', url: 'games/journey.html' },
-      { id: 'chesed_wheels', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'גלגלי חסד — טנק המבצעים', tag: 'נהיגה ופעולה', age: 'מגיל 6', badge: 'משחק מלא!', icon: '🚐', bg: 'linear-gradient(135deg,#bae6fd,#0284c7)', desc: 'נוהגים בטנק המבצעים בכביש תלת-ממדי, אוספים נרות שבת וסידורים ועוזרים ליהודים בדרך.', url: 'games/wheels.html' }
-    ];
+    function verifyAdminPin() {
+      const entered = document.getElementById('adminPinInput').value.trim();
+      const cfg = HY_CONFIG.get();
+      if (entered === cfg.pin) {
+        closeAdminAuth();
+        openAdminPanel();
+      } else {
+        document.getElementById('pinError').style.display = 'block';
+      }
+    }
 
-    let favs = JSON.parse(localStorage.getItem('hy_favs_v2') || '[]');
+    function openAdminPanel() {
+      const cfg = HY_CONFIG.get();
+      document.getElementById('cfgMashiachName').value = cfg.mashiachName;
+      document.getElementById('cfgYechiName').value = cfg.yechiName;
+      document.getElementById('cfgSiteTitle').value = cfg.siteTitle;
+      document.getElementById('cfgNewPin').value = cfg.pin;
+      document.getElementById('uploadStatus').textContent = '';
 
-    function toggleFav(e, id) {
-      e.stopPropagation();
-      favs = favs.includes(id) ? favs.filter(x => x !== id) : [...favs, id];
-      localStorage.setItem('hy_favs_v2', JSON.stringify(favs));
+      document.getElementById('adminGamesToggles').innerHTML = GAMES.map(g => `
+        <label style="display:flex;align-items:center;gap:6px;background:#fff;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;">
+          <input type="checkbox" id="chk_${g.id}" ${cfg.enabledGames[g.id] !== false ? 'checked' : ''} />
+          <span>${g.title}</span>
+        </label>
+      `).join('');
+
+      document.getElementById('adminPanelModal').classList.add('open');
+    }
+    function closeAdminPanel() { document.getElementById('adminPanelModal').classList.remove('open'); }
+
+    async function uploadCustomTrack(idx, inputEl) {
+      const file = inputEl.files[0];
+      if (!file) return;
+      await ChabadAudio.saveTrackFile(idx, file);
+      document.getElementById('uploadStatus').textContent = `✓ הקובץ "${file.name}" נשמר בהצלחה לניגון ${idx === 0 ? 'משיח' : 'יחי'}!`;
+      ChabadAudio.start(idx);
+    }
+
+    function saveAdminSettings() {
+      const cfg = HY_CONFIG.get();
+      cfg.mashiachName = document.getElementById('cfgMashiachName').value.trim() || cfg.mashiachName;
+      cfg.yechiName = document.getElementById('cfgYechiName').value.trim() || cfg.yechiName;
+      cfg.siteTitle = document.getElementById('cfgSiteTitle').value.trim() || cfg.siteTitle;
+      const newPin = document.getElementById('cfgNewPin').value.trim();
+      if (newPin) cfg.pin = newPin;
+
+      GAMES.forEach(g => {
+        const el = document.getElementById('chk_' + g.id);
+        if (el) cfg.enabledGames[g.id] = el.checked;
+      });
+
+      HY_CONFIG.save(cfg);
+      applyConfigToUI();
       renderPortal();
+      closeAdminPanel();
     }
 
+    // ==================== רינדור כרטיסים עם מודל 3D אמיתי לכל כרטיס ====================
     function launchGame(id) {
       const g = GAMES.find(x => x.id === id);
       if (!g) return;
-      ChabadAudio.stop(); // עוצר מנגינת פורטל כדי שהמשחק ינגן בעצמו
-      document.getElementById('activeGameTitle').textContent = 'הבן יקיר — ' + g.title;
+      ChabadAudio.stop(false);
+      document.getElementById('activeGameTitle').textContent = HY_CONFIG.get().siteTitle + ' — ' + g.title;
       document.getElementById('openNewTabBtn').href = g.url;
       document.getElementById('gameIframe').src = g.url;
       document.getElementById('playerModal').classList.add('open');
@@ -322,38 +387,163 @@
       document.getElementById('gameIframe').src = '';
     }
 
+    function initCard3D(canvas, modelType) {
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(canvas.clientWidth || 260, canvas.clientHeight || 135);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      const camera = new THREE.PerspectiveCamera(45, (canvas.clientWidth || 260) / (canvas.clientHeight || 135), 0.1, 100);
+      camera.position.set(0, 2.5, 6.2);
+      camera.lookAt(0, 0.8, 0);
+      HY3D.addLights(scene);
+
+      let mesh;
+      if (modelType === 'tefillin') {
+        mesh = HY3D.createTefillinBox();
+        mesh.scale.set(1.5, 1.5, 1.5);
+      } else if (modelType === 'tank') {
+        mesh = HY3D.createMitzvahTank();
+        mesh.scale.set(0.85, 0.85, 0.85);
+      } else if (modelType === 'b770') {
+        mesh = HY3D.create770Building();
+        mesh.scale.set(0.45, 0.45, 0.45);
+      } else if (modelType === 'globe') {
+        mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1.6, 24, 24),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.2, wireframe: false })
+        );
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.08, 12, 36), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        ring.rotation.x = Math.PI / 3;
+        mesh.add(ring);
+        mesh.position.y = 1.0;
+      } else if (modelType === 'kitchen') {
+        mesh = new THREE.Group();
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.1, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.2 }));
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.15, 24), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6 }));
+        lid.position.y = 0.85;
+        mesh.add(pot, lid);
+        mesh.position.y = 0.8;
+      } else {
+        // island
+        mesh = new THREE.Group();
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 1.8, 0.5, 18), new THREE.MeshStandardMaterial({ color: 0x65a30d }));
+        const base = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.8, 18), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+        base.rotation.x = Math.PI;
+        base.position.y = -1.1;
+        mesh.add(top, base);
+        mesh.position.y = 1.2;
+      }
+      scene.add(mesh);
+
+      function anim() {
+        requestAnimationFrame(anim);
+        mesh.rotation.y += 0.015;
+        renderer.render(scene, camera);
+      }
+      anim();
+    }
+
     function renderPortal() {
-      const categories = [...new Set(GAMES.map(g => g.category))];
+      const cfg = HY_CONFIG.get();
+      const activeGames = GAMES.filter(g => cfg.enabledGames[g.id] !== false);
+      const categories = [...new Set(activeGames.map(g => g.category))];
       const container = document.getElementById('catalogContainer');
+
       container.innerHTML = categories.map(cat => {
-        const catGames = GAMES.filter(g => g.category === cat);
+        const catGames = activeGames.filter(g => g.category === cat);
         return `
           <div class="cat-bar"><span class="cat-pill">${cat}</span></div>
           <div class="games-grid">
             ${catGames.map(g => `
               <div class="game-card" onclick="launchGame('${g.id}')" style="cursor:pointer;">
-                <div class="card-cover" style="background:${g.bg};">
-                  <button class="fav-btn ${favs.includes(g.id) ? 'active' : ''}" onclick="toggleFav(event, '${g.id}')">
-                    ${favs.includes(g.id) ? '♥' : '♡'}
-                  </button>
+                <div class="card-canvas-wrap">
+                  <canvas class="card-3d-canvas" id="cvs_${g.id}"></canvas>
                   <span class="ribbon-3d">${g.badge}</span>
-                  <span class="game-ico">${g.icon}</span>
                 </div>
                 <span class="tag-pill">${g.tag}</span>
                 <div class="card-title">${g.title}</div>
                 <div class="card-desc">${g.desc}</div>
                 <div class="card-footer">
                   <span class="age-tag">${g.age}</span>
-                  <button class="play-btn" onclick="event.stopPropagation(); launchGame('${g.id}')">▶ לשחק</button>
+                  <button class="play-btn" onclick="event.stopPropagation(); launchGame('${g.id}')">▶ לשחק ב-3D</button>
                 </div>
               </div>
             `).join('')}
           </div>
         `;
       }).join('');
+
+      activeGames.forEach(g => {
+        const cvs = document.getElementById('cvs_' + g.id);
+        if (cvs) initCard3D(cvs, g.model);
+      });
     }
 
+    // סצנת WebGL 3D למסך הפתיחה ולבאנר הראשי
+    function initSplashAndHero3D() {
+      // Splash 3D
+      const sCvs = document.getElementById('splash3DCanvas');
+      const sRen = new THREE.WebGLRenderer({ canvas: sCvs, antialias: true, alpha: true });
+      sRen.setSize(window.innerWidth, window.innerHeight);
+      const sScene = new THREE.Scene();
+      const sCam = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      sCam.position.set(0, 4, 14);
+      HY3D.addLights(sScene);
+
+      const tefillin3D = HY3D.createTefillinBox();
+      tefillin3D.position.set(-5.5, 2, 0);
+      tefillin3D.scale.set(1.6, 1.6, 1.6);
+      const tank3D = HY3D.createMitzvahTank();
+      tank3D.position.set(5.5, -1, 0);
+      sScene.add(tefillin3D, tank3D);
+
+      // Hero 3D Banner
+      const hCont = document.getElementById('hero3DContainer');
+      const hRen = HY3D.createRenderer(hCont);
+      const hScene = new THREE.Scene();
+      const hCam = new THREE.PerspectiveCamera(45, hCont.clientWidth / hCont.clientHeight, 0.1, 100);
+      hCam.position.set(0, 6.5, 16);
+      hCam.lookAt(0, 2, 0);
+      HY3D.addLights(hScene);
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(45, 25),
+        new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.8 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      hScene.add(ground);
+
+      const b770 = HY3D.create770Building();
+      b770.position.set(0, 0, -3);
+      hScene.add(b770);
+
+      const heroTank = HY3D.createMitzvahTank();
+      heroTank.position.set(-12, 0, 4);
+      heroTank.rotation.y = Math.PI / 2;
+      hScene.add(heroTank);
+
+      const chabadnik = HY3D.createCharacter({ isChabad: true });
+      chabadnik.position.set(4.5, 0, 2.5);
+      hScene.add(chabadnik);
+
+      function animateAll() {
+        requestAnimationFrame(animateAll);
+        tefillin3D.rotation.y += 0.015;
+        tank3D.rotation.y -= 0.012;
+        sRen.render(sScene, sCam);
+
+        heroTank.position.x += 0.07;
+        if (heroTank.position.x > 14) heroTank.position.x = -14;
+        chabadnik.rotation.y = Math.sin(Date.now() * 0.002) * 0.5;
+        hRen.render(hScene, hCam);
+      }
+      animateAll();
+    }
+
+    applyConfigToUI();
     renderPortal();
+    initSplashAndHero3D();
   </script>
 </body>
 </html>
