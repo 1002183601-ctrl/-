@@ -390,6 +390,281 @@
     function initCard3D(canvas, modelType) {
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
       renderer.setSize(canvas.clientWidth || 260, canvas.clientHeight || 135);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      const camera = new THREE.PerspectiveCamera(45, (canvas.clientWidth || 260) / (canvas.clientHeight || 135), 0.1, 100);
+      camera.position.set(0, 2.7, 6.2);
+      camera.lookAt(0, 0.9, 0);
+      HY3D.addLights(scene);
+
+      // במה מוארת מתחת לכל מודל בכרטיס
+      const stage = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.2, 2.4, 0.18, 28),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.3 })
+      );
+      stage.position.y = -0.1;
+      scene.add(stage);
+
+      let mesh, extraAnim = null;
+      if (modelType === 'tefillin') {
+        mesh = HY3D.createTefillinBox();
+        mesh.scale.set(1.45, 1.45, 1.45);
+        mesh.position.y = 0.25;
+      } else if (modelType === 'tank') {
+        mesh = HY3D.createMitzvahTank();
+        mesh.scale.set(0.82, 0.82, 0.82);
+        extraAnim = (t) => {
+          if (mesh.userData.wheels) mesh.userData.wheels.forEach(w => w.rotation.x += 0.08);
+          mesh.position.y = Math.abs(Math.sin(t * 6)) * 0.05;
+        };
+      } else if (modelType === 'b770') {
+        mesh = HY3D.create770Building();
+        mesh.scale.set(0.42, 0.42, 0.42);
+      } else if (modelType === 'globe') {
+        mesh = new THREE.Group();
+        const earth = new THREE.Mesh(
+          new THREE.SphereGeometry(1.45, 28, 28),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.2 })
+        );
+        const land = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.47, 1),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, wireframe: true })
+        );
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.07, 12, 36), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e }));
+        ring.rotation.x = Math.PI / 3;
+        mesh.add(earth, land, ring);
+        mesh.position.y = 1.5;
+      } else if (modelType === 'kitchen') {
+        mesh = new THREE.Group();
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.05, 1.3, 24), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.2 }));
+        const soup = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.1, 20), new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f }));
+        soup.position.y = 0.55;
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.14, 24), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6 }));
+        lid.position.y = 0.85;
+        mesh.add(pot, soup, lid);
+        mesh.position.y = 0.8;
+        extraAnim = (t) => {
+          lid.position.y = 0.88 + Math.abs(Math.sin(t * 5)) * 0.18;
+          lid.rotation.z = Math.sin(t * 10) * 0.08;
+        };
+      } else {
+        mesh = new THREE.Group();
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.65, 0.45, 22), new THREE.MeshStandardMaterial({ color: 0x65a30d }));
+        const base = new THREE.Mesh(new THREE.ConeGeometry(1.65, 1.7, 22), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+        base.rotation.x = Math.PI;
+        base.position.y = -1.05;
+        const mini770 = HY3D.create770Building();
+        mini770.scale.set(0.22, 0.22, 0.22);
+        mini770.position.y = 0.22;
+        mesh.add(top, base, mini770);
+        mesh.position.y = 1.35;
+        extraAnim = (t) => { mesh.position.y = 1.35 + Math.sin(t * 2.5) * 0.15; };
+      }
+      scene.add(mesh);
+
+      function anim() {
+        requestAnimationFrame(anim);
+        const t = Date.now() * 0.001;
+        mesh.rotation.y += 0.016;
+        if (extraAnim) extraAnim(t);
+        renderer.render(scene, camera);
+      }
+      anim();
+    }
+
+    function renderPortal() {
+      const cfg = HY_CONFIG.get();
+      const activeGames = GAMES.filter(g => cfg.enabledGames[g.id] !== false);
+      const categories = [...new Set(activeGames.map(g => g.category))];
+      const container = document.getElementById('catalogContainer');
+
+      container.innerHTML = categories.map(cat => {
+        const catGames = activeGames.filter(g => g.category === cat);
+        return `
+          <div class="cat-bar"><span class="cat-pill">${cat}</span></div>
+          <div class="games-grid">
+            ${catGames.map(g => `
+              <div class="game-card" onclick="launchGame('${g.id}')" style="cursor:pointer;">
+                <div class="card-canvas-wrap">
+                  <canvas class="card-3d-canvas" id="cvs_${g.id}"></canvas>
+                  <span class="ribbon-3d">${g.badge}</span>
+                </div>
+                <span class="tag-pill">${g.tag}</span>
+                <div class="card-title">${g.title}</div>
+                <div class="card-desc">${g.desc}</div>
+                <div class="card-footer">
+                  <span class="age-tag">${g.age}</span>
+                  <button class="play-btn" onclick="event.stopPropagation(); launchGame('${g.id}')">▶ לשחק ב-3D</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+
+      activeGames.forEach(g => {
+        const cvs = document.getElementById('cvs_' + g.id);
+        if (cvs) initCard3D(cvs, g.model);
+      });
+    }
+
+    // סצנת WebGL 3D עשירה למסך הפתיחה ולבאנר הראשי (כיכר 770 חיה!)
+    function initSplashAndHero3D() {
+      const sCvs = document.getElementById('splash3DCanvas');
+      const sRen = new THREE.WebGLRenderer({ canvas: sCvs, antialias: true, alpha: true });
+      sRen.setSize(window.innerWidth, window.innerHeight);
+      const sScene = new THREE.Scene();
+      const sCam = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      sCam.position.set(0, 4, 14);
+      HY3D.addLights(sScene);
+
+      const tefillin3D = HY3D.createTefillinBox();
+      tefillin3D.position.set(-5.8, 1.8, 0);
+      tefillin3D.scale.set(1.6, 1.6, 1.6);
+      const tank3D = HY3D.createMitzvahTank();
+      tank3D.position.set(5.8, -1.2, 0);
+      const splashChar = HY3D.createCharacter({ isChabad: true });
+      splashChar.position.set(-6.2, -3.2, 2.5);
+      splashChar.scale.set(1.2, 1.2, 1.2);
+      sScene.add(tefillin3D, tank3D, splashChar);
+
+      // Hero 3D Banner — כיכר בית חיינו 770 מלאת חיים
+      const hCont = document.getElementById('hero3DContainer');
+      const hRen = HY3D.createRenderer(hCont);
+      const hScene = new THREE.Scene();
+      hScene.fog = new THREE.Fog(0x7dd3fc, 22, 55);
+      const hCam = new THREE.PerspectiveCamera(44, hCont.clientWidth / hCont.clientHeight, 0.1, 100);
+      hCam.position.set(0, 6.2, 16.5);
+      hCam.lookAt(0, 2.2, 0);
+      HY3D.bindResize(hRen, hCam, hCont);
+      HY3D.addLights(hScene);
+
+      const cobbleTex = HY3D.createCobbleTexture();
+      cobbleTex.repeat.set(10, 6);
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(55, 30),
+        new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.8 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      hScene.add(ground);
+
+      const roadStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(55, 0.08, 4.2),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+      );
+      roadStrip.position.set(0, 0.04, 4.3);
+      hScene.add(roadStrip);
+
+      const b770 = HY3D.create770Building();
+      b770.position.set(0, 0, -3.5);
+      hScene.add(b770);
+
+      // עצים ועננים נעים בשמיים
+      const trees = [];
+      [-9.5, -6.8, 6.8, 9.5].forEach((tx, idx) => {
+        const tr = HY3D.createTree(0.95 + (idx % 2) * 0.2);
+        tr.position.set(tx, 0, -2.2);
+        hScene.add(tr);
+        trees.push(tr);
+      });
+
+      const clouds = [];
+      [-12, -3, 7, 15].forEach((cx, idx) => {
+        const cl = HY3D.createCloud();
+        cl.position.set(cx, 7.2 + (idx % 2) * 1.1, -9 - idx);
+        hScene.add(cl);
+        clouds.push(cl);
+      });
+
+      const heroTank = HY3D.createMitzvahTank();
+      heroTank.position.set(-14, 0.08, 4.3);
+      heroTank.rotation.y = Math.PI / 2;
+      hScene.add(heroTank);
+
+      // חסיד מנופף לשלום + ילד הולך ברחבה
+      const chabadnik = HY3D.createCharacter({ isChabad: true });
+      chabadnik.position.set(3.4, 0, 1.2);
+      const walker = HY3D.createCharacter({ shirtColor: 0x0284c7 });
+      walker.position.set(-8, 0, 1.4);
+      walker.rotation.y = Math.PI / 2;
+      hScene.add(chabadnik, walker);
+
+      const particles = HY3D.createParticleSystem(hScene);
+      let burstTimer = 0;
+
+      function animateAll() {
+        requestAnimationFrame(animateAll);
+        const t = Date.now() * 0.001;
+
+        tefillin3D.rotation.y += 0.015;
+        tefillin3D.position.y = 1.8 + Math.sin(t * 2) * 0.25;
+        tank3D.rotation.y -= 0.012;
+        if (tank3D.userData.wheels) tank3D.userData.wheels.forEach(w => w.rotation.x += 0.05);
+        HY3D.animateCharacter(splashChar, t, 'wave');
+        sRen.render(sScene, sCam);
+
+        // הנפשת טנק המבצעים וגלגליו
+        heroTank.position.x += 0.085;
+        heroTank.position.y = 0.08 + Math.abs(Math.sin(t * 14)) * 0.04;
+        if (heroTank.userData.wheels) heroTank.userData.wheels.forEach(w => w.rotation.x += 0.18);
+        if (heroTank.position.x > 16) heroTank.position.x = -16;
+
+        // הנפשת דמויות, עצים ועננים
+        HY3D.animateCharacter(chabadnik, t, 'wave');
+        walker.position.x += 0.045;
+        if (walker.position.x > 12) walker.position.x = -12;
+        HY3D.animateCharacter(walker, t, 'walk', t * 9);
+
+        trees.forEach((tr, i) => {
+          if (tr.userData.foliage) tr.userData.foliage.rotation.z = Math.sin(t * 1.6 + i) * 0.05;
+        });
+        clouds.forEach(cl => {
+          cl.position.x += 0.015;
+          if (cl.position.x > 20) cl.position.x = -20;
+        });
+
+        // תנועת מצלמה קולנועית עדינה
+        hCam.position.x = Math.sin(t * 0.35) * 1.8;
+        hCam.lookAt(0, 2.2, 0);
+
+        burstTimer += 0.016;
+        if (burstTimer > 2.8) {
+          burstTimer = 0;
+          particles.burst(new THREE.Vector3(0, 5.2, -1), [0xfacc15, 0x38bdf8, 0xffffff], 14);
+        }
+        particles.update(0.016);
+
+        hRen.render(hScene, hCam);
+      }
+      animateAll();
+    }
+
+    applyConfigToUI();
+      renderPortal();
+      closeAdminPanel();
+    }
+
+    // ==================== רינדור כרטיסים עם מודל 3D אמיתי לכל כרטיס ====================
+    function launchGame(id) {
+      const g = GAMES.find(x => x.id === id);
+      if (!g) return;
+      ChabadAudio.stop(false);
+      document.getElementById('activeGameTitle').textContent = HY_CONFIG.get().siteTitle + ' — ' + g.title;
+      document.getElementById('openNewTabBtn').href = g.url;
+      document.getElementById('gameIframe').src = g.url;
+      document.getElementById('playerModal').classList.add('open');
+    }
+
+    function closeGame() {
+      document.getElementById('playerModal').classList.remove('open');
+      document.getElementById('gameIframe').src = '';
+    }
+
+    function initCard3D(canvas, modelType) {
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(canvas.clientWidth || 260, canvas.clientHeight || 135);
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0f172a);
       const camera = new THREE.PerspectiveCamera(45, (canvas.clientWidth || 260) / (canvas.clientHeight || 135), 0.1, 100);

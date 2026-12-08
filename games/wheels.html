@@ -3,141 +3,923 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>גלגלי חסד — טנק המבצעים WebGL 3D</title>
+<title>גלגלי חסד 3D — מוקד הצלה ומשטרה בעיר</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="chabad-audio.js"></script>
 <script src="engine3d.js"></script>
 <style>
-  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
   body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
   .hud {
-    background: #0f172a; color: #fff; padding: 8px 14px;
+    background: #0f172a; color: #fff; padding: 7px 12px;
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
-    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 13px;
+    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 12.5px; z-index: 25;
   }
-  .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 99px; }
-  .btn-sm { background: #1e293b; color: #fff; border: 1.5px solid #475569; border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer; }
+  .hud-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .pill { background: #1e293b; border: 1.5px solid #334155; padding: 4px 10px; border-radius: 99px; }
+  .pill.role-rescue { background: #9a3412; border-color: #fb923c; color: #ffedd5; }
+  .pill.role-guard { background: #1e3a8a; border-color: #60a5fa; color: #dbeafe; }
+  .gold { color: #facc15; }
+
+  .btn-sm {
+    background: #1e293b; color: #fff; border: 1.5px solid #475569;
+    border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .btn-sm:hover { border-color: #facc15; transform: translateY(-1px); }
   .btn-sm.on { background: #15803d; border-color: #4ade80; }
-  #roadWrap { position: relative; flex: 1; width: 100%; }
-  .lane-controls {
-    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 14px; z-index: 20;
+  .btn-sm.siren-on { background: #dc2626; border-color: #fca5a5; animation: pulseSiren 0.6s infinite alternate; }
+  @keyframes pulseSiren { from { box-shadow: 0 0 4px #ef4444; } to { box-shadow: 0 0 14px #facc15; } }
+
+  #cityWrap { position: relative; flex: 1; width: 100%; min-height: 360px; overflow: hidden; }
+
+  /* מפת ניווט בפינה (Minimap) */
+  .minimap-box {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(15, 23, 42, 0.94); border: 3px solid #facc15;
+    border-radius: 16px; padding: 7px; z-index: 20;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55); text-align: center;
   }
-  .steer-btn {
+  .minimap-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 900; color: #facc15; margin-bottom: 4px; padding: 0 4px;
+  }
+  #minimapCanvas {
+    display: block; border-radius: 10px; background: #1e293b; border: 1.5px solid #334155;
+  }
+  .minimap-dist {
+    margin-top: 4px; font-size: 11.5px; font-weight: 900; color: #4ade80;
+  }
+
+  /* מכשיר קשר וקריאת מוקד פעילה */
+  .radio-dispatch {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(15, 23, 42, 0.95); color: #fff;
+    border: 2.5px solid #f97316; border-radius: 16px;
+    padding: 10px 14px; max-width: 340px; width: calc(100% - 220px); min-width: 240px;
+    z-index: 20; box-shadow: 0 8px 25px rgba(0,0,0,0.55);
+  }
+  .radio-dispatch.police { border-color: #38bdf8; }
+  .radio-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #dc2626; color: #fff; font-size: 11px; font-weight: 900;
+    padding: 2px 10px; border-radius: 99px; margin-bottom: 5px;
+  }
+  .radio-dispatch.police .radio-badge { background: #0284c7; }
+  .radio-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #facc15;
+    animation: blinkDot 0.6s infinite alternate;
+  }
+  @keyframes blinkDot { from { opacity: 0.3; } to { opacity: 1; } }
+  .radio-title { font-size: 14px; font-weight: 900; color: #facc15; margin-bottom: 3px; }
+  .radio-text { font-size: 12.5px; color: #e2e8f0; font-weight: 700; line-height: 1.45; }
+  .radio-actions { display: flex; gap: 6px; margin-top: 7px; }
+
+  #toastMsg {
+    position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95); color: #4ade80; border: 2px solid #4ade80;
+    padding: 6px 18px; border-radius: 99px; font-weight: 900; font-size: 13px;
+    z-index: 25; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  #toastMsg.show { opacity: 1; }
+
+  /* כפתורי נהיגה על המסך */
+  .drive-controls {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 20; align-items: center;
+  }
+  .drive-btn {
     background: #facc15; color: #0f172a; border: 3px solid #0f172a; border-radius: 14px;
-    padding: 10px 24px; font-size: 15px; font-weight: 900; cursor: pointer;
+    padding: 10px 18px; font-size: 14px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 4px 0 #0f172a; touch-action: manipulation;
   }
+  .drive-btn:active { transform: translateY(2px); }
+  .drive-btn.brake { background: #ef4444; color: #fff; }
+
+  /* מודאלים: בחירת תפקיד וטיפול בזירה */
+  .modal-bg {
+    position: absolute; inset: 0; background: rgba(9, 13, 22, 0.80); z-index: 35;
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.hidden { display: none; }
+  .card-wrap {
+    background: rgba(15, 23, 42, 0.97); border: 3px solid #facc15; border-radius: 24px;
+    max-width: 680px; width: 100%; padding: 22px; text-align: center; color: #fff;
+    box-shadow: 0 18px 45px rgba(0,0,0,0.65);
+  }
+  .roles-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px;
+  }
+  @media (max-width: 560px) { .roles-grid { grid-template-columns: 1fr; } }
+
+  .role-box {
+    background: #1e293b; border: 3px solid #475569; border-radius: 18px; padding: 16px;
+    text-align: right; cursor: pointer; transition: transform 0.18s, border-color 0.2s;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .role-box:hover { transform: translateY(-4px); border-color: #facc15; }
+  .role-box.rescue { border-color: #f97316; background: linear-gradient(180deg, #431407 0%, #1e293b 100%); }
+  .role-box.guard { border-color: #38bdf8; background: linear-gradient(180deg, #172554 0%, #1e293b 100%); }
+
+  .action-btn {
+    width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px;
+    border: 2px solid #0f172a; font-weight: 900; font-size: 14px; cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .action-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .action-btn:disabled { opacity: 0.55; cursor: default; }
+  .action-btn.orange { background: #f97316; color: #fff; }
+  .action-btn.blue { background: #38bdf8; color: #0f172a; }
+  .action-btn.green { background: #22c55e; color: #0f172a; }
+  .action-btn.gold { background: #facc15; color: #0f172a; }
+
+  .treat-step {
+    background: #1e293b; border: 2px solid #475569; border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    text-align: right;
+  }
+  .treat-step.done { border-color: #4ade80; background: #14532d; }
 </style>
 </head>
 <body>
   <div class="hud">
-    <div style="display:flex;gap:8px;align-items:center;">
-      <span class="pill">נקודות חסד: <span id="hudScore" style="color:#facc15;">0</span></span>
-      <span class="pill">מצוות שנאספו: <span id="hudItems" style="color:#facc15;">0</span></span>
+    <div class="hud-group">
+      <span class="pill role-rescue" id="hudRole">יחידה: בחר תפקיד</span>
+      <span class="pill">קריאות שטופלו: <span id="hudHandled" class="gold">0</span></span>
+      <span class="pill">נקודות חסד: <span id="hudScore" class="gold">0</span></span>
     </div>
-    <div style="display:flex;gap:6px;align-items:center;">
+    <div class="hud-group">
+      <button class="btn-sm siren-on" id="sirenBtn" onclick="toggleSiren()">🚨 סירנה ואורות</button>
+      <button class="btn-sm" id="voiceBtn" onclick="toggleVoice()">🔊 קשר קולי פעיל</button>
+      <button class="btn-sm" onclick="openRoleSelect()">🔄 החלף יחידה</button>
       <span id="trackName" class="pill" style="color:#fde047;font-size:11px;">משיח</span>
-      <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
-      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף (משיח / יחי)</button>
+      <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 ניגון</button>
+      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף</button>
     </div>
   </div>
 
-  <div id="roadWrap"></div>
+  <div id="cityWrap">
+    <!-- מכשיר קשר והתראת מוקד -->
+    <div class="radio-dispatch" id="radioBox" style="display:none;">
+      <div class="radio-badge"><span class="radio-dot"></span> <span id="radioUnitLabel">קריאת מוקד הצלה</span></div>
+      <div class="radio-title" id="callTitle">ילד נפל בגינת שעשועים</div>
+      <div class="radio-text" id="callDesc">סע לפי המפה בפינה אל גינת השעשועים, טפל בילד והמשך לקריאה הבאה!</div>
+      <div class="radio-actions">
+        <button class="btn-sm" style="background:#0f172a;border-color:#facc15;" onclick="speakCurrentCall()">📻 השמע קריאה בקשר</button>
+      </div>
+    </div>
 
-  <div class="lane-controls">
-    <button class="steer-btn" onclick="changeLane(1)">נתיב ימין</button>
-    <button class="steer-btn" onclick="changeLane(-1)">נתיב שמאל</button>
+    <!-- מפת ניווט עירונית בפינה -->
+    <div class="minimap-box" id="minimapBox" style="display:none;">
+      <div class="minimap-header">
+        <span>🗺️ מפת העיר</span>
+        <span id="targetZoneName" style="color:#38bdf8;">גינת שעשועים</span>
+      </div>
+      <canvas id="minimapCanvas" width="166" height="166"></canvas>
+      <div class="minimap-dist" id="minimapDist">מרחק ליעד: 45 מ'</div>
+    </div>
+
+    <div id="toastMsg"></div>
+
+    <!-- כפתורי נהיגה -->
+    <div class="drive-controls" id="driveControls" style="display:none;">
+      <button class="drive-btn" onpointerdown="keys.right=true" onpointerup="keys.right=false" onpointerleave="keys.right=false">ימינה ➡</button>
+      <button class="drive-btn" onpointerdown="keys.up=true" onpointerup="keys.up=false" onpointerleave="keys.up=false">⬆ גז קדימה</button>
+      <button class="drive-btn brake" onpointerdown="keys.down=true" onpointerup="keys.down=false" onpointerleave="keys.down=false">⬇ רוורס</button>
+      <button class="drive-btn" onpointerdown="keys.left=true" onpointerup="keys.left=false" onpointerleave="keys.left=false">⬅ שמאלה</button>
+    </div>
+
+    <!-- מסך בחירת יחידה: הצלה או משטרה -->
+    <div class="modal-bg" id="roleModal">
+      <div class="card-wrap">
+        <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">גלגלי חסד 3D — ניווט לפי מפה וקשר חי</span>
+        <h2 style="margin:8px 0 4px;color:#facc15;font-size:1.65rem;">בחר יחידה וצא לקריאות בעיר!</h2>
+        <p style="margin:0;font-size:13px;color:#cbd5e1;">הקשב לקריאות בקשר, נווט לפי המפה שבפינה, הגע למקרה בתלת-ממד, טפל והמשך לקריאה הבאה!</p>
+
+        <div class="roles-grid">
+          <div class="role-box rescue" onclick="selectRole('rescue')">
+            <div>
+              <div style="font-size:11px;font-weight:900;color:#fb923c;">יחידת רפואה דחופה</div>
+              <h3 style="margin:4px 0 8px;font-size:1.2rem;color:#fff;">🚑 מתנדב איחוד הצלה</h3>
+              <p style="font-size:12.5px;color:#e2e8f0;line-height:1.55;margin:0;">
+                • <strong>קריאות בקשר:</strong> ילד נפל בגינת שעשועים, זקן נפל ברחוב, רוכב אופניים נפצע.<br>
+                • <strong>בשטח:</strong> מגיעים לפי המפה, רואים את הנפגע, מעניקים עזרה ראשונה וממשיכים לקריאה הבאה!
+              </p>
+            </div>
+            <button class="action-btn orange">▶ הפעל קשר הצלה וצא לדרך</button>
+          </div>
+
+          <div class="role-box guard" onclick="selectRole('police')">
+            <div>
+              <div style="font-size:11px;font-weight:900;color:#38bdf8;">משטרה וביטחון קהילתי</div>
+              <h3 style="margin:4px 0 8px;font-size:1.2rem;color:#fff;">🚓 ניידת משטרה והשומרים</h3>
+              <p style="font-size:12.5px;color:#e2e8f0;line-height:1.55;margin:0;">
+                • <strong>קריאות בקשר:</strong> ילד אבד ליד הפארק, חפץ חשוד בתחנה, הכוונת תנועה בצומת.<br>
+                • <strong>בשטח:</strong> מגיעים לפי המפה, מאבטחים ומטפלים באירוע וממשיכים לקריאה הבאה!
+              </p>
+            </div>
+            <button class="action-btn blue">▶ הפעל קשר משטרה וצא לדרך</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- חלון טיפול במקרה כשהגענו לזירה -->
+    <div class="modal-bg hidden" id="incidentModal">
+      <div class="card-wrap" style="max-width:520px;">
+        <span id="incBadge" style="background:#f97316;color:#fff;padding:3px 12px;border-radius:99px;font-size:11.5px;font-weight:900;">הגעת לזירה!</span>
+        <h2 id="incTitle" style="color:#facc15;margin:8px 0 4px;">ילד נפל בגינת שעשועים</h2>
+        <p id="incSceneDesc" style="font-size:13px;color:#cbd5e1;margin:0 0 12px;">אתה רואה את הילד יושב ליד המגלשה עם שפשוף בברך. בצע את שלבי הטיפול:</p>
+        <div id="treatStepsWrap"></div>
+        <button class="action-btn green" id="finishCallBtn" disabled onclick="finishCurrentIncident()">✓ סיים טיפול ודווח בקשר לקריאה הבאה</button>
+      </div>
+    </div>
   </div>
 
 <script>
-  const wrap = document.getElementById('roadWrap');
+  const wrap = document.getElementById('cityWrap');
   const renderer = HY3D.createRenderer(wrap);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x38bdf8);
-  scene.fog = new THREE.Fog(0x38bdf8, 30, 95);
+  scene.background = new THREE.Color(0x7dd3fc);
+  scene.fog = new THREE.Fog(0x7dd3fc, 45, 135);
 
-  const camera = new THREE.PerspectiveCamera(50, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
-  camera.position.set(0, 6.5, 11);
-  camera.lookAt(0, 1.5, -10);
+  const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 180);
+  camera.position.set(0, 14, 18);
+  HY3D.bindResize(renderer, camera, wrap);
   HY3D.addLights(scene);
 
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(120, 200), new THREE.MeshStandardMaterial({ color: 0x4ade80 }));
-  grass.rotation.x = -Math.PI / 2;
-  scene.add(grass);
+  const particles = HY3D.createParticleSystem(scene);
 
-  const road = new THREE.Mesh(new THREE.BoxGeometry(12, 0.1, 200), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-  road.position.y = 0.05;
-  scene.add(road);
+  // מערכת קשר קולית בעברית (Web Speech API + צלילי מוקד קשר)
+  let voiceEnabled = true;
+  let audioCtx = null;
 
-  const tank = HY3D.createMitzvahTank();
-  tank.position.set(0, 0.1, 3);
-  scene.add(tank);
-
-  const LANES = [-3.6, 0, 3.6];
-  let laneIdx = 1, score = 0, collected = 0, items = [];
-
-  function changeLane(dir) {
-    if (!ChabadAudio.isPlaying()) ChabadAudio.start(0);
-    laneIdx = Math.max(0, Math.min(2, laneIdx + dir));
-    ChabadAudio.sfx('step');
+  function playRadioChirp(isEnd = false) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const freqs = isEnd ? [950, 720] : [780, 1080, 920];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.07);
+        g.gain.setValueAtTime(0.06, now + idx * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.065);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now + idx * 0.07);
+        osc.stop(now + idx * 0.07 + 0.07);
+      });
+    } catch (e) {}
   }
 
-  window.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') changeLane(1);
-    if (e.key === 'ArrowLeft') changeLane(-1);
+  function speakRadio(text) {
+    playRadioChirp(false);
+    if (!voiceEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'he-IL';
+      u.rate = 1.04;
+      u.pitch = 1.02;
+      const voices = window.speechSynthesis.getVoices();
+      const heVoice = voices.find(v => v.lang && v.lang.includes('he'));
+      if (heVoice) u.voice = heVoice;
+      u.onend = () => playRadioChirp(true);
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function toggleVoice() {
+    voiceEnabled = !voiceEnabled;
+    const btn = document.getElementById('voiceBtn');
+    btn.textContent = voiceEnabled ? '🔊 קשר קולי פעיל' : '🔇 קשר מושתק';
+    btn.classList.toggle('on', voiceEnabled);
+    if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+
+  // בניית העיר בתלת-ממד (רשת רחובות x,z בטווח -60 עד +60)
+  const CITY_HALF = 60;
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(150, 150),
+    new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // כבישים ראשיים בצורת שתי וערב: x = -36, 0, 36 ו- z = -36, 0, 36
+  const ROAD_COORDS = [-36, 0, 36];
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+
+  ROAD_COORDS.forEach(coord => {
+    const rNS = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.12, 124), roadMat);
+    rNS.position.set(coord, 0.06, 0);
+    rNS.receiveShadow = true;
+    scene.add(rNS);
+
+    const rEW = new THREE.Mesh(new THREE.BoxGeometry(124, 0.12, 9.5), roadMat);
+    rEW.position.set(0, 0.06, coord);
+    rEW.receiveShadow = true;
+    scene.add(rEW);
+
+    for (let d = -56; d <= 56; d += 7) {
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 3.0), stripeMat);
+      s1.position.set(coord, 0.13, d);
+      scene.add(s1);
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.03, 0.24), stripeMat);
+      s2.position.set(d, 0.13, coord);
+      scene.add(s2);
+    }
   });
 
-  setInterval(() => {
-    const l = Math.floor(Math.random() * 3);
-    const isHazard = Math.random() < 0.3;
-    let obj;
-    if (isHazard) {
-      obj = new THREE.Mesh(
-        new THREE.BoxGeometry(2.2, 1.2, 1.2),
-        new THREE.MeshStandardMaterial({ color: 0xdc2626 })
-      );
-      obj.position.y = 0.7;
-    } else {
-      obj = HY3D.createTefillinBox();
-      obj.scale.set(0.9, 0.9, 0.9);
-      obj.position.y = 0.5;
-    }
-    obj.position.x = LANES[l];
-    obj.position.z = -75;
-    obj.userData = { lane: l, hazard: isHazard };
-    scene.add(obj);
-    items.push(obj);
-  }, 1000);
+  // אזורי עיר מזוהים (מוצגים גם בתלת-ממד וגם במפה!)
+  // 1. גינת שעשועים (-18, -18)
+  const playgroundGroup = new THREE.Group();
+  const sandPad = new THREE.Mesh(new THREE.BoxGeometry(16, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+  sandPad.position.set(-18, 0.07, -18);
+  const slideTower = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.2, 2.2), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+  slideTower.position.set(-20, 2.1, -20);
+  const slideRamp = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.25, 4.5), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+  slideRamp.position.set(-20, 1.9, -17.3);
+  slideRamp.rotation.x = 0.65;
+  playgroundGroup.add(sandPad, slideTower, slideRamp);
+  scene.add(playgroundGroup);
 
-  function animate() {
-    requestAnimationFrame(animate);
-    tank.position.x += (LANES[laneIdx] - tank.position.x) * 0.18;
+  // 2. בית חב"ד 770 (18, -18)
+  const bld770 = HY3D.create770Building();
+  bld770.position.set(18, 0, -21);
+  bld770.scale.set(1.2, 1.2, 1.2);
+  scene.add(bld770);
 
-    items.forEach((it, idx) => {
-      it.position.z += 0.55;
-      if (!it.userData.hazard) it.rotation.y += 0.04;
+  // 3. מרכז מסחרי ומכולת (-18, 18)
+  const shopBld = new THREE.Mesh(new THREE.BoxGeometry(13, 6.5, 11), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+  shopBld.position.set(-18, 3.25, 19);
+  const shopSign = new THREE.Mesh(
+    new THREE.BoxGeometry(7, 1.2, 0.2),
+    new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('המכולת השכונתית', '#0369a1', '#ffffff') })
+  );
+  shopSign.position.set(-18, 5.2, 13.4);
+  scene.add(shopBld, shopSign);
 
-      if (it.position.z > 0.8 && it.position.z < 5.2 && it.userData.lane === laneIdx) {
-        if (it.userData.hazard) {
-          score = Math.max(0, score - 40);
-          ChabadAudio.sfx('hit');
-        } else {
-          score += 50; collected++;
-          ChabadAudio.sfx('coin');
-        }
-        document.getElementById('hudScore').textContent = score;
-        document.getElementById('hudItems').textContent = collected;
-        scene.remove(it);
-        items.splice(idx, 1);
-      } else if (it.position.z > 12) {
-        scene.remove(it);
-        items.splice(idx, 1);
+  // 4. בית ספר ופארק (18, 18)
+  const schoolBld = new THREE.Mesh(new THREE.BoxGeometry(14, 7.2, 11), new THREE.MeshStandardMaterial({ color: 0xdbeafe }));
+  schoolBld.position.set(18, 3.6, 19);
+  const schoolSign = new THREE.Mesh(
+    new THREE.BoxGeometry(7, 1.2, 0.2),
+    new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('בית הספר ותחנת האוטובוס', '#1e3a8a', '#facc15') })
+  );
+  schoolSign.position.set(18, 5.6, 13.4);
+  scene.add(schoolBld, schoolSign);
+
+  // עצים ברחבי השכונה
+  [[-26, -12], [-11, -26], [11, -12], [26, -26], [-26, 11], [11, 26], [27, 11], [-11, 27]].forEach(([tx, tz], i) => {
+    const tr = HY3D.createTree(0.95 + (i % 2) * 0.2);
+    tr.position.set(tx, 0, tz);
+    scene.add(tr);
+  });
+
+  // תצוגת פתיחה: שני הרכבים
+  const showcaseGroup = new THREE.Group();
+  const prevRescue = HY3D.createRescueVehicle();
+  prevRescue.position.set(-3, 0.12, 6);
+  const prevGuard = HY3D.createGuardVehicle();
+  prevGuard.position.set(3, 0.12, 6);
+  showcaseGroup.add(prevRescue, prevGuard);
+  scene.add(showcaseGroup);
+
+  // חץ ניווט GPS צף מעל הרכב שמצביע לכיוון האירוע
+  const gpsArrow = new THREE.Group();
+  const arrowShaft = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 1.3), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04 }));
+  const arrowHead = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.9, 4), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d }));
+  arrowHead.rotation.x = -Math.PI / 2;
+  arrowHead.position.z = -0.9;
+  gpsArrow.add(arrowShaft, arrowHead);
+  gpsArrow.visible = false;
+  scene.add(gpsArrow);
+
+  // קבוצת זירת האירוע בתלת-ממד (הדמויות שנפלו/מחכות + עמוד אור מהבהב)
+  const incidentGroup = new THREE.Group();
+  scene.add(incidentGroup);
+
+  const beaconRing = new THREE.Mesh(
+    new THREE.RingGeometry(2.8, 3.8, 32),
+    new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
+  );
+  beaconRing.rotation.x = -Math.PI / 2;
+  beaconRing.position.y = 0.16;
+  incidentGroup.add(beaconRing);
+
+  const beaconBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.1, 2.2, 14, 20, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+  );
+  beaconBeam.position.y = 7;
+  incidentGroup.add(beaconBeam);
+
+  let incidentVictim = null;
+  let incidentHelper = null;
+
+  // מאגר קריאות מוקד להצלה ולמשטרה
+  const CALLS_DB = {
+    rescue: [
+      {
+        zone: 'גינת שעשועים',
+        x: -14, z: -12,
+        title: 'ילד נפל בגינת שעשועים',
+        radioText: 'מוקד הצלה לכל היחידות: ילד נפל בגינת שעשועים ונחבל בברך, נא להגיע מיד למקום לפי המפה, עבור!',
+        sceneDesc: 'רואים את הילד יושב ליד המגלשה בגינת השעשועים ומחזיק את הברך. בצע טיפול רפואי מהיר:',
+        victimType: 'child',
+        steps: [
+          'הרגעת הילד ובדיקת מצב כללי',
+          'חיטוי וחבישת השפשוף בברך',
+          'מתן מים קרים וליווי בטוח להורים'
+        ]
+      },
+      {
+        zone: 'רחוב המכולת',
+        x: -12, z: 12,
+        title: 'זקן נפל ברחוב ליד המכולת',
+        radioText: 'מוקד הצלה לכוננים: קשיש מעד ונפל ברחוב ליד המכולת השכונתית, נא לצאת לזירה מיד, עבור!',
+        sceneDesc: 'אתה רואה קשיש יושב על המדרכה ליד המכולת עם סלי קניות. טפל בו במסירות:',
+        victimType: 'elder',
+        steps: [
+          'בדיקת דופק ולחץ דם והושבה בנוחות',
+          'בדיקה שאין חבלה ומתן כוס מים',
+          'עזרה בקימה וליווי עם הסלים הביתה'
+        ]
+      },
+      {
+        zone: 'כיכר 770',
+        x: 12, z: -12,
+        title: 'רוכב אופניים נפצע ליד בית חב"ד',
+        radioText: 'מוקד הצלה: רוכב אופניים החליק ונפצע קל בכיכר בית חב"ד 770, נא להגיע לזירה, עבור!',
+        sceneDesc: 'רוכב האופניים יושב על שפת המדרכה ליד בית חב"ד 770. הענק לו עזרה ראשונה:',
+        victimType: 'adult',
+        steps: [
+          'הרחקת האופניים מהכביש ואבטחת המקום',
+          'קיבוע היד וחבישה סטרילית',
+          'בדיקת ערנות ושחרור בבטחה'
+        ]
+      },
+      {
+        zone: 'רחוב בית הספר',
+        x: 12, z: 12,
+        title: 'תלמיד חש ברע ליד בית הספר',
+        radioText: 'מוקד הצלה לכל היחידות: תלמיד חש בסחרחורת ליד שער בית הספר, נא להגיע לבדיקה, עבור!',
+        sceneDesc: 'התלמיד יושב בצל ליד שער בית הספר. טפל בו שלב אחר שלב:',
+        victimType: 'child',
+        steps: [
+          'הושבה בצל ובדיקת מדדים חיוניים',
+          'מתן שתייה מתוקה ומנוחה קצרה',
+          'עדכון ההורים וצוות בית הספר'
+        ]
       }
+    ],
+    police: [
+      {
+        zone: 'ליד הפארק',
+        x: -14, z: -12,
+        title: 'ילד אבד ליד גינת השעשועים',
+        radioText: 'מוקד משטרה לניידת הסיור: דווח על ילד שאבד ליד גינת השעשועים והפארק, נא להגיע לאתר אותו, עבור!',
+        sceneDesc: 'הילד עומד לבדו ליד גינת השעשועים ומחפש את הוריו. פעל לפי נוהל משטרה:',
+        victimType: 'child',
+        steps: [
+          'הרגעת הילד ואימות פרטים מלאים',
+          'שידור הודעה בקשר המשטרתי לאיתור ההורים',
+          'איחוד מרגש עם ההורים בבטחה'
+        ]
+      },
+      {
+        zone: 'תחנת האוטובוס',
+        x: 12, z: 12,
+        title: 'חפץ חשוד ליד תחנת האוטובוס',
+        radioText: 'מוקד משטרה לניידת: התקבל דיווח על תיק ללא בעלים בתחנת האוטובוס ליד בית הספר, נא להגיע לאבטח, עבור!',
+        sceneDesc: 'תיק נטוש מונח ליד תחנת האוטובוס ולידו אזרח מודאג. טפל באירוע:',
+        victimType: 'adult',
+        steps: [
+          'הצבת סרט סימון והרחקת עוברים ושבים',
+          'סריקה ובדיקת פרטי בעל התיק בזהירות',
+          'החזרת האבידה ופתיחת התחנה לתנועה'
+        ]
+      },
+      {
+        zone: 'צומת 770',
+        x: 12, z: -12,
+        title: 'רכב תקוע חוסם את צומת 770',
+        radioText: 'מוקד משטרה: רכב תקוע חוסם נתיב בצומת בית חב"ד 770, נא להגיע להכוונת תנועה, עבור!',
+        sceneDesc: 'נהג עומד ליד רכב תקוע בצומת 770 וממתין לסיוע. פעל בשטח:',
+        victimType: 'adult',
+        steps: [
+          'הפעלת אורות אזהרה והכוונת התנועה בצומת',
+          'הזזת הרכב לשוליים הבטוחים',
+          'וידוא פתיחת הציר לתנועה חופשית'
+        ]
+      },
+      {
+        zone: 'רחוב המכולת',
+        x: -12, z: 12,
+        title: 'קשיש זקוק לליווי בטוח הביתה',
+        radioText: 'מוקד משטרה והשומרים: קשיש מבקש סיוע וליווי בטוח ברחוב המכולת, נא לגשת למקום, עבור!',
+        sceneDesc: 'הקשיש ממתין ליד המכולת השכונתית. הענק לו שירות קהילתי:',
+        victimType: 'elder',
+        steps: [
+          'בדיקת שלום הקשיש והקשבה לצרכיו',
+          'אבטחת חציית הכביש במעבר החצייה',
+          'ליווי בטוח עד פתח הבית'
+        ]
+      }
+    ]
+  };
+
+  let role = null; // 'rescue' | 'police'
+  let activeVehicle = null;
+  let sirenOn = true;
+  let driving = false;
+  let incidentOpen = false;
+  let handledCount = 0;
+  let score = 0;
+  let callIndex = 0;
+  let currentCall = null;
+  let completedSteps = [];
+  let lastTime = performance.now();
+
+  const keys = { up: false, down: false, left: false, right: false };
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function openRoleSelect() {
+    driving = false;
+    incidentOpen = false;
+    document.getElementById('roleModal').classList.remove('hidden');
+    document.getElementById('incidentModal').classList.add('hidden');
+  }
+
+  function selectRole(chosen) {
+    role = chosen;
+    handledCount = 0;
+    score = 0;
+    callIndex = 0;
+    showcaseGroup.visible = false;
+    if (activeVehicle) scene.remove(activeVehicle);
+
+    const radioBox = document.getElementById('radioBox');
+    const rolePill = document.getElementById('hudRole');
+
+    if (role === 'rescue') {
+      activeVehicle = HY3D.createRescueVehicle();
+      rolePill.textContent = 'יחידה: מתנדב הצלה 🚑';
+      rolePill.className = 'pill role-rescue';
+      radioBox.classList.remove('police');
+      document.getElementById('radioUnitLabel').textContent = 'קשר מוקד הצלה — חי';
+    } else {
+      activeVehicle = HY3D.createGuardVehicle();
+      rolePill.textContent = 'יחידה: ניידת משטרה 🚓';
+      rolePill.className = 'pill role-guard';
+      radioBox.classList.add('police');
+      document.getElementById('radioUnitLabel').textContent = 'קשר מוקד משטרה — חי';
+    }
+
+    activeVehicle.position.set(0, 0.12, 0);
+    activeVehicle.rotation.y = 0;
+    scene.add(activeVehicle);
+
+    gpsArrow.visible = true;
+    document.getElementById('roleModal').classList.add('hidden');
+    radioBox.style.display = 'block';
+    document.getElementById('minimapBox').style.display = 'block';
+    document.getElementById('driveControls').style.display = 'flex';
+
+    updateStatsHUD();
+    dispatchNextCall();
+  }
+
+  function buildIncidentScene3D(call) {
+    if (incidentVictim) incidentGroup.remove(incidentVictim);
+    if (incidentHelper) incidentGroup.remove(incidentHelper);
+
+    const isChild = call.victimType === 'child';
+    const isElder = call.victimType === 'elder';
+    incidentVictim = HY3D.createCharacter({
+      isChabad: false,
+      shirtColor: isChild ? 0x38bdf8 : (isElder ? 0x94a3b8 : 0xf97316),
+      pantsColor: 0x1e293b
+    });
+    if (isChild) incidentVictim.scale.set(0.75, 0.75, 0.75);
+    // יושב/נשען על הקרקע בזירה עד שמטפלים בו!
+    incidentVictim.position.set(0, -0.55, 0);
+    incidentVictim.rotation.x = -0.55;
+    incidentGroup.add(incidentVictim);
+
+    // עד ראייה / מלווה שמנופף לעזרה ליד הנפגע
+    incidentHelper = HY3D.createCharacter({ isChabad: true });
+    incidentHelper.position.set(1.6, 0, 0.6);
+    incidentHelper.rotation.y = -0.5;
+    incidentGroup.add(incidentHelper);
+
+    incidentGroup.position.set(call.x, 0, call.z);
+    incidentGroup.visible = true;
+  }
+
+  function dispatchNextCall() {
+    const list = CALLS_DB[role];
+    currentCall = list[callIndex % list.length];
+    callIndex++;
+
+    document.getElementById('callTitle').textContent = currentCall.title;
+    document.getElementById('callDesc').textContent = `יעד במפה: ${currentCall.zone}. סע למקום, טפל והמשך לקריאה הבאה!`;
+    document.getElementById('targetZoneName').textContent = currentCall.zone;
+
+    buildIncidentScene3D(currentCall);
+    driving = true;
+    incidentOpen = false;
+    speakCurrentCall();
+  }
+
+  function speakCurrentCall() {
+    if (!currentCall) return;
+    speakRadio(currentCall.radioText);
+  }
+
+  function toggleSiren() {
+    sirenOn = !sirenOn;
+    document.getElementById('sirenBtn').classList.toggle('siren-on', sirenOn);
+    playRadioChirp(false);
+  }
+
+  function openIncidentTreatment() {
+    driving = false;
+    incidentOpen = true;
+    keys.up = keys.down = keys.left = keys.right = false;
+    completedSteps = currentCall.steps.map(() => false);
+
+    // מיישר את הדמות בזירה ומקרב את המצלמה שנראה את המקרה בבירור
+    if (incidentVictim) {
+      incidentVictim.position.y = -0.35;
+      incidentVictim.rotation.x = -0.35;
+    }
+
+    const badge = document.getElementById('incBadge');
+    badge.textContent = role === 'rescue' ? '🚑 הגעת לזירת ההצלה!' : '🚓 ניידת המשטרה הגיעה לזירה!';
+    badge.style.background = role === 'rescue' ? '#f97316' : '#0284c7';
+
+    document.getElementById('incTitle').textContent = currentCall.title;
+    document.getElementById('incSceneDesc').textContent = currentCall.sceneDesc;
+    document.getElementById('finishCallBtn').disabled = true;
+
+    renderTreatmentSteps();
+    document.getElementById('incidentModal').classList.remove('hidden');
+
+    speakRadio(
+      role === 'rescue'
+        ? `הגעתי לזירה ב${currentCall.zone}, מתחיל טיפול רפואי בנפגע!`
+        : `ניידת המשטרה הגיעה ל${currentCall.zone}, מתחיל טיפול ואבטחת הזירה!`
+    );
+  }
+
+  function renderTreatmentSteps() {
+    const wrapEl = document.getElementById('treatStepsWrap');
+    wrapEl.innerHTML = currentCall.steps.map((st, idx) => {
+      const done = completedSteps[idx];
+      return `
+        <div class="treat-step ${done ? 'done' : ''}">
+          <span style="font-size:13px;font-weight:800;color:#fff;">${idx + 1}. ${st}</span>
+          <button class="btn-sm ${done ? 'on' : ''}" style="padding:6px 12px;font-size:12px;" onclick="doTreatStep(${idx})" ${done ? 'disabled' : ''}>
+            ${done ? 'בוצע ✓' : 'בצע טיפול'}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function doTreatStep(idx) {
+    if (completedSteps[idx]) return;
+    completedSteps[idx] = true;
+    ChabadAudio.sfx('coin');
+    particles.burst(incidentGroup.position.clone().add(new THREE.Vector3(0, 2.2, 0)), [0x4ade80, 0xfacc15], 16);
+    renderTreatmentSteps();
+
+    if (completedSteps.every(Boolean)) {
+      // הנפגע קם על רגליו בריא ושמח!
+      if (incidentVictim) {
+        incidentVictim.position.y = 0;
+        incidentVictim.rotation.x = 0;
+      }
+      document.getElementById('finishCallBtn').disabled = false;
+      ChabadAudio.sfx('win');
+    }
+  }
+
+  function finishCurrentIncident() {
+    handledCount++;
+    score += 150;
+    updateStatsHUD();
+    particles.burst(incidentGroup.position.clone().add(new THREE.Vector3(0, 2.5, 0)), [0xfacc15, 0x38bdf8, 0x4ade80, 0xffffff], 35);
+    ChabadAudio.sfx('win');
+    document.getElementById('incidentModal').classList.add('hidden');
+    showToast('האירוע טופל בהצלחה! (+150 נקודות חסד) — ממשיכים לקריאה הבאה!');
+
+    const doneReport = role === 'rescue'
+      ? 'הטיפול הושלם בהצלחה והנפגע מרגיש מצוין! חוזר לכשירות. שימו לב לקריאה הבאה:'
+      : 'האירוע טופל והסדר הושב על כנו! ממשיכים לקריאה הבאה:';
+
+    setTimeout(() => {
+      dispatchNextCall();
+      speakRadio(doneReport + ' ' + currentCall.radioText);
+    }, 550);
+  }
+
+  function updateStatsHUD() {
+    document.getElementById('hudHandled').textContent = handledCount;
+    document.getElementById('hudScore').textContent = score;
+  }
+
+  // ציור מפת הניווט בפינה (Minimap)
+  const mmCanvas = document.getElementById('minimapCanvas');
+  const mmCtx = mmCanvas.getContext('2d');
+
+  function drawMinimap() {
+    if (!role || !activeVehicle || !currentCall) return;
+    const W = mmCanvas.width, H = mmCanvas.height;
+    mmCtx.clearRect(0, 0, W, H);
+
+    // רקע דשא/שכונה
+    mmCtx.fillStyle = '#1e293b';
+    mmCtx.fillRect(0, 0, W, H);
+
+    const toMap = (val) => ((val + CITY_HALF) / (CITY_HALF * 2)) * (W - 20) + 10;
+
+    // כבישים במפה
+    mmCtx.strokeStyle = '#64748b';
+    mmCtx.lineWidth = 7;
+    ROAD_COORDS.forEach(c => {
+      const p = toMap(c);
+      mmCtx.beginPath(); mmCtx.moveTo(p, 6); mmCtx.lineTo(p, H - 6); mmCtx.stroke();
+      mmCtx.beginPath(); mmCtx.moveTo(6, p); mmCtx.lineTo(W - 6, p); mmCtx.stroke();
     });
 
+    // תוויות אזורים קטנות במפה
+    mmCtx.fillStyle = '#94a3b8';
+    mmCtx.font = 'bold 9px Arial';
+    mmCtx.textAlign = 'center';
+    mmCtx.fillText('גינה', toMap(-18), toMap(-22));
+    mmCtx.fillText('770', toMap(18), toMap(-22));
+    mmCtx.fillText('מכולת', toMap(-18), toMap(24));
+    mmCtx.fillText('בי"ס', toMap(18), toMap(24));
+
+    const vx = toMap(activeVehicle.position.x);
+    const vz = toMap(activeVehicle.position.z);
+    const tx = toMap(currentCall.x);
+    const tz = toMap(currentCall.z);
+
+    // קו ניווט מקווקו מהרכב אל הקריאה
+    mmCtx.save();
+    mmCtx.strokeStyle = '#facc15';
+    mmCtx.lineWidth = 2.5;
+    mmCtx.setLineDash([4, 3]);
+    mmCtx.beginPath();
+    mmCtx.moveTo(vx, vz);
+    mmCtx.lineTo(tx, tz);
+    mmCtx.stroke();
+    mmCtx.restore();
+
+    // נקודת הקריאה המהבהבת
+    const pulse = 5 + Math.sin(performance.now() * 0.008) * 2.5;
+    mmCtx.fillStyle = role === 'rescue' ? 'rgba(249, 115, 22, 0.35)' : 'rgba(56, 189, 248, 0.35)';
+    mmCtx.beginPath(); mmCtx.arc(tx, tz, pulse + 4, 0, Math.PI * 2); mmCtx.fill();
+
+    mmCtx.fillStyle = role === 'rescue' ? '#f97316' : '#38bdf8';
+    mmCtx.beginPath(); mmCtx.arc(tx, tz, 5, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.strokeStyle = '#fff';
+    mmCtx.lineWidth = 1.5;
+    mmCtx.stroke();
+
+    // חץ הרכב שלך על המפה
+    mmCtx.save();
+    mmCtx.translate(vx, vz);
+    mmCtx.rotate(-activeVehicle.rotation.y);
+    mmCtx.fillStyle = '#4ade80';
+    mmCtx.beginPath();
+    mmCtx.moveTo(0, -7);
+    mmCtx.lineTo(5.5, 6);
+    mmCtx.lineTo(0, 3);
+    mmCtx.lineTo(-5.5, 6);
+    mmCtx.closePath();
+    mmCtx.fill();
+    mmCtx.restore();
+
+    const distMeters = Math.round(Math.hypot(currentCall.x - activeVehicle.position.x, currentCall.z - activeVehicle.position.z) * 2.5);
+    document.getElementById('minimapDist').textContent = distMeters <= 12 ? 'הגעת ליעד!' : `מרחק ליעד: ${distMeters} מ'`;
+  }
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    const tSec = now * 0.001;
+    lastTime = now;
+
+    if (showcaseGroup.visible) {
+      prevRescue.rotation.y = Math.sin(tSec * 1.4) * 0.4;
+      prevGuard.rotation.y = -Math.sin(tSec * 1.4) * 0.4;
+    }
+
+    if (incidentGroup.visible) {
+      beaconRing.scale.setScalar(1 + Math.sin(tSec * 5) * 0.15);
+      if (incidentHelper) HY3D.animateCharacter(incidentHelper, tSec, 'wave');
+      if (incidentVictim && incidentOpen && completedSteps.every(Boolean)) {
+        HY3D.animateCharacter(incidentVictim, tSec, 'celebrate');
+      }
+    }
+
+    if (activeVehicle) {
+      // הבהוב סירנה
+      if (activeVehicle.userData.siren) {
+        const flash = sirenOn && (Math.floor(now / 170) % 2 === 0);
+        activeVehicle.userData.siren.material.emissive.setHex(
+          flash ? (role === 'rescue' ? 0xf97316 : 0x38bdf8) : 0x111827
+        );
+      }
+
+      if (driving) {
+        const turnSpeed = 2.4;
+        const moveSpeed = sirenOn ? 24 : 17;
+        if (keys.left) activeVehicle.rotation.y += turnSpeed * dt;
+        if (keys.right) activeVehicle.rotation.y -= turnSpeed * dt;
+
+        let forward = 0;
+        if (keys.up) forward += 1;
+        if (keys.down) forward -= 0.7;
+
+        if (forward !== 0) {
+          const dirX = -Math.sin(activeVehicle.rotation.y);
+          const dirZ = -Math.cos(activeVehicle.rotation.y);
+          activeVehicle.position.x = Math.max(-56, Math.min(56, activeVehicle.position.x + dirX * forward * moveSpeed * dt));
+          activeVehicle.position.z = Math.max(-56, Math.min(56, activeVehicle.position.z + dirZ * forward * moveSpeed * dt));
+        }
+
+        // חץ ניווט GPS צף מעל הרכב לכיוון הזירה
+        if (currentCall) {
+          gpsArrow.position.set(activeVehicle.position.x, 3.6 + Math.sin(tSec * 5) * 0.15, activeVehicle.position.z);
+          const angleToTarget = Math.atan2(-(currentCall.x - activeVehicle.position.x), -(currentCall.z - activeVehicle.position.z));
+          gpsArrow.rotation.y = angleToTarget;
+
+          // בדיקת הגעה לזירה!
+          const dist = Math.hypot(currentCall.x - activeVehicle.position.x, currentCall.z - activeVehicle.position.z);
+          if (dist < 5.2) {
+            openIncidentTreatment();
+          }
+        }
+      }
+
+      // מצלמת מרדף חלקה מאחורי הרכב (או מבט קרוב על הזירה בזמן טיפול)
+      if (incidentOpen && currentCall) {
+        const targetCam = new THREE.Vector3(currentCall.x + 5.5, 4.8, currentCall.z + 6.5);
+        camera.position.lerp(targetCam, Math.min(1, 5 * dt));
+        camera.lookAt(currentCall.x, 1.3, currentCall.z);
+      } else {
+        const backX = Math.sin(activeVehicle.rotation.y) * 13;
+        const backZ = Math.cos(activeVehicle.rotation.y) * 13;
+        const desiredCam = new THREE.Vector3(
+          activeVehicle.position.x + backX,
+          9.5,
+          activeVehicle.position.z + backZ
+        );
+        camera.position.lerp(desiredCam, Math.min(1, 6 * dt));
+        camera.lookAt(
+          activeVehicle.position.x - Math.sin(activeVehicle.rotation.y) * 5,
+          1.4,
+          activeVehicle.position.z - Math.cos(activeVehicle.rotation.y) * 5
+        );
+      }
+    }
+
+    drawMinimap();
+    particles.update(dt);
     renderer.render(scene, camera);
   }
-  animate();
+  requestAnimationFrame(animate);
 </script>
 </body>
 </html>

@@ -3,155 +3,615 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>המטבח היהודי — WebGL 3D</title>
+<title>המטבח היהודי של סבתא שושנה — קניות ובישול 3D</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="chabad-audio.js"></script>
 <script src="engine3d.js"></script>
 <style>
-  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
   body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
   .hud {
-    background: #0f172a; color: #fff; padding: 8px 14px;
+    background: #0f172a; color: #fff; padding: 7px 12px;
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
-    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 13px;
+    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 12.5px; z-index: 20;
   }
-  .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 99px; }
-  .btn-sm { background: #1e293b; color: #fff; border: 1.5px solid #475569; border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer; }
+  .hud-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .pill { background: #1e293b; border: 1.5px solid #334155; padding: 4px 10px; border-radius: 99px; }
+  .pill.phase { background: #78350f; border-color: #facc15; color: #fef08a; }
+  .gold { color: #facc15; }
+
+  .btn-sm {
+    background: #1e293b; color: #fff; border: 1.5px solid #475569;
+    border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer;
+  }
+  .btn-sm:hover { border-color: #facc15; }
   .btn-sm.on { background: #15803d; border-color: #4ade80; }
-  #kitchenWrap { position: relative; flex: 1; width: 100%; }
-  .order-overlay {
-    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-    background: rgba(255,255,255,0.95); border: 3px solid #eab308; border-radius: 16px;
-    padding: 10px 20px; text-align: center; min-width: 320px;
+
+  #gameWrap { position: relative; flex: 1; width: 100%; min-height: 360px; overflow: hidden; }
+
+  /* פנקס רשימת קניות / שלבי הכנה צף */
+  .notepad-card {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(254, 249, 195, 0.96); border: 3px solid #ca8a04;
+    border-radius: 16px; padding: 10px 14px; min-width: 245px; max-width: 310px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.35); z-index: 15; color: #1e293b;
   }
-  .ing-bar {
-    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 95%;
+  .notepad-title { font-size: 13px; font-weight: 900; color: #92400e; border-bottom: 2px dashed #eab308; padding-bottom: 4px; margin-bottom: 6px; }
+  .list-item {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-weight: 800; padding: 3px 6px; border-radius: 7px; margin-bottom: 3px;
   }
-  .ing-btn {
-    background: #facc15; color: #0f172a; border: 2px solid #000; border-radius: 10px;
-    padding: 8px 14px; font-weight: 900; font-size: 12.5px; cursor: pointer;
+  .list-item.done { background: #bbf7d0; color: #14532d; text-decoration: line-through; }
+
+  /* פאנל פעולות תחתון מותאם לשלב */
+  .bottom-panel {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94); border: 2.5px solid #facc15;
+    border-radius: 18px; padding: 10px 16px; z-index: 18;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    min-width: 330px; max-width: 95%; color: #fff; text-align: center;
   }
+  .panel-prompt { font-size: 13px; font-weight: 900; color: #fde047; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  .act-btn {
+    background: #facc15; color: #0f172a; border: 2px solid #0f172a;
+    border-radius: 11px; padding: 8px 14px; font-weight: 900; font-size: 12.5px;
+    cursor: pointer; box-shadow: 0 3px 0 #0f172a; transition: transform 0.1s;
+  }
+  .act-btn:hover { transform: translateY(-2px); }
+  .act-btn.green { background: #22c55e; color: #052e16; }
+  .act-btn.blue { background: #38bdf8; color: #0f172a; }
+  .act-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  #toastBanner {
+    position: absolute; top: 14px; left: 14px;
+    background: rgba(15, 23, 42, 0.95); color: #facc15; border: 2px solid #facc15;
+    padding: 6px 14px; border-radius: 99px; font-weight: 900; font-size: 12.5px;
+    z-index: 25; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  #toastBanner.show { opacity: 1; }
 </style>
 </head>
 <body>
   <div class="hud">
-    <div style="display:flex;gap:8px;align-items:center;">
-      <span class="pill">מנות לשבת: <span id="hudMeals" style="color:#facc15;">0</span></span>
-      <span class="pill">ניקוד: <span id="hudScore" style="color:#facc15;">0</span></span>
+    <div class="hud-group">
+      <span class="pill phase" id="hudStep">שלב 1/4: אצל סבתא שושנה</span>
+      <span class="pill">מנות שהוכנו: <span id="hudMeals" class="gold">0</span></span>
+      <span class="pill">ארנק קניות: <span id="hudMoney" class="gold">120 ₪</span></span>
+      <span class="pill">ניקוד: <span id="hudScore" class="gold">0</span></span>
     </div>
-    <div style="display:flex;gap:6px;align-items:center;">
+    <div class="hud-group">
       <span id="trackName" class="pill" style="color:#fde047;font-size:11px;">משיח</span>
       <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
-      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף (משיח / יחי)</button>
+      <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף ניגון</button>
     </div>
   </div>
 
-  <div id="kitchenWrap">
-    <div class="order-overlay">
-      <div style="font-size:11.5px;color:#b45309;font-weight:900;">הזמנת סבתא שושנה לכבוד שבת:</div>
-      <h3 id="dishName" style="margin:4px 0;">חלת שבת קלועה</h3>
-      <div id="stepsList" style="font-size:12.5px;font-weight:800;color:#1e293b;"></div>
+  <div id="gameWrap">
+    <div id="toastBanner"></div>
+
+    <div class="notepad-card" id="notepadCard">
+      <div class="notepad-title" id="noteTitle">📋 הפנקס של סבתא שושנה</div>
+      <div id="noteBody" style="font-size:12px;font-weight:800;color:#475569;">גש לסבתא כדי לקבל את רשימת הקניות לשבת!</div>
     </div>
-    <div class="ing-bar" id="ingBar"></div>
+
+    <div class="bottom-panel" id="bottomPanel"></div>
   </div>
 
 <script>
-  const wrap = document.getElementById('kitchenWrap');
+  const wrap = document.getElementById('gameWrap');
   const renderer = HY3D.createRenderer(wrap);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xfef3c7);
 
-  const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
-  camera.position.set(0, 7, 11);
-  camera.lookAt(0, 1.5, 0);
+  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 120);
+  camera.position.set(0, 7.2, 13.5);
+  camera.lookAt(0, 1.8, 0);
+  HY3D.bindResize(renderer, camera, wrap);
   HY3D.addLights(scene);
 
-  // שולחן מטבח 3D
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(12, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-  counter.position.y = 0.7;
-  scene.add(counter);
-
-  // סיר בישול 3D
-  const potGroup = new THREE.Group();
-  const pot = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.8, 1.5, 1.8, 32),
-    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.25 })
-  );
-  pot.position.y = 2.3;
-  potGroup.add(pot);
-  scene.add(potGroup);
-
-  const INGREDIENTS = [
-    { id: 'flour', name: 'קמח מנופה', color: 0xffffff },
-    { id: 'water', name: 'מים חמימים', color: 0x38bdf8 },
-    { id: 'yeast', name: 'שמרים וסוכר', color: 0xfacc15 },
-    { id: 'meat', name: 'בשר טחון', color: 0xdc2626 },
-    { id: 'potato', name: 'תפוחי אדמה', color: 0xd97706 },
-    { id: 'fire', name: 'בישול על האש', color: 0xf97316 }
+  // ==================== נתוני מתכונים ומוצרי סופר ====================
+  const SHELVES = [
+    {
+      id: 'bakery',
+      name: 'מדף מאפייה וקמח',
+      x: -5.5,
+      color: 0xd97706,
+      items: [
+        { id: 'flour', name: 'קמח מנופה', price: 8, color: 0xffffff },
+        { id: 'yeast', name: 'שמרים וסוכר', price: 7, color: 0xfacc15 }
+      ]
+    },
+    {
+      id: 'produce',
+      name: 'מדף ירקות ותבלינים',
+      x: -1.8,
+      color: 0x16a34a,
+      items: [
+        { id: 'potato', name: 'תפוחי אדמה', price: 10, color: 0xb45309 },
+        { id: 'carrot', name: 'גזר ובצל טרי', price: 9, color: 0xf97316 }
+      ]
+    },
+    {
+      id: 'butcher',
+      name: 'מדף בשר ועוף מהדרין',
+      x: 1.9,
+      color: 0xdc2626,
+      items: [
+        { id: 'meat', name: 'בשר בקר טחון', price: 32, color: 0xef4444 },
+        { id: 'chicken', name: 'עוף לשבת', price: 28, color: 0xfdba74 }
+      ]
+    },
+    {
+      id: 'pantry',
+      name: 'מדף מוצרי יסוד ומים',
+      x: 5.5,
+      color: 0x0284c7,
+      items: [
+        { id: 'water', name: 'שישיית מים מינרליים', price: 12, color: 0x38bdf8 },
+        { id: 'beans', name: 'שעועית וגריסים', price: 11, color: 0x78350f }
+      ]
+    }
   ];
+
+  const ALL_ITEMS = SHELVES.flatMap(s => s.items);
 
   const RECIPES = [
-    { name: 'חלת שבת קלועה', steps: ['flour', 'water', 'yeast', 'fire'] },
-    { name: 'חמין / צ׳ולנט חם לשבת', steps: ['meat', 'potato', 'water', 'fire'] },
-    { name: 'קציצות בשר של סבתא', steps: ['meat', 'flour', 'fire'] }
+    {
+      name: 'חלת שבת קלועה של סבתא',
+      list: ['flour', 'yeast', 'water'],
+      cookSteps: [
+        { label: 'שופכים קמח מנופה לקערה', itemId: 'flour' },
+        { label: 'מוסיפים שמרים וסוכר', itemId: 'yeast' },
+        { label: 'מוסיפים מים ולשים בצק רך', itemId: 'water' },
+        { label: 'קולעים חלה ואופים בתנור!', itemId: 'bake' }
+      ]
+    },
+    {
+      name: 'חמין / צ׳ולנט חם לשבת',
+      list: ['meat', 'potato', 'beans', 'water'],
+      cookSteps: [
+        { label: 'מניחים בשר בקר טרי בסיר', itemId: 'meat' },
+        { label: 'מוסיפים תפוחי אדמה קלופים', itemId: 'potato' },
+        { label: 'מוסיפים שעועית וגריסים', itemId: 'beans' },
+        { label: 'ממלאים מים ומבשלים על הפלטה!', itemId: 'water' }
+      ]
+    },
+    {
+      name: 'מרק עוף זהוב עם ירקות',
+      list: ['chicken', 'carrot', 'potato', 'water'],
+      cookSteps: [
+        { label: 'מכניסים עוף לסיר הגדול', itemId: 'chicken' },
+        { label: 'מוסיפים גזר ובצל טרי', itemId: 'carrot' },
+        { label: 'מוסיפים תפוחי אדמה', itemId: 'potato' },
+        { label: 'מוסיפים מים ומביאים לרתיחה!', itemId: 'water' }
+      ]
+    }
   ];
 
-  let meals = 0, score = 0, curRecipe = RECIPES[0], stepIdx = 0, addedMeshes = [];
+  // ==================== 2 סצנות תלת-ממד: הבית של סבתא + הסופרמרקט ====================
+  const homeGroup = new THREE.Group();
+  const marketGroup = new THREE.Group();
+  scene.add(homeGroup, marketGroup);
 
-  document.getElementById('ingBar').innerHTML = INGREDIENTS.map(ing =>
-    `<button class="ing-btn" onclick="addIngredient('${ing.id}')">+ ${ing.name}</button>`
-  ).join('');
+  // --- סצנת הבית של סבתא שושנה ---
+  const homeFloor = new THREE.Mesh(new THREE.BoxGeometry(26, 0.3, 18), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+  homeFloor.position.y = -0.15;
+  const homeWall = new THREE.Mesh(new THREE.BoxGeometry(26, 9, 0.4), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
+  homeWall.position.set(0, 4.5, -6.5);
+  const kitchenCounter = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.35, 3.2), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+  kitchenCounter.position.set(0, 0.67, -1.2);
+  homeGroup.add(homeFloor, homeWall, kitchenCounter);
 
-  function renderOrder() {
-    document.getElementById('dishName').textContent = curRecipe.name;
-    document.getElementById('stepsList').innerHTML = curRecipe.steps.map((s, i) => {
-      const name = INGREDIENTS.find(x => x.id === s).name;
-      return `<span style="padding:2px 8px;border-radius:6px;margin:0 3px;background:${i < stepIdx ? '#bbf7d0' : '#f1f5f9'};">${i + 1}. ${name}</span>`;
-    }).join('');
+  const grandma = HY3D.createCharacter({ isGrandma: true, shirtColor: 0x7e22ce });
+  grandma.position.set(-2.6, 0, -3.4);
+  homeGroup.add(grandma);
+
+  const playerHome = HY3D.createCharacter({ isChabad: true });
+  playerHome.position.set(3.8, 0, 2.5);
+  playerHome.rotation.y = Math.PI;
+  homeGroup.add(playerHome);
+
+  const potGroup = new THREE.Group();
+  const potMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.35, 1.15, 1.35, 28),
+    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.25 })
+  );
+  potMesh.position.y = 2.02;
+  potGroup.position.set(0.4, 0, -1.2);
+  potGroup.add(potMesh);
+  homeGroup.add(potGroup);
+
+  // --- סצנת הסופרמרקט השכונתי ---
+  const marketFloor = new THREE.Mesh(new THREE.BoxGeometry(28, 0.3, 18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+  marketFloor.position.y = -0.15;
+  const marketWall = new THREE.Mesh(new THREE.BoxGeometry(28, 9, 0.4), new THREE.MeshStandardMaterial({ color: 0xdbeafe }));
+  marketWall.position.set(0, 4.5, -6.8);
+  marketGroup.add(marketFloor, marketWall);
+
+  // בניית 4 מדפים תלת-ממדיים עם מוצרים צבעוניים עליהם
+  const shelfMeshes = [];
+  SHELVES.forEach((sh) => {
+    const sGrp = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.7, 3.6, 1.2), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    frame.position.y = 1.8;
+    const header = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 1.3), new THREE.MeshStandardMaterial({ color: sh.color }));
+    header.position.y = 3.8;
+    sGrp.add(frame, header);
+
+    // שורות מוצרים על המדף
+    sh.items.forEach((it, idx) => {
+      for (let k = -1; k <= 1; k++) {
+        const prod = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.55, 0.55),
+          new THREE.MeshStandardMaterial({ color: it.color })
+        );
+        prod.position.set(k * 0.75, 1.2 + idx * 1.15, 0.55);
+        sGrp.add(prod);
+      }
+    });
+
+    sGrp.position.set(sh.x, 0, -3.5);
+    sGrp.userData = { shelfId: sh.id };
+    marketGroup.add(sGrp);
+    shelfMeshes.push(sGrp);
+  });
+
+  // דלפק קופה 3D בצד ימין של הסופר
+  const checkoutDesk = new THREE.Group();
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 3.6), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+  belt.position.y = 0.57;
+  const register = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.75, 0.75), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+  register.position.set(0, 1.45, -0.6);
+  const cashier = HY3D.createCharacter({ shirtColor: 0x0284c7 });
+  cashier.position.set(1.4, 0, -0.5);
+  cashier.rotation.y = -Math.PI / 2;
+  checkoutDesk.add(belt, register, cashier);
+  checkoutDesk.position.set(8.6, 0, 1.4);
+  marketGroup.add(checkoutDesk);
+
+  // עגלת קניות + שחקן בסופר
+  const shopperGroup = new THREE.Group();
+  const playerMarket = HY3D.createCharacter({ isChabad: true });
+  playerMarket.position.set(0, 0, 1.3);
+  playerMarket.rotation.y = Math.PI;
+  const cart3D = HY3D.createShoppingCart();
+  cart3D.position.set(0, 0, -0.3);
+  cart3D.visible = false;
+  shopperGroup.add(playerMarket, cart3D);
+  shopperGroup.position.set(-8.5, 0, 1.6);
+  marketGroup.add(shopperGroup);
+
+  // ==================== מצב המשחק (4 שלבים מלאים) ====================
+  // phase: 'grandma_ask' -> 'supermarket_shop' -> 'supermarket_pay' -> 'grandma_cook'
+  let phase = 'grandma_ask';
+  let recipeIdx = 0;
+  let mealsDone = 0;
+  let money = 120;
+  let score = 0;
+  let hasCart = false;
+  let cartItems = []; // array of item IDs
+  let targetShopperX = -8.5;
+  let targetHomeX = 3.8;
+  let targetHomeZ = 2.5;
+  let cookStepIdx = 0;
+  let potIngredients = [];
+  let lastTime = performance.now();
+
+  function showToast(msg) {
+    const el = document.getElementById('toastBanner');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2300);
   }
 
-  function addIngredient(id) {
-    if (!ChabadAudio.isPlaying()) ChabadAudio.start(0);
-    if (curRecipe.steps[stepIdx] === id) {
-      const ing = INGREDIENTS.find(x => x.id === id);
-      const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.45, 16, 16),
-        new THREE.MeshStandardMaterial({ color: ing.color })
-      );
-      sphere.position.set((Math.random() - 0.5) * 1.2, 3.2 + stepIdx * 0.3, (Math.random() - 0.5) * 1.2);
-      potGroup.add(sphere);
-      addedMeshes.push(sphere);
+  function updateHUD() {
+    document.getElementById('hudMeals').textContent = mealsDone;
+    document.getElementById('hudMoney').textContent = money + ' ₪';
+    document.getElementById('hudScore').textContent = score;
 
-      stepIdx++;
-      ChabadAudio.sfx('step');
-      renderOrder();
+    const stepLabels = {
+      grandma_ask: 'שלב 1/4: אצל סבתא שושנה',
+      supermarket_shop: 'שלב 2/4: קניות במדפי הסופר',
+      supermarket_pay: 'שלב 3/4: תשלום בקופה',
+      grandma_cook: 'שלב 4/4: מבשלים עם סבתא!'
+    };
+    document.getElementById('hudStep').textContent = stepLabels[phase];
+  }
 
-      if (stepIdx >= curRecipe.steps.length) {
-        meals++; score += 150;
-        document.getElementById('hudMeals').textContent = meals;
-        document.getElementById('hudScore').textContent = score;
-        ChabadAudio.sfx('win');
-        setTimeout(() => {
-          addedMeshes.forEach(m => potGroup.remove(m));
-          addedMeshes = [];
-          curRecipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
-          stepIdx = 0;
-          renderOrder();
-        }, 500);
-      }
-    } else {
-      ChabadAudio.sfx('hit');
+  function renderNotepad() {
+    const rec = RECIPES[recipeIdx];
+    const titleEl = document.getElementById('noteTitle');
+    const bodyEl = document.getElementById('noteBody');
+
+    if (phase === 'grandma_ask') {
+      titleEl.textContent = '👵 בבית של סבתא שושנה';
+      bodyEl.innerHTML = 'לחץ למטה כדי לגשת לסבתא ולבקש את רשימת הקניות לשבת!';
+      return;
+    }
+
+    if (phase === 'supermarket_shop' || phase === 'supermarket_pay') {
+      titleEl.textContent = `🛒 רשימת קניות: ${rec.name}`;
+      bodyEl.innerHTML = rec.list.map(itemId => {
+        const it = ALL_ITEMS.find(x => x.id === itemId);
+        const inCart = cartItems.includes(itemId);
+        return `<div class="list-item ${inCart ? 'done' : ''}"><span>${inCart ? '✓' : '◻'} ${it.name}</span><span>${it.price} ₪</span></div>`;
+      }).join('');
+      return;
+    }
+
+    if (phase === 'grandma_cook') {
+      titleEl.textContent = `🍲 מתכון: ${rec.name}`;
+      bodyEl.innerHTML = rec.cookSteps.map((st, i) => {
+        const done = i < cookStepIdx;
+        return `<div class="list-item ${done ? 'done' : ''}"><span>${i + 1}. ${st.label}</span></div>`;
+      }).join('');
     }
   }
 
-  renderOrder();
-  function animate() {
+  function setPhase(newPhase) {
+    phase = newPhase;
+    homeGroup.visible = (phase === 'grandma_ask' || phase === 'grandma_cook');
+    marketGroup.visible = (phase === 'supermarket_shop' || phase === 'supermarket_pay');
+    scene.background = new THREE.Color(homeGroup.visible ? 0xfef3c7 : 0xe0f2fe);
+    updateHUD();
+    renderNotepad();
+    renderBottomPanel();
+  }
+
+  function askGrandmaForList() {
+    ChabadAudio.start(0);
+    ChabadAudio.sfx('step');
+    targetHomeX = -1.2;
+    targetHomeZ = -1.8;
+    const rec = RECIPES[recipeIdx];
+    showToast(`סבתא שושנה: "הנה הרשימה להכנת ${rec.name}, בהצלחה!"`);
+    setTimeout(() => {
+      setPhase('supermarket_shop');
+    }, 900);
+  }
+
+  function takeShoppingCart() {
+    hasCart = true;
+    cart3D.visible = true;
+    targetShopperX = -5.5;
+    ChabadAudio.sfx('coin');
+    showToast('לקחת עגלת קניות! עבור בין המדפים ואסוף את המצרכים');
+    renderBottomPanel();
+  }
+
+  function moveAndPickShelf(shelfIdx, itemId) {
+    if (!hasCart) {
+      showToast('קודם קח עגלת קניות בכניסה לסופר!');
+      ChabadAudio.sfx('hit');
+      return;
+    }
+    const sh = SHELVES[shelfIdx];
+    targetShopperX = sh.x;
+    const rec = RECIPES[recipeIdx];
+    const it = ALL_ITEMS.find(x => x.id === itemId);
+
+    if (!rec.list.includes(itemId)) {
+      ChabadAudio.sfx('hit');
+      showToast(`"${it.name}" לא מופיע ברשימה של סבתא!`);
+      return;
+    }
+    if (cartItems.includes(itemId)) {
+      showToast(`${it.name} כבר נמצא בעגלה שלך!`);
+      return;
+    }
+
+    cartItems.push(itemId);
+    // הוספת קובייה צבעונית לתוך עגלת הקניות ה-3D
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.35, 0.38),
+      new THREE.MeshStandardMaterial({ color: it.color })
+    );
+    box.position.set(((cartItems.length % 2) - 0.5) * 0.42, 0.1, (Math.floor(cartItems.length / 2) - 0.5) * 0.45);
+    cart3D.userData.itemsAnchor.add(box);
+
+    ChabadAudio.sfx('coin');
+    showToast(`שמת בעגלה: ${it.name}! (${cartItems.length}/${rec.list.length})`);
+    renderNotepad();
+
+    if (cartItems.length >= rec.list.length) {
+      setTimeout(() => {
+        targetShopperX = 6.4;
+        setPhase('supermarket_pay');
+        showToast('אספת את כל הרשימה! גש לקופה לשלם');
+      }, 600);
+    } else {
+      renderBottomPanel();
+    }
+  }
+
+  function payAtCheckout() {
+    const rec = RECIPES[recipeIdx];
+    const totalCost = rec.list.reduce((sum, id) => sum + ALL_ITEMS.find(x => x.id === id).price, 0);
+    if (money < totalCost) money += 60; // סבתא הוסיפה דמי קניות
+    money -= totalCost;
+    score += 100;
+    ChabadAudio.sfx('win');
+    showToast(`שולמו ${totalCost} ₪ בקופה! חוזרים למטבח של סבתא שושנה`);
+
+    // ניקוי עגלה וחזרה למטבח של סבתא
+    while (cart3D.userData.itemsAnchor.children.length > 0) {
+      cart3D.userData.itemsAnchor.remove(cart3D.userData.itemsAnchor.children[0]);
+    }
+    hasCart = false;
+    cart3D.visible = false;
+    targetShopperX = -8.5;
+    cookStepIdx = 0;
+    targetHomeX = -1.2;
+    targetHomeZ = -0.2;
+
+    setTimeout(() => {
+      setPhase('grandma_cook');
+    }, 850);
+  }
+
+  function performCookStep() {
+    const rec = RECIPES[recipeIdx];
+    const step = rec.cookSteps[cookStepIdx];
+    if (!step) return;
+
+    const it = ALL_ITEMS.find(x => x.id === step.itemId);
+    const col = it ? it.color : 0xfacc15;
+    const blob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 14, 14),
+      new THREE.MeshStandardMaterial({ color: col })
+    );
+    blob.position.set((Math.random() - 0.5) * 0.9, 2.75 + cookStepIdx * 0.18, (Math.random() - 0.5) * 0.9);
+    potGroup.add(blob);
+    potIngredients.push(blob);
+
+    cookStepIdx++;
+    ChabadAudio.sfx('step');
+    renderNotepad();
+
+    if (cookStepIdx >= rec.cookSteps.length) {
+      mealsDone++;
+      score += 200;
+      money += 55; // סבתא נותנת תקציב למנה הבאה
+      ChabadAudio.sfx('win');
+      showToast(`מזל טוב! הכנת יחד עם סבתא "${rec.name}" לכבוד שבת! (+200 נקודות)`);
+
+      setTimeout(() => {
+        potIngredients.forEach(m => potGroup.remove(m));
+        potIngredients = [];
+        cartItems = [];
+        recipeIdx = (recipeIdx + 1) % RECIPES.length;
+        targetHomeX = 3.8;
+        targetHomeZ = 2.5;
+        setPhase('grandma_ask');
+      }, 1600);
+    } else {
+      renderBottomPanel();
+    }
+  }
+
+  function renderBottomPanel() {
+    const panel = document.getElementById('bottomPanel');
+    const rec = RECIPES[recipeIdx];
+
+    if (phase === 'grandma_ask') {
+      panel.innerHTML = `
+        <div class="panel-prompt">👵 סבתא שושנה מחכה במטבח: "בוא נכין ביחד ${rec.name} לשבת!"</div>
+        <div class="btn-row">
+          <button class="act-btn" onclick="askGrandmaForList()">📋 בקש מסבתא רשימת קניות וצא לסופר</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (phase === 'supermarket_shop') {
+      if (!hasCart) {
+        panel.innerHTML = `
+          <div class="panel-prompt">🛒 הגעת לסופרמרקט! קח עגלת קניות כדי להתחיל לעבור בין המדפים</div>
+          <div class="btn-row">
+            <button class="act-btn blue" onclick="takeShoppingCart()">🛒 קח עגלת קניות</button>
+          </div>
+        `;
+      } else {
+        // כפתורי מעבר בין המדפים ובחירת מוצרים
+        const shelfButtons = SHELVES.map((sh, sIdx) =>
+          sh.items.map(it => {
+            const picked = cartItems.includes(it.id);
+            return `<button class="act-btn ${picked ? 'green' : ''}" ${picked ? 'disabled' : ''} onclick="moveAndPickShelf(${sIdx}, '${it.id}')">${picked ? '✓ ' : '+ '}${it.name} (${sh.name.replace('מדף ', '')})</button>`;
+          }).join('')
+        ).join('');
+
+        panel.innerHTML = `
+          <div class="panel-prompt">עבור בין המדפים וקח לעגלה את המצרכים שברשימה (${cartItems.length}/${rec.list.length}):</div>
+          <div class="btn-row">${shelfButtons}</div>
+        `;
+      }
+      return;
+    }
+
+    if (phase === 'supermarket_pay') {
+      const totalCost = rec.list.reduce((sum, id) => sum + ALL_ITEMS.find(x => x.id === id).price, 0);
+      panel.innerHTML = `
+        <div class="panel-prompt">💳 הגעת לקופה עם כל המצרכים! סה״כ לתשלום: ${totalCost} ₪</div>
+        <div class="btn-row">
+          <button class="act-btn green" onclick="payAtCheckout()">💳 שלם בקופה (${totalCost} ₪) וחזור לסבתא</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (phase === 'grandma_cook') {
+      const nextStep = rec.cookSteps[cookStepIdx];
+      panel.innerHTML = `
+        <div class="panel-prompt">🍲 מכינים יחד עם סבתא שושנה: ${rec.name}</div>
+        <div class="btn-row">
+          ${nextStep
+            ? `<button class="act-btn" onclick="performCookStep()">👨‍🍳 ${nextStep.label}</button>`
+            : `<span style="color:#4ade80;font-weight:900;">✓ המנה מוכנה וריחנית לכבוד שבת!</span>`}
+        </div>
+      `;
+    }
+  }
+
+  // לחיצה ישירה על מדפים או קופה בתלת-ממד
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  wrap.addEventListener('click', (e) => {
+    const rect = wrap.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+
+    if (phase === 'supermarket_shop' && hasCart) {
+      for (let i = 0; i < shelfMeshes.length; i++) {
+        if (raycaster.intersectObjects(shelfMeshes[i].children, true).length > 0) {
+          targetShopperX = SHELVES[i].x;
+          showToast(`הגעת אל ${SHELVES[i].name}`);
+          break;
+        }
+      }
+    } else if (phase === 'supermarket_pay') {
+      if (raycaster.intersectObjects(checkoutDesk.children, true).length > 0) {
+        payAtCheckout();
+      }
+    }
+  });
+
+  setPhase('grandma_ask');
+
+  function animate(now) {
     requestAnimationFrame(animate);
-    potGroup.rotation.y += 0.008;
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+
+    // תנועת דמות בבית של סבתא
+    if (homeGroup.visible) {
+      playerHome.position.x += (targetHomeX - playerHome.position.x) * Math.min(1, 5 * dt);
+      playerHome.position.z += (targetHomeZ - playerHome.position.z) * Math.min(1, 5 * dt);
+      grandma.rotation.y = Math.sin(now * 0.002) * 0.35;
+      potGroup.rotation.y += 0.6 * dt;
+    }
+
+    // תנועת עגלת קניות והשחקן בין מדפי הסופר
+    if (marketGroup.visible) {
+      const dx = targetShopperX - shopperGroup.position.x;
+      shopperGroup.position.x += dx * Math.min(1, 5.5 * dt);
+      if (Math.abs(dx) > 0.15) {
+        const swing = Math.sin(now * 0.012) * 0.45;
+        playerMarket.userData.leftLeg.rotation.x = swing;
+        playerMarket.userData.rightLeg.rotation.x = -swing;
+      } else {
+        playerMarket.userData.leftLeg.rotation.x = 0;
+        playerMarket.userData.rightLeg.rotation.x = 0;
+      }
+    }
+
     renderer.render(scene, camera);
   }
-  animate();
+  requestAnimationFrame(animate);
 </script>
 </body>
 </html>
