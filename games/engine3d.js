@@ -1,3 +1,22 @@
+// הגדרות ברירת מחדל לפורטל הבן יקיר (מונע שגיאת HY_CONFIG is not defined)
+window.HY_CONFIG = window.HY_CONFIG || {
+  siteTitle: 'הבן יקיר 3D',
+  subtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
+  adminPin: '770',
+  pin: '770',
+  defaultPin: '770',
+  yechiText: 'יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד',
+  enableMusic: true,
+  games: [
+    { id: 'neighborhood', title: 'מעגלי משיח — שכונת המלך 770', file: 'games/neighborhood.html', icon: '🏛️', desc: 'עשרת המבצעים ברחובות קראון הייטס ו-770 + חיבור אונליין' },
+    { id: 'tank', title: 'טנק המבצעים', file: 'games/tank.html', icon: '🚐', desc: 'נסיעה בטנק המבצעים והפצת אור היהדות' },
+    { id: 'tefillin', title: 'מבצע תפילין', file: 'games/tefillin.html', icon: '✡️', desc: 'הנחת תפילין ליהודים ברחבי העיר' },
+    { id: 'shabbat', title: 'נרות שבת קודש', file: 'games/shabbat.html', icon: '🕯️', desc: 'חלוקת נרות שבת קודש לקראת שבת' },
+    { id: 'tzedakah', title: 'מבצע צדקה', file: 'games/tzedakah.html', icon: '🪙', desc: 'איסוף ונתינת צדקה לקופת 770' },
+    { id: 'torah', title: 'מבצע תורה', file: 'games/torah.html', icon: '📖', desc: 'לימוד תורה וחסידות' }
+  ]
+};
+
 // מנוע גרפי למשחקי הבן יקיר — תאימות מלאה לכל המשחקים באתר, טקסטורות ריאליסטיות, 770 האמיתי, דמויות (כולל חצאיות) ואביזרי מצוות
 window.HY3D = (function() {
   function createRenderer(container) {
