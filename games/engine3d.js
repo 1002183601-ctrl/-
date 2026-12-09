@@ -42,11 +42,12 @@ window.HY3D = (function() {
   ];
 
   let activeViewMode = 'outside';
-  let customViewTargetFn = null; // מאפשר למשחק להגדיר מיקום וזווית של הדמות/הרכב בזמן אמת
+  let customViewTargetFn = null;
   let lastBoundCamera = null;
   let baseCamPos = null;
   let baseCamQuat = null;
   let viewBarInjected = false;
+  let explicitCameraManaged = false; // מונע דריסה כפולה כשמשחק משתמש ב-applyCameraViewMode
 
   function setViewMode(modeId) {
     activeViewMode = modeId;
@@ -57,7 +58,6 @@ window.HY3D = (function() {
 
   function injectCameraModesUI() {
     if (viewBarInjected) return;
-    // אל תזריק בדף הראשי (פורטל הבית) — רק בתוך מסכי המשחקים עצמם
     if (document.getElementById('catalogContainer')) return;
     viewBarInjected = true;
 
@@ -132,11 +132,60 @@ window.HY3D = (function() {
     });
   }
 
+  // פונקציית מעקב ישירה לשחקן או רכב — כולל מיקום קדמי נקי למבט "מבפנים" (שמשה קדמית)
+  function applyCameraViewMode(camera, targetObj, dt = 0.016, opts = {}) {
+    if (!camera || !targetObj) return;
+    explicitCameraManaged = true;
+
+    const p = targetObj.position;
+    const yaw = targetObj.rotation ? targetObj.rotation.y : 0;
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
+
+    const outsideDist = opts.outsideDist || 14.5;
+    const outsideHeight = opts.outsideHeight || 10.2;
+    const lookAhead = opts.lookAhead || 5.5;
+    const insideHeight = opts.insideHeight || 2.15;
+    // ממקם את המצלמה בחזית השמשה הקדמית (2.45 מ' קדימה ממרכז הרכב) כדי שהגג לא יחסום את המסך
+    const insideForward = opts.insideForward || 2.45;
+    const topHeight = opts.topHeight || 34;
+    const sideDist = opts.sideDist || 14.5;
+
+    if (activeViewMode === 'outside') {
+      const desired = new THREE.Vector3(
+        p.x - fwdX * outsideDist,
+        (p.y || 0) + outsideHeight,
+        p.z - fwdZ * outsideDist
+      );
+      camera.position.lerp(desired, Math.min(1, 6 * dt));
+      camera.lookAt(p.x + fwdX * lookAhead, (p.y || 0) + 1.2, p.z + fwdZ * lookAhead);
+    } else if (activeViewMode === 'top') {
+      camera.position.set(p.x, (p.y || 0) + topHeight, p.z + 4.5);
+      camera.lookAt(p.x, p.y || 0, p.z);
+    } else if (activeViewMode === 'inside') {
+      camera.position.set(
+        p.x + fwdX * insideForward,
+        (p.y || 0) + insideHeight,
+        p.z + fwdZ * insideForward
+      );
+      camera.lookAt(
+        p.x + fwdX * 26,
+        (p.y || 0) + insideHeight * 0.88,
+        p.z + fwdZ * 26
+      );
+    } else if (activeViewMode === 'side') {
+      const sideX = Math.cos(yaw) * sideDist;
+      const sideZ = -Math.sin(yaw) * sideDist;
+      camera.position.set(p.x + sideX, (p.y || 0) + 5.8, p.z + sideZ);
+      camera.lookAt(p.x, (p.y || 0) + 1.4, p.z);
+    }
+  }
+
   function applyUniversalCameraTransform(camera) {
+    if (explicitCameraManaged) return;
     if (!camera || !camera.isPerspectiveCamera) return;
     if (document.getElementById('catalogContainer')) return;
 
-    // שמירת מיקום הבסיס שהמשחק חישב למצלמה
     if (!baseCamPos) baseCamPos = new THREE.Vector3();
     if (!baseCamQuat) baseCamQuat = new THREE.Quaternion();
     baseCamPos.copy(camera.position);
@@ -144,7 +193,6 @@ window.HY3D = (function() {
 
     if (activeViewMode === 'outside') return;
 
-    // אם המשחק רשם יעד מעקב (שחקן או רכב) — נשתמש בו!
     const targetInfo = typeof customViewTargetFn === 'function' ? customViewTargetFn() : null;
     if (targetInfo && targetInfo.pos) {
       const p = targetInfo.pos;
@@ -157,10 +205,9 @@ window.HY3D = (function() {
         camera.position.set(p.x, (p.y || 0) + 28, p.z + 4.5);
         camera.lookAt(p.x, p.y || 0, p.z);
       } else if (activeViewMode === 'inside') {
-        // מבט מבפנים (גוף ראשון — מתוך תא הנהג או עיני הדמות)
-        const noseOffset = targetInfo.insideForward || 0.45;
+        const noseOffset = targetInfo.insideForward || 1.2;
         camera.position.set(p.x + fwdX * noseOffset, (p.y || 0) + eyeH, p.z + fwdZ * noseOffset);
-        camera.lookAt(p.x + fwdX * 18, (p.y || 0) + eyeH * 0.92, p.z + fwdZ * 18);
+        camera.lookAt(p.x + fwdX * 22, (p.y || 0) + eyeH * 0.9, p.z + fwdZ * 22);
       } else if (activeViewMode === 'side') {
         const sideX = Math.cos(yaw) * 13;
         const sideZ = -Math.sin(yaw) * 13;
@@ -170,7 +217,6 @@ window.HY3D = (function() {
       return;
     }
 
-    // מצב גנרי לכל משחקי התלת-ממד באתר (מחשב נקודת מוקד לפני המצלמה)
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(baseCamQuat);
     const estDist = Math.max(8, Math.min(22, Math.abs(baseCamPos.y) * 1.45));
     const focus = baseCamPos.clone().addScaledVector(forward, estDist);
@@ -180,7 +226,6 @@ window.HY3D = (function() {
       camera.position.set(focus.x, focus.y + 24, focus.z + 3.5);
       camera.lookAt(focus.x, 0.5, focus.z);
     } else if (activeViewMode === 'inside') {
-      // מבט קרוב מתוך הזירה בגובה העיניים
       const innerPos = focus.clone().addScaledVector(forward, -3.2);
       camera.position.set(innerPos.x, 2.25, innerPos.z);
       camera.lookAt(focus.x + forward.x * 8, 1.85, focus.z + forward.z * 8);
@@ -192,6 +237,7 @@ window.HY3D = (function() {
   }
 
   function restoreCameraAfterRender(camera) {
+    if (explicitCameraManaged) return;
     if (!camera || activeViewMode === 'outside' || !baseCamPos) return;
     if (document.getElementById('catalogContainer')) return;
     camera.position.copy(baseCamPos);
@@ -921,6 +967,7 @@ window.HY3D = (function() {
     createRenderer,
     bindResize,
     setCameraFollowTarget,
+    applyCameraViewMode,
     setViewMode,
     addLights,
     createBrickTexture,
