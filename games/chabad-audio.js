@@ -243,3 +243,139 @@ window.ChabadAudio = (function() {
 
   return { start, stop, toggle, nextTrack, sfx, saveTrackFile, isPlaying: () => isPlaying };
 })();
+// === לוגו "הבן יקיר" בלשונית + אכיפת מסך מלא בלבד בכל המשחקים ===
+(function initLogoAndFullscreenGate() {
+  const isInsideGames = window.location.pathname.includes('/games/');
+  const logoPath = isInsideGames ? '../logo.png' : 'logo.png';
+
+  // 1. הגדרת הלוגו כאייקון של הכרטיסיה למעלה (Favicon)
+  function applyFavicon() {
+    if (!document.head) return;
+    document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.type = 'image/png';
+    link.href = logoPath;
+    document.head.appendChild(link);
+  }
+  applyFavicon();
+
+  // 2. אכיפת מסך מלא בלבד בתוך כל המשחקים
+  const isGamePage = isInsideGames || window.self !== window.top;
+  if (!isGamePage) return;
+
+  function isInFullscreen() {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+      if (window.top && window.top.document && (window.top.document.fullscreenElement || window.top.document.webkitFullscreenElement)) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function requestGameFullscreen() {
+    try {
+      if (window.top && window.top !== window.self) {
+        const modal = window.top.document.getElementById('playerModal') || window.top.document.documentElement;
+        if (modal.requestFullscreen) return modal.requestFullscreen();
+        if (modal.webkitRequestFullscreen) return modal.webkitRequestFullscreen();
+      }
+    } catch (e) {}
+    const root = document.documentElement;
+    if (root.requestFullscreen) return root.requestFullscreen();
+    if (root.webkitRequestFullscreen) return root.webkitRequestFullscreen();
+  }
+
+  function mountGate() {
+    if (!document.body || document.getElementById('hyFullscreenGate')) return;
+    const style = document.createElement('style');
+    style.textContent = `
+      #hyFullscreenGate {
+        position: fixed; inset: 0; z-index: 999999;
+        background: radial-gradient(circle at 50% 30%, #1e3a8a 0%, #090d16 100%);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 20px; text-align: center; color: #fff; direction: rtl;
+        font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      }
+      #hyFullscreenGate.hidden { display: none !important; }
+      .hy-gate-card {
+        background: rgba(15, 23, 42, 0.94);
+        border: 3px solid #facc15;
+        border-radius: 26px;
+        max-width: 460px; width: 100%;
+        padding: 26px 22px;
+        box-shadow: 0 12px 0 #ca8a04, 0 24px 55px rgba(0,0,0,0.7);
+      }
+      .hy-gate-logo {
+        width: 185px; max-width: 68%; height: auto;
+        margin: 0 auto 10px; display: block;
+        filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55));
+        animation: hyLogoFloat 2.4s ease-in-out infinite;
+      }
+      @keyframes hyLogoFloat {
+        0%, 100% { transform: translateY(0) rotate(-2deg); }
+        50% { transform: translateY(-7px) rotate(2deg); }
+      }
+      .hy-gate-btn {
+        background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+        color: #0f172a; border: 3px solid #fff;
+        border-radius: 16px; padding: 14px 28px;
+        font-size: 1.15rem; font-weight: 900; cursor: pointer;
+        box-shadow: 0 5px 0 #854d0e; width: 100%;
+        transition: transform 0.15s;
+      }
+      .hy-gate-btn:hover { transform: translateY(-2px); }
+    `;
+    document.head.appendChild(style);
+
+    const gate = document.createElement('div');
+    gate.id = 'hyFullscreenGate';
+    gate.innerHTML = `
+      <div class="hy-gate-card">
+        <img class="hy-gate-logo" src="${logoPath}" alt="הבן יקיר" />
+        <div style="display:inline-block;background:#facc15;color:#0f172a;font-weight:900;font-size:12px;padding:3px 14px;border-radius:99px;margin-bottom:8px;">
+          מסך מלא בלבד
+        </div>
+        <h2 style="margin:4px 0 8px;color:#facc15;font-size:1.5rem;">${document.title || 'הבן יקיר 3D'}</h2>
+        <p style="margin:0 0 18px;color:#e2e8f0;font-size:0.95rem;line-height:1.55;">
+          כדי לשחק במשחק יש לעבור למצב <strong>מסך מלא</strong>.<br>
+          לחץ על הכפתור למטה לפתיחת המשחק במסך מלא!
+        </p>
+        <button class="hy-gate-btn" id="hyEnterFsBtn">⛶ כניסה למסך מלא והתחלת משחק</button>
+      </div>
+    `;
+    document.body.appendChild(gate);
+
+    document.getElementById('hyEnterFsBtn').addEventListener('click', () => {
+      requestGameFullscreen();
+      setTimeout(syncGateVisibility, 120);
+    });
+
+    syncGateVisibility();
+  }
+
+  function syncGateVisibility() {
+    const gate = document.getElementById('hyFullscreenGate');
+    if (!gate) return;
+    if (isInFullscreen()) {
+      gate.classList.add('hidden');
+    } else {
+      gate.classList.remove('hidden');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountGate);
+  } else {
+    mountGate();
+  }
+
+  document.addEventListener('fullscreenchange', syncGateVisibility);
+  document.addEventListener('webkitfullscreenchange', syncGateVisibility);
+  try {
+    if (window.top && window.top !== window.self) {
+      window.top.document.addEventListener('fullscreenchange', syncGateVisibility);
+      window.top.document.addEventListener('webkitfullscreenchange', syncGateVisibility);
+    }
+  } catch (e) {}
+  setInterval(syncGateVisibility, 500);
+})();
