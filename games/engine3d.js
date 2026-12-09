@@ -1,7 +1,7 @@
 // הגדרות ברירת מחדל ותאימות מלאה ל-HY_CONFIG.get() / save()
 (function ensureHYConfig() {
   const DEFAULT_CFG = {
-    siteTitle: 'הבן יקיר 3D',
+    siteTitle: 'הבן יקיר ',
     subtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
     adminPin: '770',
     pin: '770',
@@ -47,13 +47,35 @@ window.HY3D = (function() {
   let baseCamPos = null;
   let baseCamQuat = null;
   let viewBarInjected = false;
-  let explicitCameraManaged = false; // מונע דריסה כפולה כשמשחק משתמש ב-applyCameraViewMode
+  let explicitCameraManaged = false;
+  let lastTargetInfo = null;
+
+  function syncMeshVisibility(info, isInside) {
+    if (!info) return;
+    if (info.hideMesh) {
+      info.hideMesh.visible = !isInside;
+    }
+    if (info.cockpitMesh) {
+      info.cockpitMesh.visible = !!isInside;
+      if (isInside && info.pos) {
+        info.cockpitMesh.position.copy(info.pos);
+        if (info.cockpitMesh.rotation) {
+          info.cockpitMesh.rotation.y = info.yaw || 0;
+        }
+        if (info.cockpitMesh.userData && info.cockpitMesh.userData.steeringWheel) {
+          info.cockpitMesh.userData.steeringWheel.rotation.z = -(info.steerAngle || 0) * 1.4;
+        }
+      }
+    }
+  }
 
   function setViewMode(modeId) {
     activeViewMode = modeId;
     document.querySelectorAll('.hy-cam-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.mode === modeId);
     });
+    const info = typeof customViewTargetFn === 'function' ? customViewTargetFn() : lastTargetInfo;
+    if (info) syncMeshVisibility(info, modeId === 'inside');
   }
 
   function injectCameraModesUI() {
@@ -132,7 +154,80 @@ window.HY3D = (function() {
     });
   }
 
-  // פונקציית מעקב ישירה לשחקן או רכב — כולל מיקום קדמי נקי למבט "מבפנים" (שמשה קדמית)
+  // יצירת קוקפיט פנימי תלת-ממדי לכלי רכב (הגה מסתובב, דשבורד ומסגרת שמשה)
+  function createVehicleCockpit(accentColor = 0x38bdf8) {
+    const grp = new THREE.Group();
+    grp.visible = false;
+
+    const dashMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.14,
+      roughness: 0.1
+    });
+
+    // דשבורד קדמי
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.42, 0.72), dashMat);
+    dash.position.set(0, 1.38, -1.78);
+    grp.add(dash);
+
+    // לוח מחוונים מואר
+    const cluster = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.24, 0.12),
+      new THREE.MeshBasicMaterial({ color: accentColor })
+    );
+    cluster.position.set(0.42, 1.63, -1.55);
+    cluster.rotation.x = -0.35;
+    grp.add(cluster);
+
+    // עמוד הגה והגה מסתובב
+    const steeringGroup = new THREE.Group();
+    steeringGroup.position.set(0.42, 1.56, -1.32);
+    steeringGroup.rotation.x = -0.45;
+
+    const wheelRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24, 0.032, 10, 24),
+      new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.4 })
+    );
+    const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.04, 0.03), trimMat);
+    const spokeV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.03), trimMat);
+    spokeV.position.y = -0.11;
+    const hub = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12),
+      new THREE.MeshStandardMaterial({ color: accentColor })
+    );
+    hub.rotation.x = Math.PI / 2;
+    steeringGroup.add(wheelRim, spokeH, spokeV, hub);
+    grp.add(steeringGroup);
+
+    // קורות A ומסגרת שמשה קדמית
+    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.95, 0.12), pillarMat);
+    pillarL.position.set(-1.02, 2.02, -1.72);
+    pillarL.rotation.x = 0.28;
+    const pillarR = pillarL.clone();
+    pillarR.position.set(1.02, 2.02, -1.72);
+
+    const topFrame = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.1, 0.16), pillarMat);
+    topFrame.position.set(0, 2.48, -1.58);
+
+    const windshield = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 0.88), glassMat);
+    windshield.position.set(0, 2.02, -1.66);
+    windshield.rotation.x = 0.28;
+
+    grp.add(pillarL, pillarR, topFrame, windshield);
+    grp.userData.steeringWheel = steeringGroup;
+    return grp;
+  }
+
+  // רישום היעד של המצלמה בכל משחק (כולל הסתרת דמות/רכב וקוקפיט פנימי)
+  function attachCameraModes(targetGetter) {
+    customViewTargetFn = targetGetter;
+    injectCameraModesUI();
+  }
+
   function applyCameraViewMode(camera, targetObj, dt = 0.016, opts = {}) {
     if (!camera || !targetObj) return;
     explicitCameraManaged = true;
@@ -142,12 +237,26 @@ window.HY3D = (function() {
     const fwdX = -Math.sin(yaw);
     const fwdZ = -Math.cos(yaw);
 
+    const isInside = activeViewMode === 'inside';
+    const info = typeof customViewTargetFn === 'function' ? customViewTargetFn() : null;
+    if (info) {
+      lastTargetInfo = info;
+      syncMeshVisibility(info, isInside);
+    } else if (opts.hideMesh || opts.cockpitMesh) {
+      syncMeshVisibility({
+        pos: p,
+        yaw,
+        hideMesh: opts.hideMesh,
+        cockpitMesh: opts.cockpitMesh,
+        steerAngle: opts.steerAngle || 0
+      }, isInside);
+    }
+
     const outsideDist = opts.outsideDist || 14.5;
     const outsideHeight = opts.outsideHeight || 10.2;
     const lookAhead = opts.lookAhead || 5.5;
-    const insideHeight = opts.insideHeight || 2.15;
-    // ממקם את המצלמה בחזית השמשה הקדמית (2.45 מ' קדימה ממרכז הרכב) כדי שהגג לא יחסום את המסך
-    const insideForward = opts.insideForward || 2.45;
+    const insideHeight = (info && info.eyeHeight) || opts.insideHeight || 2.15;
+    const insideForward = (info && info.insideForward !== undefined) ? info.insideForward : (opts.insideForward || 1.45);
     const topHeight = opts.topHeight || 34;
     const sideDist = opts.sideDist || 14.5;
 
@@ -163,15 +272,18 @@ window.HY3D = (function() {
       camera.position.set(p.x, (p.y || 0) + topHeight, p.z + 4.5);
       camera.lookAt(p.x, p.y || 0, p.z);
     } else if (activeViewMode === 'inside') {
+      const sideOffset = (info && info.cockpitMesh) ? 0.42 : 0;
+      const rightX = Math.cos(yaw) * sideOffset;
+      const rightZ = -Math.sin(yaw) * sideOffset;
       camera.position.set(
-        p.x + fwdX * insideForward,
+        p.x + fwdX * insideForward + rightX,
         (p.y || 0) + insideHeight,
-        p.z + fwdZ * insideForward
+        p.z + fwdZ * insideForward + rightZ
       );
       camera.lookAt(
-        p.x + fwdX * 26,
-        (p.y || 0) + insideHeight * 0.88,
-        p.z + fwdZ * 26
+        p.x + fwdX * 26 + rightX,
+        (p.y || 0) + insideHeight * 0.90,
+        p.z + fwdZ * 26 + rightZ
       );
     } else if (activeViewMode === 'side') {
       const sideX = Math.cos(yaw) * sideDist;
@@ -182,6 +294,12 @@ window.HY3D = (function() {
   }
 
   function applyUniversalCameraTransform(camera) {
+    const targetInfo = typeof customViewTargetFn === 'function' ? customViewTargetFn() : null;
+    if (targetInfo) {
+      lastTargetInfo = targetInfo;
+      syncMeshVisibility(targetInfo, activeViewMode === 'inside');
+    }
+
     if (explicitCameraManaged) return;
     if (!camera || !camera.isPerspectiveCamera) return;
     if (document.getElementById('catalogContainer')) return;
@@ -193,11 +311,10 @@ window.HY3D = (function() {
 
     if (activeViewMode === 'outside') return;
 
-    const targetInfo = typeof customViewTargetFn === 'function' ? customViewTargetFn() : null;
     if (targetInfo && targetInfo.pos) {
       const p = targetInfo.pos;
       const yaw = targetInfo.yaw || 0;
-      const eyeH = targetInfo.eyeHeight || 2.1;
+      const eyeH = targetInfo.eyeHeight || 2.05;
       const fwdX = -Math.sin(yaw);
       const fwdZ = -Math.cos(yaw);
 
@@ -205,9 +322,20 @@ window.HY3D = (function() {
         camera.position.set(p.x, (p.y || 0) + 28, p.z + 4.5);
         camera.lookAt(p.x, p.y || 0, p.z);
       } else if (activeViewMode === 'inside') {
-        const noseOffset = targetInfo.insideForward || 1.2;
-        camera.position.set(p.x + fwdX * noseOffset, (p.y || 0) + eyeH, p.z + fwdZ * noseOffset);
-        camera.lookAt(p.x + fwdX * 22, (p.y || 0) + eyeH * 0.9, p.z + fwdZ * 22);
+        const noseOffset = targetInfo.insideForward !== undefined ? targetInfo.insideForward : 0.55;
+        const sideOffset = targetInfo.cockpitMesh ? 0.42 : 0;
+        const rightX = Math.cos(yaw) * sideOffset;
+        const rightZ = -Math.sin(yaw) * sideOffset;
+        camera.position.set(
+          p.x + fwdX * noseOffset + rightX,
+          (p.y || 0) + eyeH,
+          p.z + fwdZ * noseOffset + rightZ
+        );
+        camera.lookAt(
+          p.x + fwdX * 24 + rightX,
+          (p.y || 0) + eyeH * 0.92,
+          p.z + fwdZ * 24 + rightZ
+        );
       } else if (activeViewMode === 'side') {
         const sideX = Math.cos(yaw) * 13;
         const sideZ = -Math.sin(yaw) * 13;
@@ -227,7 +355,7 @@ window.HY3D = (function() {
       camera.lookAt(focus.x, 0.5, focus.z);
     } else if (activeViewMode === 'inside') {
       const innerPos = focus.clone().addScaledVector(forward, -3.2);
-      camera.position.set(innerPos.x, 2.25, innerPos.z);
+      camera.position.set(innerPos.x, 2.15, innerPos.z);
       camera.lookAt(focus.x + forward.x * 8, 1.85, focus.z + forward.z * 8);
     } else if (activeViewMode === 'side') {
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(baseCamQuat);
@@ -607,7 +735,7 @@ window.HY3D = (function() {
     legR.position.set(0.2, legY, 0);
     root.add(legL, legR);
 
-    root.userData = { armL, armR, legL, legR, head, isFemale };
+    root.userData = { armL, armR, legL, legR, leftLeg: legL, rightLeg: legR, head, isFemale };
     return root;
   }
 
@@ -901,7 +1029,10 @@ window.HY3D = (function() {
     basket.position.set(0, 0.85, 0);
     const handle = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
     handle.position.set(0, 1.25, -0.78);
-    grp.add(basket, handle);
+    const itemsAnchor = new THREE.Group();
+    itemsAnchor.position.set(0, 0.85, 0);
+    grp.add(basket, handle, itemsAnchor);
+    grp.userData.itemsAnchor = itemsAnchor;
     return grp;
   }
 
@@ -966,9 +1097,11 @@ window.HY3D = (function() {
   const baseApi = {
     createRenderer,
     bindResize,
+    attachCameraModes,
     setCameraFollowTarget,
     applyCameraViewMode,
     setViewMode,
+    createVehicleCockpit,
     addLights,
     createBrickTexture,
     createCobbleTexture,
