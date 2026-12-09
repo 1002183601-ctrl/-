@@ -32,8 +32,172 @@
   }
 })();
 
-// מנוע גרפי למשחקי הבן יקיר — תאימות מלאה לכל המשחקים באתר
+// מנוע גרפי למשחקי הבן יקיר — תאימות מלאה לכל המשחקים באתר + מצבי תצוגה אוניברסליים (מבחוץ / מלמעלה / מבפנים / צד)
 window.HY3D = (function() {
+  const VIEW_MODES = [
+    { id: 'outside', label: '🎥 מבחוץ' },
+    { id: 'top',     label: '🦅 מלמעלה' },
+    { id: 'inside',  label: '👁️ מבפנים' },
+    { id: 'side',    label: '📐 מבט צד' }
+  ];
+
+  let activeViewMode = 'outside';
+  let customViewTargetFn = null; // מאפשר למשחק להגדיר מיקום וזווית של הדמות/הרכב בזמן אמת
+  let lastBoundCamera = null;
+  let baseCamPos = null;
+  let baseCamQuat = null;
+  let viewBarInjected = false;
+
+  function setViewMode(modeId) {
+    activeViewMode = modeId;
+    document.querySelectorAll('.hy-cam-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === modeId);
+    });
+  }
+
+  function injectCameraModesUI() {
+    if (viewBarInjected) return;
+    // אל תזריק בדף הראשי (פורטל הבית) — רק בתוך מסכי המשחקים עצמם
+    if (document.getElementById('catalogContainer')) return;
+    viewBarInjected = true;
+
+    const style = document.createElement('style');
+    style.textContent = `
+      .hy-cam-dock {
+        position: fixed;
+        bottom: 12px;
+        left: 12px;
+        z-index: 9998;
+        display: flex;
+        gap: 4px;
+        background: rgba(15, 23, 42, 0.90);
+        backdrop-filter: blur(6px);
+        border: 2px solid #38bdf8;
+        border-radius: 99px;
+        padding: 4px 7px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+        direction: rtl;
+      }
+      .hy-cam-btn {
+        background: transparent;
+        color: #e2e8f0;
+        border: 1px solid transparent;
+        border-radius: 99px;
+        padding: 4px 9px;
+        font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+        font-size: 11px;
+        font-weight: 900;
+        cursor: pointer;
+        transition: all 0.14s;
+        white-space: nowrap;
+      }
+      .hy-cam-btn:hover { color: #facc15; border-color: #475569; }
+      .hy-cam-btn.active {
+        background: #0284c7;
+        color: #fff;
+        border-color: #7dd3fc;
+        box-shadow: 0 0 10px rgba(56,189,248,0.5);
+      }
+      @media (max-width: 640px) {
+        .hy-cam-dock { bottom: auto; top: 54px; left: 8px; padding: 3px 5px; }
+        .hy-cam-btn { padding: 3px 6px; font-size: 10px; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    const dock = document.createElement('div');
+    dock.className = 'hy-cam-dock';
+    dock.title = 'מצבי תצוגת מצלמה (קיצור מקלדת: V)';
+    dock.innerHTML = VIEW_MODES.map(m =>
+      `<button type="button" class="hy-cam-btn ${m.id === activeViewMode ? 'active' : ''}" data-mode="${m.id}">${m.label}</button>`
+    ).join('');
+
+    dock.addEventListener('click', (e) => {
+      const btn = e.target.closest('.hy-cam-btn');
+      if (btn) setViewMode(btn.dataset.mode);
+    });
+
+    const attach = () => {
+      if (!document.body.contains(dock)) document.body.appendChild(dock);
+    };
+    if (document.body) attach();
+    else window.addEventListener('DOMContentLoaded', attach);
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+      if (e.key === 'v' || e.key === 'V' || e.key === 'ה') {
+        const idx = VIEW_MODES.findIndex(m => m.id === activeViewMode);
+        setViewMode(VIEW_MODES[(idx + 1) % VIEW_MODES.length].id);
+      }
+    });
+  }
+
+  function applyUniversalCameraTransform(camera) {
+    if (!camera || !camera.isPerspectiveCamera) return;
+    if (document.getElementById('catalogContainer')) return;
+
+    // שמירת מיקום הבסיס שהמשחק חישב למצלמה
+    if (!baseCamPos) baseCamPos = new THREE.Vector3();
+    if (!baseCamQuat) baseCamQuat = new THREE.Quaternion();
+    baseCamPos.copy(camera.position);
+    baseCamQuat.copy(camera.quaternion);
+
+    if (activeViewMode === 'outside') return;
+
+    // אם המשחק רשם יעד מעקב (שחקן או רכב) — נשתמש בו!
+    const targetInfo = typeof customViewTargetFn === 'function' ? customViewTargetFn() : null;
+    if (targetInfo && targetInfo.pos) {
+      const p = targetInfo.pos;
+      const yaw = targetInfo.yaw || 0;
+      const eyeH = targetInfo.eyeHeight || 2.1;
+      const fwdX = -Math.sin(yaw);
+      const fwdZ = -Math.cos(yaw);
+
+      if (activeViewMode === 'top') {
+        camera.position.set(p.x, (p.y || 0) + 28, p.z + 4.5);
+        camera.lookAt(p.x, p.y || 0, p.z);
+      } else if (activeViewMode === 'inside') {
+        // מבט מבפנים (גוף ראשון — מתוך תא הנהג או עיני הדמות)
+        const noseOffset = targetInfo.insideForward || 0.45;
+        camera.position.set(p.x + fwdX * noseOffset, (p.y || 0) + eyeH, p.z + fwdZ * noseOffset);
+        camera.lookAt(p.x + fwdX * 18, (p.y || 0) + eyeH * 0.92, p.z + fwdZ * 18);
+      } else if (activeViewMode === 'side') {
+        const sideX = Math.cos(yaw) * 13;
+        const sideZ = -Math.sin(yaw) * 13;
+        camera.position.set(p.x + sideX, (p.y || 0) + 5.8, p.z + sideZ);
+        camera.lookAt(p.x, (p.y || 0) + 1.4, p.z);
+      }
+      return;
+    }
+
+    // מצב גנרי לכל משחקי התלת-ממד באתר (מחשב נקודת מוקד לפני המצלמה)
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(baseCamQuat);
+    const estDist = Math.max(8, Math.min(22, Math.abs(baseCamPos.y) * 1.45));
+    const focus = baseCamPos.clone().addScaledVector(forward, estDist);
+    focus.y = Math.max(0.8, focus.y);
+
+    if (activeViewMode === 'top') {
+      camera.position.set(focus.x, focus.y + 24, focus.z + 3.5);
+      camera.lookAt(focus.x, 0.5, focus.z);
+    } else if (activeViewMode === 'inside') {
+      // מבט קרוב מתוך הזירה בגובה העיניים
+      const innerPos = focus.clone().addScaledVector(forward, -3.2);
+      camera.position.set(innerPos.x, 2.25, innerPos.z);
+      camera.lookAt(focus.x + forward.x * 8, 1.85, focus.z + forward.z * 8);
+    } else if (activeViewMode === 'side') {
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(baseCamQuat);
+      camera.position.copy(focus).addScaledVector(right, 14).add(new THREE.Vector3(0, 5.5, 0));
+      camera.lookAt(focus.x, 1.5, focus.z);
+    }
+  }
+
+  function restoreCameraAfterRender(camera) {
+    if (!camera || activeViewMode === 'outside' || !baseCamPos) return;
+    if (document.getElementById('catalogContainer')) return;
+    camera.position.copy(baseCamPos);
+    camera.quaternion.copy(baseCamQuat);
+  }
+
   function createRenderer(container) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -43,10 +207,22 @@ window.HY3D = (function() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.94;
     if (container) container.appendChild(renderer.domElement);
+
+    injectCameraModesUI();
+
+    const origRender = renderer.render.bind(renderer);
+    renderer.render = function(scene, camera) {
+      lastBoundCamera = camera;
+      applyUniversalCameraTransform(camera);
+      origRender(scene, camera);
+      restoreCameraAfterRender(camera);
+    };
+
     return renderer;
   }
 
   function bindResize(renderer, camera, container) {
+    lastBoundCamera = camera;
     function resize() {
       const w = (container && container.clientWidth) || window.innerWidth;
       const h = (container && container.clientHeight) || 420;
@@ -57,6 +233,10 @@ window.HY3D = (function() {
     window.addEventListener('resize', resize);
     resize();
     return resize;
+  }
+
+  function setCameraFollowTarget(fn) {
+    customViewTargetFn = fn;
   }
 
   function addLights(scene) {
@@ -374,7 +554,7 @@ window.HY3D = (function() {
 
     const legH = isFemale ? 0.35 : 0.86;
     const legY = isFemale ? 0.18 : 0.45;
-    const legMat = isFemale ? skinMat : bodyMat;
+    const legMat = isFemale ? skinMat : (opts.pantsColor ? new THREE.MeshStandardMaterial({ color: opts.pantsColor }) : bodyMat);
     const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, legH, 0.24), legMat);
     legL.position.set(-0.2, legY, 0);
     const legR = legL.clone();
@@ -399,12 +579,117 @@ window.HY3D = (function() {
       u.armL.rotation.x = 0;
       u.legL.rotation.x = 0;
       u.legR.rotation.x = 0;
+    } else if (mode === 'celebrate') {
+      u.armL.rotation.x = -2.7 + Math.sin(t * 9) * 0.3;
+      u.armR.rotation.x = -2.7 - Math.sin(t * 9) * 0.3;
     } else {
       u.armL.rotation.x = Math.sin(t * 2) * 0.06;
       u.armR.rotation.x = -Math.sin(t * 2) * 0.06;
       u.legL.rotation.x = 0;
       u.legR.rotation.x = 0;
     }
+  }
+
+  function createMitzvahSceneProps(type) {
+    const grp = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.75 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.55, roughness: 0.3 });
+    const blueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+
+    if (type === 'tefillin') {
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.95, 0.9), woodMat);
+      table.position.set(0.95, 0.48, 0.4);
+      const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.1, 0.94), blueMat);
+      cloth.position.set(0.95, 0.96, 0.4);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshStandardMaterial({ color: 0x090d16 }));
+      box.position.set(0.75, 1.22, 0.4);
+      const shin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.04), goldMat);
+      shin.position.set(0.75, 1.22, 0.64);
+      grp.add(table, cloth, box, shin);
+    } else if (type === 'neshek') {
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 0.95), whiteMat);
+      table.position.set(0.9, 0.48, 0.4);
+      [-0.25, 0.25].forEach(ox => {
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.45, 10), goldMat);
+        stick.position.set(0.9 + ox, 1.18, 0.4);
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 8), whiteMat);
+        candle.position.set(0.9 + ox, 1.55, 0.4);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+        flame.position.set(0.9 + ox, 1.78, 0.4);
+        grp.add(stick, candle, flame);
+      });
+      grp.add(table);
+    } else if (type === 'mezuzah') {
+      const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 0.3), woodMat);
+      frameL.position.set(1.25, 1.4, 0);
+      const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 0.3), woodMat);
+      frameTop.position.set(0.55, 2.75, 0);
+      const mezuzahCase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.14), goldMat);
+      mezuzahCase.position.set(1.18, 1.85, 0.18);
+      mezuzahCase.rotation.z = -0.35;
+      grp.add(frameL, frameTop, mezuzahCase);
+    } else if (type === 'tzedakah') {
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.95, 0.9), woodMat);
+      table.position.set(0.9, 0.48, 0.35);
+      const pushka = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.65, 16), blueMat);
+      pushka.position.set(0.9, 1.28, 0.35);
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.08), goldMat);
+      slot.position.set(0.9, 1.62, 0.35);
+      grp.add(table, pushka, slot);
+    } else if (type === 'torah') {
+      const stander = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.2, 0.65), woodMat);
+      stander.position.set(0.85, 0.6, 0.45);
+      const pageL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.55), whiteMat);
+      pageL.position.set(0.64, 1.25, 0.45);
+      pageL.rotation.z = 0.18;
+      const pageR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.55), whiteMat);
+      pageR.position.set(1.06, 1.25, 0.45);
+      pageR.rotation.z = -0.18;
+      grp.add(stander, pageL, pageR);
+    } else if (type === 'ahavat') {
+      const suitcase = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 0.35), new THREE.MeshStandardMaterial({ color: 0x7f1d1d }));
+      suitcase.position.set(0.85, 0.43, 0.2);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.3, 0.08), woodMat);
+      handle.position.set(0.85, 0.95, 0.2);
+      grp.add(suitcase, handle);
+    } else if (type === 'sefarim') {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.2, 0.5), woodMat);
+      shelf.position.set(1.1, 1.1, 0);
+      grp.add(shelf);
+      const bookCols = [0x1e3a8a, 0x5c2013, 0x14532d, 0x3b0764, 0x78350f];
+      for (let r = 0; r < 3; r++) {
+        for (let b = 0; b < 5; b++) {
+          const bk = new THREE.Mesh(
+            new THREE.BoxGeometry(0.18, 0.45, 0.38),
+            new THREE.MeshStandardMaterial({ color: bookCols[(r + b) % bookCols.length] })
+          );
+          bk.position.set(0.65 + b * 0.22, 0.55 + r * 0.62, 0.12);
+          grp.add(bk);
+        }
+      }
+    } else if (type === 'kashrut') {
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 0.9), woodMat);
+      stand.position.set(0.95, 0.48, 0.35);
+      const challah = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), new THREE.MeshStandardMaterial({ color: 0xb45309 }));
+      challah.scale.set(1.5, 0.65, 0.9);
+      challah.position.set(0.95, 1.1, 0.35);
+      grp.add(stand, challah);
+    } else if (type === 'chinuch') {
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 0.14), blueMat);
+      board.position.set(1.05, 1.45, 0.2);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 8), woodMat);
+      post.position.set(1.05, 0.75, 0.2);
+      grp.add(board, post);
+    } else if (type === 'tahara') {
+      const podium = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.15, 0.6), new THREE.MeshStandardMaterial({ color: 0x0369a1 }));
+      podium.position.set(0.9, 0.58, 0.35);
+      const brochure = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.35), goldMat);
+      brochure.position.set(0.9, 1.2, 0.35);
+      grp.add(podium, brochure);
+    }
+
+    return grp;
   }
 
   function createTefillinBox() {
@@ -431,14 +716,17 @@ window.HY3D = (function() {
     trunk.castShadow = true;
     grp.add(trunk);
 
+    const foliage = new THREE.Group();
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.82 });
     const leafDark = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
     [[0, 3.3, 0, 1.55, leafMat], [-0.75, 2.85, 0.4, 1.1, leafDark], [0.8, 2.9, -0.35, 1.15, leafMat]].forEach(([x, y, z, r, m]) => {
       const puff = new THREE.Mesh(new THREE.SphereGeometry(r * scale, 12, 12), m);
       puff.position.set(x * scale, y * scale, z * scale);
       puff.castShadow = true;
-      grp.add(puff);
+      foliage.add(puff);
     });
+    grp.add(foliage);
+    grp.userData.foliage = foliage;
     return grp;
   }
 
@@ -470,6 +758,76 @@ window.HY3D = (function() {
     return grp;
   }
 
+  function createRescueVehicle() {
+    const grp = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.65, 4.7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32 }));
+    body.position.set(0, 1.15, 0);
+    body.castShadow = true;
+    const orangeStripe = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.44, 4.74), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+    orangeStripe.position.set(0, 0.92, 0);
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.68, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.7 }));
+    windshield.position.set(0, 1.52, -2.32);
+
+    const sirenMat1 = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316 });
+    const sirenMat2 = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444 });
+    const siren = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenMat1);
+    siren.position.set(-0.42, 2.08, -1.3);
+    const siren2 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.36), sirenMat2);
+    siren2.position.set(0.42, 2.08, -1.3);
+
+    const signTex = createSignTexture('איחוד הצלה — 1221', '#f97316', '#ffffff');
+    const sideSign = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.42, 2.6), new THREE.MeshStandardMaterial({ map: signTex }));
+    sideSign.position.set(0, 1.48, 0.3);
+
+    grp.add(body, orangeStripe, windshield, siren, siren2, sideSign);
+
+    const wheels = [];
+    const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.34, 16);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16 });
+    [[-1.2, 0.44, 1.45], [1.2, 0.44, 1.45], [-1.2, 0.44, -1.45], [1.2, 0.44, -1.45]].forEach(([x, y, z]) => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(x, y, z);
+      grp.add(w);
+      wheels.push(w);
+    });
+    grp.userData = { wheels, siren, siren2 };
+    return grp;
+  }
+
+  function createGuardVehicle() {
+    const grp = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.95, 4.5), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.3, metalness: 0.25 }));
+    body.position.set(0, 0.78, 0);
+    body.castShadow = true;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.72, 2.2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+    cabin.position.set(0, 1.55, 0.1);
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.56, 0.14), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.7 }));
+    windshield.position.set(0, 1.54, -0.98);
+
+    const sirenMat1 = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8 });
+    const sirenMat2 = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444 });
+    const siren = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.32), sirenMat1);
+    siren.position.set(-0.38, 2.02, 0.1);
+    const siren2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.32), sirenMat2);
+    siren2.position.set(0.38, 2.02, 0.1);
+
+    grp.add(body, cabin, windshield, siren, siren2);
+
+    const wheels = [];
+    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 16);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16 });
+    [[-1.12, 0.42, 1.4], [1.12, 0.42, 1.4], [-1.12, 0.42, -1.4], [1.12, 0.42, -1.4]].forEach(([x, y, z]) => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(x, y, z);
+      grp.add(w);
+      wheels.push(w);
+    });
+    grp.userData = { wheels, siren, siren2 };
+    return grp;
+  }
+
   function createParkedCar(color = 0x1e293b) {
     const grp = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.78, 4.2), new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.3 }));
@@ -487,30 +845,6 @@ window.HY3D = (function() {
       w.position.set(x, y, z);
       grp.add(w);
     });
-    return grp;
-  }
-
-  function createAmbulance() {
-    const grp = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 4.8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }));
-    body.position.set(0, 1.2, 0);
-    const orangeStripe = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.42, 4.84), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
-    orangeStripe.position.set(0, 0.95, 0);
-    const roofLight = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.25, 0.35), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    roofLight.position.set(0, 2.2, 1.5);
-    grp.add(body, orangeStripe, roofLight);
-    return grp;
-  }
-
-  function createPoliceCar() {
-    const grp = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.05, 4.4), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }));
-    body.position.set(0, 0.85, 0);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 2.2), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-    roof.position.set(0, 1.62, -0.1);
-    const siren = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.2, 0.28), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
-    siren.position.set(0, 1.98, 0);
-    grp.add(body, roof, siren);
     return grp;
   }
 
@@ -561,6 +895,13 @@ window.HY3D = (function() {
         scene.add(m);
       }
     }
+    function emitSteam(pos) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.6 });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(pos);
+      list.push({ mesh: m, vx: (Math.random() - 0.5) * 0.8, vy: 1.8 + Math.random(), vz: (Math.random() - 0.5) * 0.8, life: 0.85 });
+      scene.add(m);
+    }
     function update(dt) {
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i];
@@ -573,12 +914,14 @@ window.HY3D = (function() {
         if (p.life <= 0) { scene.remove(p.mesh); list.splice(i, 1); }
       }
     }
-    return { burst, update };
+    return { burst, emitSteam, update };
   }
 
   const baseApi = {
     createRenderer,
     bindResize,
+    setCameraFollowTarget,
+    setViewMode,
     addLights,
     createBrickTexture,
     createCobbleTexture,
@@ -595,13 +938,16 @@ window.HY3D = (function() {
     createNPC: createCharacter,
     createPlayer: createCharacter,
     animateCharacter,
+    createMitzvahSceneProps,
     createTefillinBox,
     createTree,
     createMitzvahTank,
+    createRescueVehicle,
+    createGuardVehicle,
+    createAmbulance: createRescueVehicle,
+    createPoliceCar: createGuardVehicle,
     createParkedCar,
     createCar: createParkedCar,
-    createAmbulance,
-    createPoliceCar,
     createShoppingCart,
     createParticleSystem,
     createGround,
