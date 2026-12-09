@@ -31,6 +31,12 @@
   .stat-lbl { font-size: 9.5px; color: #94a3b8; display: block; }
   .stat-val { font-size: 12px; color: #facc15; font-weight: 900; }
 
+  .access-pill {
+    background: rgba(20, 83, 45, 0.92); border: 1.5px solid #4ade80;
+    padding: 3px 10px; border-radius: 10px; cursor: pointer; text-align: center; line-height: 1.2;
+  }
+  .access-pill:hover { background: #166534; }
+
   .btn-sm {
     background: #1e293b; color: #fff; border: 1.5px solid #475569;
     border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer;
@@ -46,10 +52,10 @@
 
   #worldWrap { position: relative; flex: 1; width: 100%; min-height: 360px; overflow: hidden; }
 
-  /* סרגל תחרות אונליין נגד השעון */
+  /* סרגל תחרות אונליין אמיתית נגד השעון */
   .versus-bar {
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.95); border: 2.5px solid #ef4444;
+    background: rgba(15, 23, 42, 0.96); border: 2.5px solid #ef4444;
     border-radius: 16px; padding: 7px 16px; z-index: 24;
     display: none; align-items: center; gap: 14px;
     box-shadow: 0 10px 28px rgba(0,0,0,0.65); white-space: nowrap;
@@ -115,7 +121,7 @@
   .modal-bg.open { display: flex; }
   .modal-card {
     background: rgba(15, 23, 42, 0.97); border: 3px solid #facc15; border-radius: 24px;
-    max-width: 540px; width: 100%; padding: 22px; text-align: center; color: #fff;
+    max-width: 550px; width: 100%; padding: 22px; text-align: center; color: #fff;
     box-shadow: 0 18px 45px rgba(0,0,0,0.65);
   }
   .mivtza-grid {
@@ -168,10 +174,14 @@
         <span class="stat-lbl">מבצעים:</span>
         <span class="stat-val" id="hudMitzvot">0/10</span>
       </div>
+      <div class="access-pill" onclick="copyPersonalAccessCode()" title="לחץ להעתקת קוד הגישה האישי שלך">
+        <span class="stat-lbl" style="color:#bbf7d0;">🔑 קוד גישה אישי:</span>
+        <span class="stat-val" id="hudPersonalCode" style="color:#ffffff;">טוען...</span>
+      </div>
     </div>
 
     <div style="display:flex;gap:6px;align-items:center;">
-      <button class="btn-online" onclick="openOnlineLobby()">🌐 תחרות אונליין (נגד השעון)</button>
+      <button class="btn-online" onclick="openOnlineLobby()">🌐 חיבור אונליין אמיתי (נגד השעון)</button>
       <span id="trackName" style="color:#fde047;font-size:11px;">יחי</span>
       <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 ניגון</button>
       <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף</button>
@@ -179,17 +189,18 @@
   </div>
 
   <div id="worldWrap">
-    <!-- מד תחרות אונליין מול יריב מהעולם -->
+    <!-- מד תחרות אונליין אמיתית מול יריב מהעולם -->
     <div class="versus-bar" id="versusBar">
       <div style="text-align:right;">
-        <div style="font-size:10.5px;color:#94a3b8;">אתה (קראון הייטס)</div>
+        <div style="font-size:10.5px;color:#94a3b8;">אתה (מחובר חי)</div>
         <div style="font-size:14px;color:#4ade80;font-weight:900;" id="vsMyScore">0 מבצעים (0 נק')</div>
       </div>
       <div class="vs-timer" id="vsTimer">03:00</div>
       <div style="text-align:left;">
-        <div style="font-size:10.5px;color:#fca5a5;" id="vsOppName">יריב מהעולם</div>
+        <div style="font-size:10.5px;color:#fca5a5;" id="vsOppName">יריב אמיתי אונליין</div>
         <div style="font-size:14px;color:#facc15;font-weight:900;" id="vsOppScore">0 מבצעים (0 נק')</div>
       </div>
+      <button class="btn-sm" style="background:#7f1d1d;border-color:#fca5a5;" onclick="disconnectRemoteMatch()">נתק</button>
     </div>
 
     <!-- כרטיס משימה נוכחית -->
@@ -225,7 +236,7 @@
         </span>
         <h2 style="margin:8px 0 4px;color:#facc15;">המזכירות ב-770 — קבלת משימה חדשה</h2>
         <p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.5;">
-          ברוך הבא לתוך <strong>770 בית חיינו</strong>! המיקומים בשכונה השתנו — בחר משימה מתוך <strong>עשרת המבצעים</strong> או לחץ על <strong>מקש רווח</strong> ליציאה מיידית למשימה הבאה!
+          ברוך הבא לתוך <strong>770 בית חיינו</strong>! בחר משימה מתוך <strong>עשרת המבצעים</strong> או לחץ על <strong>מקש רווח</strong> ליציאה מיידית למשימה הבאה!
         </p>
         <div class="mivtza-grid" id="mivtzaListWrap"></div>
         <button class="primary-btn" onclick="closeMivtzoimBoard()">▶ צא מ-770 לקיים את המשימה! [מקש רווח]</button>
@@ -237,30 +248,48 @@
       <div class="modal-card" id="fulfillBody"></div>
     </div>
 
-    <!-- חלון תחרות אונליין נגד השעון מול שחקנים מהעולם -->
+    <!-- חלון חיבור אונליין אמיתי (WebRTC P2P) + קוד גישה אישי -->
     <div class="modal-bg" id="onlineModal">
       <div class="modal-card">
         <span style="background:#ef4444;color:#fff;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
-          🌐 זירת המבצעים העולמית — תחרות נגד השעון
+          🌐 חיבור אונליין אמיתי בזמן אמת (ללא בוטים)
         </span>
-        <h2 style="margin:8px 0 6px;color:#facc15;">תחרות מבצעים מול שחקן מהעולם (3 דקות)</h2>
-        <p style="margin:0 0 12px;font-size:13px;color:#cbd5e1;line-height:1.5;">
-          התחרה ראש בראש מול שליח אחר בעולם! לכל משתתף יש <strong>3 דקות</strong> להשלים כמה שיותר מבצעים ברחובות קראון הייטס.
-        </p>
-        <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:12px;margin-bottom:12px;text-align:right;">
-          <div style="font-size:12.5px;font-weight:900;color:#38bdf8;margin-bottom:6px;">אפשרות 1: התאמה אוטומטית מול שחקן מהעולם</div>
-          <button class="primary-btn" style="background:#22c55e;color:#052e16;" onclick="startGlobalCompetitiveMatch()">
-            ⚡ מצא יריב מהעולם והתחל תחרות של 3 דקות!
-          </button>
+        <h2 style="margin:8px 0 6px;color:#facc15;">תחרות מבצעים חיה מול שחקן אמיתי (3 דקות)</h2>
+        <div id="p2pStatusLine" style="font-size:12.5px;font-weight:900;color:#38bdf8;margin-bottom:10px;">
+          מתחבר לרשת העולמית...
         </div>
+
+        <!-- קוד הגישה האישי הקבוע של השחקן -->
+        <div style="background:#14532d;border:2px solid #4ade80;border-radius:14px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:12px;color:#bbf7d0;font-weight:800;">🔑 קוד הגישה האישי שלך (מסור לחבר כדי שיתחבר אליך מכל מקום בעולם):</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;">
+            <span id="modalPersonalCode" style="font-size:22px;font-weight:900;letter-spacing:2px;color:#ffffff;background:#052e16;padding:4px 16px;border-radius:10px;border:1.5px solid #4ade80;">----</span>
+            <button class="btn-sm" style="background:#facc15;color:#0f172a;padding:7px 14px;" onclick="copyPersonalAccessCode()">📋 העתק קוד</button>
+          </div>
+          <div style="font-size:11px;color:#dcfce7;margin-top:5px;">ברגע שחבר יזין את קוד הגישה האישי שלך — תתחברו מיד ותראו זה את זה רצים בשכונה!</div>
+        </div>
+
+        <!-- התחברות לקוד גישה אישי של שחקן אחר -->
         <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:12px;margin-bottom:12px;text-align:right;">
-          <div style="font-size:12.5px;font-weight:900;color:#fde047;margin-bottom:6px;">אפשרות 2: קוד חדר ישיר מול חבר (P2P חי)</div>
-          <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">קוד החדר שלך: <strong id="myPeerCode" style="color:#4ade80;">מתחבר...</strong></div>
+          <div style="font-size:12.5px;font-weight:900;color:#fde047;margin-bottom:6px;">אפשרות 1: התחברות בעזרת קוד גישה אישי של חבר</div>
           <div style="display:flex;gap:6px;">
-            <input id="joinPeerInput" type="text" placeholder="הדבק קוד חדר של חבר..." style="flex:1;padding:8px 10px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:800;" />
-            <button class="btn-sm" style="background:#facc15;color:#0f172a;padding:8px 14px;" onclick="joinFriendPeerRoom()">הצטרף</button>
+            <input id="joinPeerInput" type="text" placeholder="הזן קוד גישה אישי (למשל: 770-4829)..." style="flex:1;padding:9px 12px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:900;font-size:14px;text-transform:uppercase;" />
+            <button class="btn-sm" style="background:#22c55e;color:#052e16;padding:8px 16px;font-size:13px;" onclick="connectWithAccessCode()">🔗 התחבר כעת</button>
           </div>
         </div>
+
+        <!-- חדר המתנה ציבורי אמיתי מול שחקנים מחוברים בעולם -->
+        <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:12px;margin-bottom:12px;text-align:right;">
+          <div style="font-size:12.5px;font-weight:900;color:#38bdf8;margin-bottom:6px;">אפשרות 2: התאמה חיה מול שחקן אמיתי מחובר בעולם</div>
+          <button id="publicMatchBtn" class="primary-btn" style="background:#38bdf8;color:#0f172a;" onclick="findRealGlobalPlayer()">
+            🌍 חפש שחקן אמיתי מחובר כעת לתחרות של 3 דקות
+          </button>
+          <div id="lobbyWaitStatus" style="display:none;margin-top:8px;font-size:12.5px;color:#fde047;font-weight:900;text-align:center;">
+            ⏳ ממתין לשחקן אמיתי שיצטרף ללובי העולמי... (פתח חלון נוסף או שלח לחבר את הקוד שלך)
+            <br><button class="btn-sm" style="margin-top:6px;background:#7f1d1d;" onclick="cancelLobbySearch()">ביטול חיפוש</button>
+          </div>
+        </div>
+
         <button class="btn-sm" onclick="document.getElementById('onlineModal').classList.remove('open')">סגור חלון</button>
       </div>
     </div>
@@ -279,7 +308,7 @@
 
   const particles = HY3D.createParticleSystem(scene);
 
-  // ==================== בניית שכונת קראון הייטס האמיתית (מרקמים ריאליסטיים!) ====================
+  // ==================== בניית שכונת קראון הייטס האמיתית ====================
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(360, 360),
     new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 })
@@ -294,21 +323,17 @@
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
 
-  // 1. שדרת איסטרן פארקוויי (Eastern Parkway)
+  // 1. שדרת איסטרן פארקוויי
   const epNorthWalk = new THREE.Mesh(new THREE.BoxGeometry(320, 0.18, 12), concreteWalkMat);
   epNorthWalk.position.set(0, 0.09, -20);
   const epNorthCurb = new THREE.Mesh(new THREE.BoxGeometry(320, 0.22, 0.35), curbMat);
   epNorthCurb.position.set(0, 0.11, -14);
-
   const epServiceRoad = new THREE.Mesh(new THREE.BoxGeometry(320, 0.1, 7.5), asphaltMat);
   epServiceRoad.position.set(0, 0.05, -10.2);
-
   const epMedian = new THREE.Mesh(new THREE.BoxGeometry(320, 0.2, 5.8), grassMedianMat);
   epMedian.position.set(0, 0.1, -3.5);
-
   const epMainRoad = new THREE.Mesh(new THREE.BoxGeometry(320, 0.1, 15), asphaltMat);
   epMainRoad.position.set(0, 0.05, 6.8);
-
   const epSouthWalk = new THREE.Mesh(new THREE.BoxGeometry(320, 0.18, 11), concreteWalkMat);
   epSouthWalk.position.set(0, 0.09, 19.5);
   scene.add(epNorthWalk, epNorthCurb, epServiceRoad, epMedian, epMainRoad, epSouthWalk);
@@ -319,7 +344,6 @@
     scene.add(s);
   }
 
-  // עצים, ספסלים ומעברי חצייה לאורך איסטרן פארקוויי
   for (let x = -130; x <= 130; x += 13) {
     if (Math.abs(x - 28) < 10 || Math.abs(x - (-58)) < 10) continue;
     const tree = HY3D.createTree(1.15);
@@ -334,7 +358,7 @@
     scene.add(bench);
   }
 
-  // 2. שדרת קינגסטון (Kingston Ave, X = 28) + שדרת ברוקלין (Brooklyn Ave, X = -58)
+  // 2. שדרת קינגסטון ושדרת ברוקלין
   function buildCrossAvenue(avenueX) {
     const road = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.11, 320), asphaltMat);
     road.position.set(avenueX, 0.055, 0);
@@ -351,7 +375,6 @@
       scene.add(s);
     }
 
-    // מעברי חצייה לבנים בצומת
     for (let cx = -5; cx <= 5; cx += 2) {
       const zw1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 3.2), stripeMat);
       zw1.position.set(avenueX + cx, 0.12, -15);
@@ -360,10 +383,9 @@
       scene.add(zw1, zw2);
     }
   }
-  buildCrossAvenue(28);  // Kingston Ave
-  buildCrossAvenue(-58); // Brooklyn Ave
+  buildCrossAvenue(28);
+  buildCrossAvenue(-58);
 
-  // שלטי רחוב ירוקים אותנטיים ורמזור בצומת Eastern Parkway & Kingston Ave
   const cornerPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 5.6, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
   cornerPole.position.set(20.5, 2.8, -14.8);
   const signEP = new THREE.Mesh(
@@ -388,7 +410,7 @@
 
   const DOOR_770_POS = { x: -18, z: -22.5 };
 
-  // 4. בתי דירות ובראונסטון ברוקלינאיים אמיתיים (טקסטורת לבנים כהה + חלונות מחולקים + מדרגות אבן!)
+  // 4. בתי הבראונסטון
   const brownBrickTex1 = HY3D.createBrickTexture(['#5c2415', '#4a1c10', '#6b2c1b', '#3f170d']);
   const brownBrickTex2 = HY3D.createBrickTexture(['#682b19', '#572213', '#753320', '#491b0f']);
   const winPaneTex = HY3D.createWindowTexture();
@@ -407,11 +429,8 @@
 
     const baseStone = new THREE.Mesh(new THREE.BoxGeometry(9.4, 1.2, 7.8), stoneMat);
     baseStone.position.y = 0.6;
-
     const cornice = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.75, 8.1), stoneMat);
     cornice.position.y = 11.6;
-
-    // מרפסת כניסה ברוקלינאית (Stoop) עם מדרגות ומעקות ברזל
     const stoopBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.35, 2.3), stoneMat);
     stoopBase.position.set(0, 0.68, 4.5);
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 0.2), new THREE.MeshStandardMaterial({ color: 0x291509 }));
@@ -421,14 +440,13 @@
 
     for (let floor = 0; floor < 3; floor++) {
       [-3.0, 0, 3.0].forEach(wx => {
-        if (floor === 0 && wx === 0) return; // מקום לדלת הכניסה
+        if (floor === 0 && wx === 0) return;
         const w = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.95, 0.16), winMat);
         w.position.set(wx, 2.7 + floor * 3.1, 3.84);
         grp.add(w);
       });
     }
 
-    // גדר חזית נמוכה
     const fence = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.65, 0.12), ironMat);
     fence.position.set(0, 0.35, 5.7);
     grp.add(fence);
@@ -438,13 +456,12 @@
     scene.add(grp);
   }
 
-  // בתי בראונסטון משמאל ומימין ל-770 ומדרום לאיסטרן פארקוויי
   [-33, -43].forEach((bx, i) => createBrooklynBrownstone(bx, -30.5, 0, i % 2 === 0));
   [-2, 9].forEach((bx, i) => createBrooklynBrownstone(bx, -30.5, 0, i % 2 === 1));
   [-42, -31, -20, -9, 2, 13].forEach((bx, i) => createBrooklynBrownstone(bx, 28.5, Math.PI, i % 2 === 0));
   [-74, -85].forEach((bx, i) => createBrooklynBrownstone(bx, -30.5, 0, i % 2 === 0));
 
-  // 5. חנויות קראון הייטס לאורך שדרת קינגסטון (Kingston Ave) עם סוככים וחלונות אמיתיים!
+  // 5. חנויות שדרת קינגסטון
   function createKingstonShop(x, z, title, awningColor, signBg, rotY) {
     const grp = new THREE.Group();
     const wallMat = new THREE.MeshStandardMaterial({ map: brownBrickTex1, roughness: 0.86 });
@@ -460,7 +477,6 @@
     );
     sign.position.set(0, 4.35, 4.34);
 
-    // סוכך חנות (Awning) ברוקלינאי אמיתי
     const awning = new THREE.Mesh(
       new THREE.BoxGeometry(8.6, 0.55, 1.5),
       new THREE.MeshStandardMaterial({ color: awningColor, roughness: 0.7 })
@@ -468,14 +484,12 @@
     awning.position.set(0, 3.45, 4.9);
     awning.rotation.x = 0.22;
 
-    // חלון ראווה של החנות
     const storefront = new THREE.Mesh(
       new THREE.BoxGeometry(7.2, 2.5, 0.16),
       new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xd97706, emissiveIntensity: 0.18 })
     );
     storefront.position.set(0, 1.65, 4.32);
 
-    // חלונות קומה שנייה מעל החנות
     [-2.8, 0, 2.8].forEach(wx => {
       const upWin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.9, 0.16), winMat);
       upWin.position.set(wx, 6.8, 4.34);
@@ -495,7 +509,6 @@
   createKingstonShop(10, 32, 'מרכז החינוך וצבאות השם', 0x312e81, '#312e81', Math.PI / 2);
   createKingstonShop(10, 48, 'מרכז הקהילה וטהרת הבית', 0x0369a1, '#0369a1', Math.PI / 2);
 
-  // טנק המבצעים + מכוניות חונות ברחובות קראון הייטס לאווירה מציאותית!
   const tank = HY3D.createMitzvahTank();
   tank.position.set(11, 0.1, -10.2);
   tank.rotation.y = Math.PI / 2;
@@ -513,7 +526,6 @@
     scene.add(car);
   });
 
-  // עמודי תאורה ועצי רחוב לאורך המדרכות
   [[-36, -15], [-6, -15], [15, -15], [20, 18], [36, 18], [20, 38], [36, -24]].forEach(([lx, lz]) => {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 5.6, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
     pole.position.set(lx, 2.8, lz);
@@ -522,7 +534,7 @@
     scene.add(pole, lamp);
   });
 
-  // ==================== מאגר 16 מיקומים דינמיים בשכונה (כדי שהמשימות ישתנו בכל סבב!) ====================
+  // ==================== מאגר 16 מיקומים דינמיים בשכונה ====================
   const DYNAMIC_SPOTS = [
     { name: 'פינת קינגסטון ואיסטרן פארקוויי', x: 18, z: -17 },
     { name: 'חזית מאפיית החלות — שדרת קינגסטון', x: 38, z: 42 },
@@ -542,12 +554,9 @@
     { name: 'שדרת ברוקלין — מערב השכונה', x: -72, z: -20 }
   ];
 
-  // ==================== עשרת המבצעים (מיקומם מוגרל דינמית בכל משחק!) ====================
   const TEN_MIVTZOIM_BASE = [
     {
-      id: 'tefillin',
-      num: 1,
-      name: 'מבצע תפילין',
+      id: 'tefillin', num: 1, name: 'מבצע תפילין',
       descTemplate: 'גש אל דוכן התפילין ב{LOC} והנח תפילין ליהודי הממתין ליד הקופסה!',
       actionTitle: 'הנחת תפילין בשכונת המלך',
       actionPrompt: 'היהודי עומד ליד דוכן התפילין ומוכן לקיים את המצווה:',
@@ -556,9 +565,7 @@
       people: [{ isChabad: false, shirtColor: 0x1d4ed8 }]
     },
     {
-      id: 'neshek',
-      num: 2,
-      name: 'מבצע נרות שבת קודש',
+      id: 'neshek', num: 2, name: 'מבצע נרות שבת קודש',
       descTemplate: 'גש אל האישה והילדה העומדות ליד פמוטי השבת ב{LOC} וחלק ערכת נרות שבת קודש!',
       actionTitle: 'הדלקת וחלוקת נרות שבת קודש',
       actionPrompt: 'האישה ובתה (בחצאיות שבת צנועות) עומדות ליד הפמוטים ומקבלות נרות שבת קודש:',
@@ -570,9 +577,7 @@
       ]
     },
     {
-      id: 'mezuzah',
-      num: 3,
-      name: 'מבצע מזוזה',
+      id: 'mezuzah', num: 3, name: 'מבצע מזוזה',
       descTemplate: 'גש אל משקוף הדלת ב{LOC} וסייע לדייר לקבוע מזוזה כשרה!',
       actionTitle: 'קביעת מזוזה כשרה במשקוף הדלת',
       actionPrompt: 'הדייר עומד ליד משקוף הדלת עם בית המזוזה המהודר:',
@@ -581,9 +586,7 @@
       people: [{ isChabad: false, shirtColor: 0xb45309 }]
     },
     {
-      id: 'tzedakah',
-      num: 4,
-      name: 'מבצע צדקה',
+      id: 'tzedakah', num: 4, name: 'מבצע צדקה',
       descTemplate: 'גש אל שולחן קופת הצדקה הכחולה ב{LOC} ותן מטבע לצדקה עם תושב השכונה!',
       actionTitle: 'נתינת צדקה בקופת הצדקה של 770',
       actionPrompt: 'תושב השכונה עומד ליד שולחן קופת הצדקה הכחולה:',
@@ -592,9 +595,7 @@
       people: [{ isChabad: false, shirtColor: 0x15803d }]
     },
     {
-      id: 'torah',
-      num: 5,
-      name: 'מבצע תורה',
+      id: 'torah', num: 5, name: 'מבצע תורה',
       descTemplate: 'גש אל הסטנדר והספר הפתוח ב{LOC} ולמד שיעור חת״ת בחברותא!',
       actionTitle: 'לימוד תורה וחסידות בחברותא',
       actionPrompt: 'החברותא ממתין לך ליד הסטנדר עם ספר התניא פתוח:',
@@ -603,9 +604,7 @@
       people: [{ isChabad: true }]
     },
     {
-      id: 'ahavat',
-      num: 6,
-      name: 'מבצע אהבת ישראל',
+      id: 'ahavat', num: 6, name: 'מבצע אהבת ישראל',
       descTemplate: 'גש אל האורח שהגיע עם מזוודה ב{LOC} וקבל את פניו באהבת ישראל!',
       actionTitle: 'קבלת אורחים באהבת ישראל',
       actionPrompt: 'אורח חדש עומד עם המזוודה שלו ומחפש אירוח להתוועדות:',
@@ -614,9 +613,7 @@
       people: [{ isChabad: false, shirtColor: 0x0369a1 }]
     },
     {
-      id: 'sefarim',
-      num: 7,
-      name: 'מבצע בית מלא ספרים',
+      id: 'sefarim', num: 7, name: 'מבצע בית מלא ספרים',
       descTemplate: 'גש אל ארון ספרי הקודש ב{LOC} והבא חומש, סידור ותהילים למשפחה!',
       actionTitle: 'הקמת בית מלא ספרים יהודיים',
       actionPrompt: 'בני המשפחה עומדים ליד ארון הספרים החדש בביתם:',
@@ -628,9 +625,7 @@
       ]
     },
     {
-      id: 'kashrut',
-      num: 8,
-      name: 'מבצע כשרות',
+      id: 'kashrut', num: 8, name: 'מבצע כשרות',
       descTemplate: 'גש אל דוכן החלות והמזון הכשר ב{LOC} והסבר על כשרות למהדרין!',
       actionTitle: 'חיזוק כשרות המזון למהדרין',
       actionPrompt: 'הקונה בודקת את חותמת הכשרות על המוצרים בדוכן:',
@@ -639,9 +634,7 @@
       people: [{ isChabad: false, isFemale: true, skirtColor: 0x14532d, shirtColor: 0x15803d }]
     },
     {
-      id: 'chinuch',
-      num: 9,
-      name: 'מבצע חינוך',
+      id: 'chinuch', num: 9, name: 'מבצע חינוך',
       descTemplate: 'גש אל ילדי צבאות השם ב{LOC} והכרז איתם את י״ב הפסוקים!',
       actionTitle: 'אמירת י״ב הפסוקים עם ילדי ישראל',
       actionPrompt: 'ילד וילדה (בחצאית צנועה) עומדים ליד לוח י״ב הפסוקים:',
@@ -653,9 +646,7 @@
       ]
     },
     {
-      id: 'tahara',
-      num: 10,
-      name: 'מבצע טהרת המשפחה',
+      id: 'tahara', num: 10, name: 'מבצע טהרת המשפחה',
       descTemplate: 'גש אל מעמד ההדרכה ב{LOC} ומסור חוברת הדרכה מהודרת!',
       actionTitle: 'חיזוק טהרת וקדושת הבית היהודי',
       actionPrompt: 'נציגת הקהילה עומדת ליד מעמד ההדרכה המהודר:',
@@ -667,7 +658,6 @@
 
   let TEN_MIVTZOIM = [];
 
-  // פונקציה שמערבבת מיקומים חדשים בכל משחק ובכל סבב — לעולם לא מרובע או קבוע!
   function randomizeMissionLocations() {
     const shuffledSpots = [...DYNAMIC_SPOTS].sort(() => Math.random() - 0.5);
     TEN_MIVTZOIM = TEN_MIVTZOIM_BASE.map((m, idx) => {
@@ -683,10 +673,15 @@
   }
   randomizeMissionLocations();
 
-  // ==================== דמות השחקן + סמן יעד + הולכי רגל ====================
+  // ==================== דמות השחקן + דמות היריב המחובר בזמן אמת ====================
   const player = HY3D.createCharacter({ isChabad: true });
   player.position.set(-18, 0.18, -18.5);
   scene.add(player);
+
+  const remotePlayerMesh = HY3D.createCharacter({ isChabad: true });
+  remotePlayerMesh.visible = false;
+  scene.add(remotePlayerMesh);
+  let remoteWalkPhase = 0;
 
   const targetMarker = new THREE.Group();
   const targetRing = new THREE.Mesh(
@@ -720,8 +715,8 @@
     ambientWalkers.push({ mesh: w, dir: cfg.dir, phase: i * 1.4 });
   });
 
-  // ==================== מצב משחק + שליטה מלאה במקש רווח (Space) ====================
-  let gameMode = 'AT_770_DOOR'; // 'AT_770_DOOR' | 'ON_MISSION'
+  // ==================== מצב משחק + שליטה מלאה במקש רווח ====================
+  let gameMode = 'AT_770_DOOR';
   let currentMivtzaIdx = 0;
   let completedMap = {};
   let score = 0;
@@ -737,7 +732,6 @@
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
 
-    // מקש רווח (Space) לאישור מהיר של כניסה ל-770, יציאה למשימה וביצוע מצווה בלי עכבר!
     if (e.code === 'Space' || e.key === ' ') {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       e.preventDefault();
@@ -848,7 +842,6 @@
   }
 
   function closeMivtzoimBoard() {
-    // בוחר אקראית מבין המבצעים שעדיין לא הושלמו (לא לפי סדר מרובע!)
     const uncompleted = TEN_MIVTZOIM.map((item, idx) => ({ item, idx })).filter(x => !completedMap[x.item.id]);
     const pick = uncompleted.length > 0
       ? uncompleted[Math.floor(Math.random() * uncompleted.length)].idx
@@ -894,90 +887,227 @@
     document.getElementById('fulfillModal').classList.remove('open');
     showToast(`${m.blessing} (+200 נקודות)`);
 
-    // אם הושלמו כל 10 המבצעים — מאפסים סבב ומגרילים מיקומים חדשים לגמרי בשכונה!
     if (doneCount >= 10) {
       completedMap = {};
       randomizeMissionLocations();
-      showToast('👑 השלמת סבב שלם של 10 המבצעים! סבב חדש במיקומים חדשים בשכונה נפתח!');
+      showToast('👑 השלמת סבב שלם של 10 המבצעים! סבב חדש במיקומים חדשים נפתח!');
     }
 
     syncOnlineCompetitiveProgress(m.name);
     setReturnTo770DoorState();
   }
 
-  // ==================== מצב אונליין תחרותי נגד השעון (P2P + זירה עולמית) ====================
-  let peer = null;
+  // ==================== חיבור אונליין אמיתי בזמן אמת (WebRTC P2P + קוד גישה אישי + לובי עולמי) ====================
+  const PERSONAL_ACCESS_CODE = (() => {
+    let saved = sessionStorage.getItem('hy770_personal_code');
+    if (!saved) {
+      saved = '770-' + Math.floor(1000 + Math.random() * 9000);
+      sessionStorage.setItem('hy770_personal_code', saved);
+    }
+    return saved;
+  })();
+
+  document.getElementById('hudPersonalCode').textContent = PERSONAL_ACCESS_CODE;
+  document.getElementById('modalPersonalCode').textContent = PERSONAL_ACCESS_CODE;
+
+  let mainPeer = null;
+  let lobbyPeer = null;
   let peerConn = null;
   let isOnlineMatch = false;
   let vsSecondsLeft = 180;
   let vsTimerInterval = null;
-  let vsOppInterval = null;
+  let posSyncInterval = null;
   let oppMitzvot = 0;
   let oppScore = 0;
-  let oppLabel = 'שליח מירושלים';
+  let oppLabel = 'שליח מחובר';
 
-  function initPeerSystem() {
-    if (peer || typeof Peer === 'undefined') return;
-    const shortId = 'HY770-' + Math.floor(1000 + Math.random() * 9000);
-    try {
-      peer = new Peer(shortId);
-      peer.on('open', id => {
-        const el = document.getElementById('myPeerCode');
-        if (el) el.textContent = id;
-      });
-      peer.on('connection', conn => {
-        peerConn = conn;
-        setupPeerConnection(conn, 'חבר שהתחבר לחדר');
-      });
-    } catch (e) {}
+  const PEER_CONFIG = {
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    }
+  };
+
+  function copyPersonalAccessCode() {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(PERSONAL_ACCESS_CODE).catch(() => {});
+    }
+    showToast(`📋 קוד הגישה האישי הועתק: ${PERSONAL_ACCESS_CODE} — שלח לחבר להתחברות!`);
   }
 
-  function setupPeerConnection(conn, name) {
-    conn.on('open', () => {
-      document.getElementById('onlineModal').classList.remove('open');
-      launchCompetitiveTimer(name, true);
+  function initRealPeerNetwork() {
+    if (mainPeer && !mainPeer.destroyed) return;
+    if (typeof Peer === 'undefined') {
+      document.getElementById('p2pStatusLine').textContent = '⚠️ ספריית הרשת עדיין נטענת, נסה שוב בעוד רגע.';
+      return;
+    }
+
+    mainPeer = new Peer(PERSONAL_ACCESS_CODE, PEER_CONFIG);
+
+    mainPeer.on('open', id => {
+      document.getElementById('hudPersonalCode').textContent = id;
+      document.getElementById('modalPersonalCode').textContent = id;
+      document.getElementById('p2pStatusLine').innerHTML = `🟢 מחובר לרשת העולמית! קוד הגישה האישי שלך פעיל: <strong>${id}</strong>`;
     });
+
+    mainPeer.on('connection', conn => {
+      if (peerConn && peerConn.open) {
+        conn.close();
+        return;
+      }
+      peerConn = conn;
+      bindRealPeerConnection(conn, conn.peer || 'שחקן שהתחבר אליך');
+    });
+
+    mainPeer.on('error', err => {
+      document.getElementById('p2pStatusLine').textContent = `⚠️ סטטוס רשת (${err.type}): בדוק שהקוד שהזנת תואם לקוד הגישה האישי של החבר.`;
+    });
+  }
+
+  // הפעלה מיידית ברקע כדי שקוד הגישה האישי יהיה זמין ופעיל מרגע הכניסה למשחק!
+  initRealPeerNetwork();
+
+  function openOnlineLobby() {
+    initRealPeerNetwork();
+    document.getElementById('onlineModal').classList.add('open');
+  }
+
+  function connectWithAccessCode() {
+    initRealPeerNetwork();
+    const raw = (document.getElementById('joinPeerInput').value || '').trim().toUpperCase();
+    const targetCode = raw.startsWith('770-') ? raw : ('770-' + raw);
+    if (targetCode.length < 6) {
+      showToast('נא להזין קוד גישה אישי תקין (למשל: 770-4829)');
+      return;
+    }
+    if (targetCode === PERSONAL_ACCESS_CODE) {
+      showToast('זהו קוד הגישה האישי שלך! הזן את הקוד של החבר שאליו תרצה להתחבר.');
+      return;
+    }
+
+    document.getElementById('p2pStatusLine').textContent = `🔄 מתחבר בזמן אמת לקוד גישה ${targetCode}...`;
+    const conn = mainPeer.connect(targetCode, { reliable: true });
+    peerConn = conn;
+    bindRealPeerConnection(conn, targetCode);
+  }
+
+  // חיפוש שחקן אמיתי בלובי העולמי (ללא שום בוטים או זיופים!)
+  async function findRealGlobalPlayer() {
+    initRealPeerNetwork();
+    const btn = document.getElementById('publicMatchBtn');
+    const waitBox = document.getElementById('lobbyWaitStatus');
+    btn.disabled = true;
+    waitBox.style.display = 'block';
+
+    // מנסים לתפוס אחד מ-5 חדרי ההמתנה הציבוריים או להתחבר לשחקן שכבר ממתין שם
+    for (let slot = 1; slot <= 5; slot++) {
+      const slotId = `HY770-GLOBAL-SLOT-${slot}`;
+      const connected = await tryConnectOrHostSlot(slotId);
+      if (connected === 'CONNECTED' || connected === 'HOSTING') {
+        btn.disabled = false;
+        return;
+      }
+    }
+    btn.disabled = false;
+    waitBox.style.display = 'none';
+    showToast('כל חדרי ההמתנה הציבוריים מלאים כרגע — התחבר ישירות עם קוד גישה אישי!');
+  }
+
+  function tryConnectOrHostSlot(slotId) {
+    return new Promise(resolve => {
+      const probe = new Peer(slotId, PEER_CONFIG);
+      let settled = false;
+
+      // הצלחנו לתפוס את חדר ההמתנה — עכשיו ממתינים לשחקן אמיתי שיצטרף!
+      probe.on('open', () => {
+        if (settled) return;
+        settled = true;
+        lobbyPeer = probe;
+        document.getElementById('p2pStatusLine').textContent = '🟢 ממתין בלובי העולמי לשחקן אמיתי שיצטרף...';
+        probe.on('connection', conn => {
+          peerConn = conn;
+          bindRealPeerConnection(conn, conn.peer || 'שחקן מהלובי העולמי');
+        });
+        resolve('HOSTING');
+      });
+
+      // חדר ההמתנה תפוס על ידי שחקן אמיתי שממתין — מתחברים אליו מיד!
+      probe.on('error', err => {
+        if (settled) return;
+        settled = true;
+        probe.destroy();
+        if (err.type === 'unavailable-id') {
+          const conn = mainPeer.connect(slotId, { reliable: true });
+          const timeout = setTimeout(() => {
+            conn.close();
+            resolve('FULL');
+          }, 3500);
+          conn.on('open', () => {
+            clearTimeout(timeout);
+            peerConn = conn;
+            bindRealPeerConnection(conn, 'שחקן מהעולם');
+            resolve('CONNECTED');
+          });
+          conn.on('error', () => {
+            clearTimeout(timeout);
+            resolve('FULL');
+          });
+        } else {
+          resolve('FULL');
+        }
+      });
+    });
+  }
+
+  function cancelLobbySearch() {
+    if (lobbyPeer) {
+      lobbyPeer.destroy();
+      lobbyPeer = null;
+    }
+    document.getElementById('lobbyWaitStatus').style.display = 'none';
+    document.getElementById('p2pStatusLine').innerHTML = `🟢 מחובר לרשת העולמית! קוד הגישה האישי שלך: <strong>${PERSONAL_ACCESS_CODE}</strong>`;
+  }
+
+  function bindRealPeerConnection(conn, remoteName) {
+    conn.on('open', () => {
+      document.getElementById('lobbyWaitStatus').style.display = 'none';
+      document.getElementById('onlineModal').classList.remove('open');
+      conn.send({ type: 'HELLO', code: PERSONAL_ACCESS_CODE });
+      startRealCompetitiveMatch(remoteName);
+    });
+
     conn.on('data', data => {
-      if (data && data.type === 'SCORE_UPDATE') {
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'HELLO' && data.code) {
+        oppLabel = `שליח (${data.code})`;
+        document.getElementById('vsOppName').textContent = oppLabel;
+      } else if (data.type === 'POS_UPDATE') {
+        remotePlayerMesh.visible = true;
+        remotePlayerMesh.position.set(data.x, 0.18, data.z);
+        remotePlayerMesh.rotation.y = data.ry || 0;
+        remoteWalkPhase += 0.35;
+        HY3D.animateCharacter(remotePlayerMesh, performance.now() * 0.001, data.moving ? 'walk' : 'idle', remoteWalkPhase);
+      } else if (data.type === 'SCORE_UPDATE') {
         oppMitzvot = data.mitzvot;
         oppScore = data.score;
         updateVersusHUD();
         if (data.lastMivtza) showToast(`⚡ ${oppLabel} השלים עכשיו: ${data.lastMivtza}!`);
       }
     });
+
+    conn.on('close', () => {
+      if (isOnlineMatch) {
+        showToast('⚠️ החיבור עם השחקן השני נותק.');
+        disconnectRemoteMatch();
+      }
+    });
   }
 
-  function openOnlineLobby() {
-    initPeerSystem();
-    document.getElementById('onlineModal').classList.add('open');
-  }
-
-  function joinFriendPeerRoom() {
-    initPeerSystem();
-    const targetId = (document.getElementById('joinPeerInput').value || '').trim();
-    if (!targetId || !peer) return;
-    const conn = peer.connect(targetId);
-    peerConn = conn;
-    setupPeerConnection(conn, 'חבר (' + targetId + ')');
-  }
-
-  function startGlobalCompetitiveMatch() {
-    const worldChallengers = [
-      'מנדי ממונטריאול 🇨🇦',
-      'יוסי ממלבורן 🇦🇺',
-      'שניאור מפריז 🇫🇷',
-      'לוי מלוס אנג׳לס 🇺🇸',
-      'מענדי מירושלים 🇮🇱',
-      'דובי מלונדון 🇬🇧'
-    ];
-    const pickedOpp = worldChallengers[Math.floor(Math.random() * worldChallengers.length)];
-    document.getElementById('onlineModal').classList.remove('open');
-    launchCompetitiveTimer(pickedOpp, false);
-  }
-
-  function launchCompetitiveTimer(opponentName, isLiveP2P) {
+  function startRealCompetitiveMatch(opponentLabel) {
     isOnlineMatch = true;
-    oppLabel = opponentName;
+    oppLabel = opponentLabel;
     oppMitzvot = 0;
     oppScore = 0;
     totalMitzvotCompleted = 0;
@@ -986,21 +1116,36 @@
     randomizeMissionLocations();
 
     player.position.set(-18, 0.18, -18.5);
+    remotePlayerMesh.visible = true;
+    remotePlayerMesh.position.set(-16, 0.18, -18.5);
     setReturnTo770DoorState();
 
     document.getElementById('hudScore').textContent = '0';
     document.getElementById('hudMitzvot').textContent = '0/10';
-    document.getElementById('vsOppName').textContent = opponentName;
+    document.getElementById('vsOppName').textContent = opponentLabel;
     document.getElementById('versusBar').classList.add('active');
 
-    vsSecondsLeft = 180; // 3 דקות תחרות!
+    vsSecondsLeft = 180;
     updateVersusHUD();
 
     clearInterval(vsTimerInterval);
-    clearInterval(vsTimerInterval);
-    clearInterval(vsOppInterval);
+    clearInterval(posSyncInterval);
 
-    showToast(`🏁 התחרות מול ${opponentName} התחילה! 3 דקות — רוץ לדלת של 770 [רווח]!`);
+    showToast(`🌐 מחובר באמת ל-${opponentLabel}! התחרות של 3 דקות החלה — רוץ לדלת של 770 [רווח]!`);
+
+    // סנכרון מיקום השחקן בזמן אמת לשחקן השני
+    posSyncInterval = setInterval(() => {
+      if (peerConn && peerConn.open) {
+        const moving = keys.up || keys.down || keys.left || keys.right;
+        peerConn.send({
+          type: 'POS_UPDATE',
+          x: player.position.x,
+          z: player.position.z,
+          ry: player.rotation.y,
+          moving
+        });
+      }
+    }, 90);
 
     vsTimerInterval = setInterval(() => {
       vsSecondsLeft--;
@@ -1012,17 +1157,6 @@
         finishCompetitiveMatch();
       }
     }, 1000);
-
-    if (!isLiveP2P) {
-      vsOppInterval = setInterval(() => {
-        if (!isOnlineMatch) return;
-        oppMitzvot++;
-        oppScore += 200;
-        updateVersusHUD();
-        const sampleMivtza = TEN_MIVTZOIM_BASE[Math.floor(Math.random() * TEN_MIVTZOIM_BASE.length)].name;
-        showToast(`⚡ ${oppLabel} השלים ${sampleMivtza}! (${oppMitzvot} מבצעים)`);
-      }, 24000);
-    }
   }
 
   function syncOnlineCompetitiveProgress(mivtzaName) {
@@ -1043,24 +1177,34 @@
     document.getElementById('vsOppScore').textContent = `${oppMitzvot} מבצעים (${oppScore} נק')`;
   }
 
-  function finishCompetitiveMatch() {
+  function disconnectRemoteMatch() {
     isOnlineMatch = false;
     clearInterval(vsTimerInterval);
-    clearInterval(vsOppInterval);
+    clearInterval(posSyncInterval);
+    remotePlayerMesh.visible = false;
     document.getElementById('versusBar').classList.remove('active');
+    if (peerConn) {
+      peerConn.close();
+      peerConn = null;
+    }
+  }
+
+  function finishCompetitiveMatch() {
+    const finalOppLabel = oppLabel;
+    disconnectRemoteMatch();
 
     const won = totalMitzvotCompleted >= oppMitzvot;
     ChabadAudio.sfx('win');
     document.getElementById('fulfillBody').innerHTML = `
       <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:12px;font-weight:900;">
-        ⏱️ תם הזמן — תוצאות תחרות המבצעים העולמית!
+        ⏱️ תם הזמן — תוצאות תחרות המבצעים החיה!
       </span>
       <h2 style="margin:10px 0 6px;color:${won ? '#4ade80' : '#facc15'};">
         ${won ? '🏆 ניצחת בתחרות המבצעים בשכונת המלך!' : '👏 כל הכבוד! השלמת מבצעים יקרים בשכונת המלך!'}
       </h2>
       <p style="font-size:14px;color:#e2e8f0;line-height:1.6;">
         התוצאה שלך: <strong>${totalMitzvotCompleted} מבצעים (${score} נקודות)</strong><br>
-        התוצאה של ${oppLabel}: <strong>${oppMitzvot} מבצעים (${oppScore} נקודות)</strong>
+        התוצאה של ${finalOppLabel}: <strong>${oppMitzvot} מבצעים (${oppScore} נקודות)</strong>
       </p>
       <button class="primary-btn" onclick="document.getElementById('fulfillModal').classList.remove('open')">
         המשך לפעול בשכונת המלך!
@@ -1069,7 +1213,7 @@
     document.getElementById('fulfillModal').classList.add('open');
   }
 
-  // ==================== מפת רחובות קראון הייטס בפינה הימנית העליונה ====================
+  // ==================== מפת רחובות קראון הייטס ====================
   const mapCanvas = document.getElementById('chMap');
   const mapCtx = mapCanvas.getContext('2d');
 
@@ -1089,7 +1233,6 @@
     const toX = (x) => ((x + 90) / 155) * (W - 20) + 10;
     const toY = (z) => ((z + 48) / 110) * (H - 20) + 10;
 
-    // Eastern Parkway
     mapCtx.fillStyle = '#64748b';
     mapCtx.fillRect(4, toY(-12), W - 8, 17);
     mapCtx.fillStyle = '#16a34a';
@@ -1098,13 +1241,11 @@
     mapCtx.font = 'bold 8px Arial';
     mapCtx.fillText('Eastern Parkway', 42, toY(-6));
 
-    // Kingston Ave & Brooklyn Ave
     mapCtx.fillStyle = '#64748b';
     mapCtx.fillRect(toX(22), 4, 11, H - 8);
     mapCtx.fillRect(toX(-63), 4, 10, H - 8);
     mapCtx.fillText('Kingston Ave', toX(8), H - 10);
 
-    // 770 על המפה
     mapCtx.fillStyle = '#991b1b';
     mapCtx.fillRect(toX(-25), toY(-33), 18, 10);
     mapCtx.fillStyle = '#ffffff';
@@ -1124,6 +1265,14 @@
     mapCtx.strokeStyle = '#0f172a';
     mapCtx.lineWidth = 1.2;
     mapCtx.beginPath(); mapCtx.arc(tx, ty, 5, 0, Math.PI * 2); mapCtx.fill(); mapCtx.stroke();
+
+    // נקודת היריב האמיתי על המפה אם מחובר
+    if (remotePlayerMesh.visible) {
+      mapCtx.fillStyle = '#ef4444';
+      mapCtx.beginPath();
+      mapCtx.arc(toX(remotePlayerMesh.position.x), toY(remotePlayerMesh.position.z), 4.5, 0, Math.PI * 2);
+      mapCtx.fill();
+    }
 
     mapCtx.fillStyle = '#16a34a';
     mapCtx.beginPath(); mapCtx.arc(px, py, 4.5, 0, Math.PI * 2); mapCtx.fill();

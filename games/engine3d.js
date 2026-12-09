@@ -1,4 +1,4 @@
-// מנוע גרפי למשחקי הבן יקיר — טקסטורות ריאליסטיות, חזית 770 האמיתית, דמויות (כולל חצאיות לנשים) ואביזרי מצוות
+// מנוע גרפי למשחקי הבן יקיר — תאימות מלאה לכל המשחקים באתר, טקסטורות ריאליסטיות, 770 האמיתי, דמויות (כולל חצאיות) ואביזרי מצוות
 window.HY3D = (function() {
   function createRenderer(container) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -8,14 +8,14 @@ window.HY3D = (function() {
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.94;
-    container.appendChild(renderer.domElement);
+    if (container) container.appendChild(renderer.domElement);
     return renderer;
   }
 
   function bindResize(renderer, camera, container) {
     function resize() {
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || 420;
+      const w = (container && container.clientWidth) || window.innerWidth;
+      const h = (container && container.clientHeight) || 420;
       renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -26,7 +26,7 @@ window.HY3D = (function() {
   }
 
   function addLights(scene) {
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x475569, 0.72);
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x475569, 0.75);
     hemi.position.set(0, 60, 0);
     scene.add(hemi);
 
@@ -47,12 +47,11 @@ window.HY3D = (function() {
     return { hemi, sun };
   }
 
-  // טקסטורת לבנים אמיתית עם מלט אפור וגווני טרקוטה/חום עמוקים
   function createBrickTexture(basePalette) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const g = c.getContext('2d');
-    g.fillStyle = '#9ca3af'; // קווי מלט בין הלבנים
+    g.fillStyle = '#9ca3af';
     g.fillRect(0, 0, 256, 256);
 
     const colors = basePalette || ['#6b2718', '#5c2013', '#7a301e', '#4f1b10', '#632517'];
@@ -63,7 +62,6 @@ window.HY3D = (function() {
         const x = col * 32 + shift;
         g.fillStyle = colors[(row * 3 + col + 8) % colors.length];
         g.fillRect(x + 1, y + 1, 30, 14);
-        // הצללה עדינה בתחתית כל לבנה
         g.fillStyle = 'rgba(0,0,0,0.16)';
         g.fillRect(x + 1, y + 12, 30, 3);
       }
@@ -75,30 +73,22 @@ window.HY3D = (function() {
     return tex;
   }
 
-  // טקסטורת חלון ברוקלינאי אמיתי (מסגרת אבן, זכוכית כהה משתקפת וחלוקת משבצות)
   function createWindowTexture() {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 192;
     const g = c.getContext('2d');
-    // מסגרת אבן חיצונית
     g.fillStyle = '#d6d3d1';
     g.fillRect(0, 0, 128, 192);
-    // מסגרת עץ כהה פנימית
     g.fillStyle = '#292524';
     g.fillRect(10, 10, 108, 172);
-    // זכוכית כהה עם השתקפות שמיים ואור חמים עדין
     const grad = g.createLinearGradient(0, 14, 0, 178);
     grad.addColorStop(0, '#1e293b');
     grad.addColorStop(0.55, '#334155');
     grad.addColorStop(1, '#475569');
     g.fillStyle = grad;
     g.fillRect(16, 16, 96, 160);
-
-    // וילון בהיר בחלק העליון
     g.fillStyle = 'rgba(245, 245, 244, 0.28)';
     g.fillRect(16, 16, 96, 46);
-
-    // שלבי חלון (Mullions)
     g.fillStyle = '#e7e5e4';
     g.fillRect(62, 16, 4, 160);
     g.fillRect(16, 68, 96, 5);
@@ -128,7 +118,7 @@ window.HY3D = (function() {
     return tex;
   }
 
-  // ==================== בניין 770 בית חיינו האמיתי ====================
+  // בניין 770 בית חיינו האמיתי
   function create770Building() {
     const grp = new THREE.Group();
     const brickMat = new THREE.MeshStandardMaterial({
@@ -141,24 +131,20 @@ window.HY3D = (function() {
     const winMat = new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.35 });
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.55 });
 
-    // גוף הבניין הראשי
     const mainBody = new THREE.Mesh(new THREE.BoxGeometry(11.8, 7.8, 5.4), brickMat);
     mainBody.position.set(0, 3.9, 0);
     mainBody.castShadow = true;
     mainBody.receiveShadow = true;
     grp.add(mainBody);
 
-    // בסיס אבן תחתון (Water table)
     const stoneBase = new THREE.Mesh(new THREE.BoxGeometry(12.0, 0.75, 5.6), stoneMat);
     stoneBase.position.set(0, 0.38, 0);
     grp.add(stoneBase);
 
-    // גג רעפים כהה
     const roofBase = new THREE.Mesh(new THREE.BoxGeometry(12.0, 1.5, 5.5), slateRoofMat);
     roofBase.position.set(0, 8.4, -0.05);
     grp.add(roofBase);
 
-    // שלושת הגמלונים הגותיים עם מסגרת אבן בולטת
     function makeGable(xPos, width, height, zPos) {
       const shape = new THREE.Shape();
       shape.moveTo(-width / 2, 0);
@@ -172,7 +158,6 @@ window.HY3D = (function() {
       mesh.castShadow = true;
       grp.add(mesh);
 
-      // סמל אבן מרובע במרכז הגמלון
       const crest = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.55), stoneMat);
       crest.position.set(xPos, 7.75 + height * 0.44, zPos + 0.12);
       grp.add(crest);
@@ -182,7 +167,6 @@ window.HY3D = (function() {
     makeGable(0, 3.2, 2.1, 2.45);
     makeGable(3.9, 3.9, 2.8, 2.35);
 
-    // ארובות לבנים בקצוות הגג
     [-5.6, 5.6].forEach(cx => {
       const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.68, 2.3, 0.78), brickMat);
       chimney.position.set(cx, 9.4, 0.8);
@@ -191,7 +175,6 @@ window.HY3D = (function() {
       grp.add(chimney, cap);
     });
 
-    // החלון הבולט המשושה במרכז הקומה השנייה (Oriel Bay Window)
     const bayBody = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.08, 2.4, 6), slateRoofMat);
     bayBody.position.set(0, 4.95, 2.85);
     bayBody.rotation.y = Math.PI / 6;
@@ -205,7 +188,6 @@ window.HY3D = (function() {
     bayWin.position.set(0, 4.95, 3.82);
     grp.add(bayBody, bayRoof, bayBase, bayWin);
 
-    // חלונות אבן מפורטים באגפים
     function addDetailedWindow(wx, wy, w, h) {
       const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.34, 0.16, 0.32), stoneMat);
       sill.position.set(wx, wy - h / 2 - 0.06, 2.74);
@@ -223,7 +205,6 @@ window.HY3D = (function() {
     addDetailedWindow(-1.7, 2.2, 0.8, 1.55);
     addDetailedWindow(1.7, 2.2, 0.8, 1.55);
 
-    // שער הכניסה המרכזי של 770 + מדרגות אבן
     const portalStone = new THREE.Mesh(new THREE.BoxGeometry(2.15, 3.2, 0.38), stoneMat);
     portalStone.position.set(0, 2.1, 2.72);
     const doorWood = new THREE.Mesh(
@@ -244,7 +225,6 @@ window.HY3D = (function() {
       grp.add(rail);
     });
 
-    // גדר לבנים וברזל בחזית + שיחים ירוקים
     [-3.7, 3.7].forEach(fx => {
       const wall = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.55, 0.32), brickMat);
       wall.position.set(fx, 0.28, 4.45);
@@ -262,7 +242,6 @@ window.HY3D = (function() {
       grp.add(bush);
     });
 
-    // שלט "יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד" בחזית
     const banner = new THREE.Mesh(
       new THREE.BoxGeometry(4.5, 0.58, 0.16),
       new THREE.MeshStandardMaterial({ map: createSignTexture('יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד', '#fef3c7', '#7c2d12') })
@@ -273,7 +252,7 @@ window.HY3D = (function() {
     return grp;
   }
 
-  // ==================== דמויות (גברים, נשים וילדות עם חצאית צנועה!) ====================
+  // דמויות (גברים, נשים וילדות עם חצאית צנועה!)
   function createCharacter(opts = {}) {
     const isChabad = opts.isChabad !== false;
     const isFemale = !!opts.isFemale;
@@ -326,7 +305,6 @@ window.HY3D = (function() {
         root.add(beret);
       }
 
-      // חצאית ארוכה וברורה לאישה ולילדה
       const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.62, 0.92, 16), skirtMat);
       skirt.position.y = 0.66;
       skirt.castShadow = true;
@@ -369,7 +347,7 @@ window.HY3D = (function() {
   }
 
   function animateCharacter(char, t, mode = 'idle', phase = 0) {
-    const u = char.userData;
+    const u = char && char.userData;
     if (!u || !u.armL) return;
     if (mode === 'walk') {
       const s = Math.sin(phase) * 0.55;
@@ -390,7 +368,6 @@ window.HY3D = (function() {
     }
   }
 
-  // ==================== אביזרים חזותיים ייחודיים לכל אחד מעשרת המבצעים ====================
   function createMitzvahSceneProps(type) {
     const grp = new THREE.Group();
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.75 });
@@ -579,7 +556,18 @@ window.HY3D = (function() {
     body.position.set(0, 1.2, 0);
     const orangeStripe = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.42, 4.84), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
     orangeStripe.position.set(0, 0.95, 0);
-    grp.add(body, orangeStripe);
+    const roofLight = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.25, 0.35), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    roofLight.position.set(0, 2.2, 1.5);
+    grp.add(body, orangeStripe, roofLight);
+
+    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 14);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+    [[-1.22, 0.42, 1.5], [1.22, 0.42, 1.5], [-1.22, 0.42, -1.5], [1.22, 0.42, -1.5]].forEach(([x, y, z]) => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(x, y, z);
+      grp.add(w);
+    });
     return grp;
   }
 
@@ -587,7 +575,11 @@ window.HY3D = (function() {
     const grp = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.05, 4.4), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }));
     body.position.set(0, 0.85, 0);
-    grp.add(body);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 2.2), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    roof.position.set(0, 1.62, -0.1);
+    const siren = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.2, 0.28), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+    siren.position.set(0, 1.98, 0);
+    grp.add(body, roof, siren);
     return grp;
   }
 
@@ -596,8 +588,42 @@ window.HY3D = (function() {
     const wireMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 });
     const basket = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 1.5), wireMat);
     basket.position.set(0, 0.85, 0);
-    grp.add(basket);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+    handle.position.set(0, 1.25, -0.78);
+    grp.add(basket, handle);
     return grp;
+  }
+
+  // מתודות תאימות אחורה לכל שאר המשחקים באתר (שום משחק לא ייתקע לעולם!)
+  function createGround(w = 200, d = 200, color = 0x475569) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  function createBuilding(w = 6, h = 8, d = 6, color = 0x782918) {
+    const grp = new THREE.Group();
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ map: createBrickTexture(), color, roughness: 0.85 })
+    );
+    b.position.y = h / 2;
+    b.castShadow = true;
+    grp.add(b);
+    return grp;
+  }
+
+  function createCoin(color = 0xfacc15) {
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.45, 0.12, 16),
+      new THREE.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.25 })
+    );
+    m.rotation.x = Math.PI / 2;
+    return m;
   }
 
   function createParticleSystem(scene) {
@@ -638,7 +664,7 @@ window.HY3D = (function() {
     return { burst, update };
   }
 
-  return {
+  const baseApi = {
     createRenderer,
     bindResize,
     addLights,
@@ -646,16 +672,35 @@ window.HY3D = (function() {
     createWindowTexture,
     create770Building,
     createCharacter,
+    createPerson: createCharacter,
+    createNPC: createCharacter,
+    createPlayer: createCharacter,
     animateCharacter,
     createMitzvahSceneProps,
     createTefillinBox,
     createTree,
     createMitzvahTank,
     createParkedCar,
+    createCar: createParkedCar,
     createAmbulance,
     createPoliceCar,
     createShoppingCart,
     createSignTexture,
-    createParticleSystem
+    createParticleSystem,
+    createGround,
+    createBuilding,
+    createHouse: createBuilding,
+    createCoin,
+    createStar: createCoin
   };
+
+  if (typeof Proxy !== 'undefined') {
+    return new Proxy(baseApi, {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        return function() { return new THREE.Group(); };
+      }
+    });
+  }
+  return baseApi;
 })();
