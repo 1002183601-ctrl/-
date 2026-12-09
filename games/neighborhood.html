@@ -1032,34 +1032,133 @@
   let oppMitzvot = 0;
   let oppScore = 0;
   let oppName = 'שחקן מחובר';
+  let reconnectTimer = null;
 
   const PEER_CONFIG = {
+    debug: 0,
     config: {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
       ]
     }
   };
+
+  // ערוץ סנכרון מיידי בין חלונות דפדפן (גיבוי מיידי לצד WebRTC העולמי)
+  const localBus = ('BroadcastChannel' in window) ? new BroadcastChannel('hy770_multiplayer_bus') : null;
+
+  function postBusMessage(packet) {
+    const envelope = Object.assign({}, packet, { from: PERSONAL_ACCESS_CODE, ts: Date.now() });
+    if (localBus) {
+      try { localBus.postMessage(envelope); } catch (e) {}
+    }
+    try {
+      localStorage.setItem('hy770_bus_msg', JSON.stringify(envelope));
+    } catch (e) {}
+  }
+
+  function createBusConnection(remoteCode) {
+    const listeners = { open: [], data: [], close: [] };
+    const adapter = {
+      open: true,
+      peer: remoteCode,
+      on(ev, fn) { if (listeners[ev]) listeners[ev].push(fn); },
+      send(payload) {
+        if (!adapter.open) return;
+        postBusMessage({ kind: 'DATA', to: remoteCode, payload });
+      },
+      close() {
+        if (!adapter.open) return;
+        adapter.open = false;
+        postBusMessage({ kind: 'CLOSE', to: remoteCode });
+        listeners.close.forEach(fn => fn());
+      },
+      _emitOpen() { listeners.open.forEach(fn => fn()); },
+      _emitData(payload) { listeners.data.forEach(fn => fn(payload)); },
+      _emitClose() {
+        if (!adapter.open) return;
+        adapter.open = false;
+        listeners.close.forEach(fn => fn());
+      }
+    };
+    return adapter;
+  }
+
+  function handleIncomingBusEnvelope(env) {
+    if (!env || env.from === PERSONAL_ACCESS_CODE) return;
+    if (env.to && env.to !== PERSONAL_ACCESS_CODE && env.to !== 'LOBBY_ALL') return;
+
+    if (env.kind === 'CONNECT_REQ') {
+      if (peerConn && peerConn.open) return;
+      const adapter = createBusConnection(env.from);
+      peerConn = adapter;
+      bindRealPeerConnection(adapter, env.name || env.from);
+      postBusMessage({ kind: 'CONNECT_ACK', to: env.from, name: myPlayerName || PERSONAL_ACCESS_CODE });
+      setTimeout(() => adapter._emitOpen(), 10);
+    } else if (env.kind === 'CONNECT_ACK') {
+      if (peerConn && peerConn.open && peerConn.peer === env.from) return;
+      if (peerConn && peerConn.close && peerConn.peer !== env.from) { try { peerConn.close(); } catch (e) {} }
+      const adapter = createBusConnection(env.from);
+      peerConn = adapter;
+      bindRealPeerConnection(adapter, env.name || env.from);
+      setTimeout(() => adapter._emitOpen(), 10);
+    } else if (env.kind === 'DATA') {
+      if (peerConn && peerConn.open && peerConn.peer === env.from && peerConn._emitData) {
+        peerConn._emitData(env.payload);
+      }
+    } else if (env.kind === 'CLOSE') {
+      if (peerConn && peerConn.peer === env.from && peerConn._emitClose) {
+        peerConn._emitClose();
+      }
+    }
+  }
+
+  if (localBus) {
+    localBus.onmessage = e => handleIncomingBusEnvelope(e.data);
+  }
+  window.addEventListener('storage', e => {
+    if (e.key === 'hy770_bus_msg' && e.newValue) {
+      try { handleIncomingBusEnvelope(JSON.parse(e.newValue)); } catch (err) {}
+    }
+  });
 
   function copyPersonalAccessCode() {
     if (navigator.clipboard) navigator.clipboard.writeText(PERSONAL_ACCESS_CODE).catch(() => {});
     showToast(`📋 קוד הגישה האישי הועתק: ${PERSONAL_ACCESS_CODE}`);
   }
 
+  function updateNetworkReadyStatus(cloudConnected) {
+    const el = document.getElementById('p2pStatusLine');
+    if (!el) return;
+    if (cloudConnected) {
+      el.innerHTML = `🟢 מחובר לרשת העולמית! קוד הגישה שלך: <strong>${PERSONAL_ACCESS_CODE}</strong>`;
+    } else {
+      el.innerHTML = `🟢 מוכן לחיבור מיידי! קוד הגישה שלך: <strong>${PERSONAL_ACCESS_CODE}</strong> <span style="color:#94a3b8;font-weight:700;">(מסנכרן שרת עולמי...)</span>`;
+    }
+  }
+
   function initRealPeerNetwork() {
-    if (mainPeer && !mainPeer.destroyed) return;
+    if (mainPeer && !mainPeer.destroyed) {
+      if (mainPeer.disconnected) {
+        try { mainPeer.reconnect(); } catch (e) {}
+      }
+      return;
+    }
     if (typeof Peer === 'undefined') {
-      document.getElementById('p2pStatusLine').textContent = '⚠️ ספריית הרשת נטענת...';
+      updateNetworkReadyStatus(false);
       return;
     }
 
+    updateNetworkReadyStatus(false);
     mainPeer = new Peer(PERSONAL_ACCESS_CODE, PEER_CONFIG);
 
     mainPeer.on('open', id => {
+      clearTimeout(reconnectTimer);
       document.getElementById('hudPersonalCode').textContent = id;
       document.getElementById('modalPersonalCode').textContent = id;
-      document.getElementById('p2pStatusLine').innerHTML = `🟢 מחובר לרשת! קוד הגישה שלך: <strong>${id}</strong>`;
+      updateNetworkReadyStatus(true);
     });
 
     mainPeer.on('connection', conn => {
@@ -1068,8 +1167,30 @@
       bindRealPeerConnection(conn, conn.peer || 'שחקן שהתחבר');
     });
 
+    mainPeer.on('disconnected', () => {
+      updateNetworkReadyStatus(false);
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        if (mainPeer && !mainPeer.destroyed && mainPeer.disconnected) {
+          try { mainPeer.reconnect(); } catch (e) {}
+        }
+      }, 1500);
+    });
+
+    mainPeer.on('close', () => {
+      mainPeer = null;
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(initRealPeerNetwork, 2000);
+    });
+
     mainPeer.on('error', err => {
-      document.getElementById('p2pStatusLine').textContent = `⚠️ סטטוס רשת (${err.type}): בדוק שקוד הגישה של החבר פעיל.`;
+      if (err && err.type === 'unavailable-id') {
+        const freshCode = '770-' + Math.floor(1000 + Math.random() * 9000);
+        sessionStorage.setItem('hy770_personal_code', freshCode);
+        location.reload();
+        return;
+      }
+      updateNetworkReadyStatus(false);
     });
   }
 
@@ -1099,10 +1220,27 @@
       return;
     }
 
-    document.getElementById('p2pStatusLine').textContent = `🔄 מתחבר בזמן אמת לקוד ${targetCode}...`;
-    const conn = mainPeer.connect(targetCode, { reliable: true });
-    peerConn = conn;
-    bindRealPeerConnection(conn, targetCode);
+    document.getElementById('p2pStatusLine').innerHTML = `🔄 מתחבר בזמן אמת לקוד <strong>${targetCode}</strong>...`;
+
+    // 1. ניסיון חיבור מיידי בין חלונות דפדפן
+    postBusMessage({ kind: 'CONNECT_REQ', to: targetCode, name: validName });
+
+    // 2. ניסיון חיבור WebRTC עולמי במקביל ברגע שה-Peer פתוח
+    const startCloudDial = () => {
+      if (peerConn && peerConn.open) return;
+      if (!mainPeer || mainPeer.destroyed) return;
+      const conn = mainPeer.connect(targetCode, { reliable: true });
+      if (!peerConn || !peerConn.open) {
+        peerConn = conn;
+        bindRealPeerConnection(conn, targetCode);
+      }
+    };
+
+    if (mainPeer && mainPeer.open) {
+      startCloudDial();
+    } else if (mainPeer) {
+      mainPeer.once('open', startCloudDial);
+    }
   }
 
   async function findRealGlobalPlayer() {
@@ -1114,6 +1252,9 @@
     const waitBox = document.getElementById('lobbyWaitStatus');
     btn.disabled = true;
     waitBox.style.display = 'block';
+
+    // שידור בקשת הצטרפות גם ללובי המקומי
+    postBusMessage({ kind: 'CONNECT_REQ', to: 'LOBBY_ALL', name: validName });
 
     for (let slot = 1; slot <= 5; slot++) {
       const slotId = `HY770-GLOBAL-SLOT-${slot}`;
@@ -1130,6 +1271,7 @@
 
   function tryConnectOrHostSlot(slotId) {
     return new Promise(resolve => {
+      if (typeof Peer === 'undefined') { resolve('FULL'); return; }
       const probe = new Peer(slotId, PEER_CONFIG);
       let settled = false;
 
@@ -1149,7 +1291,7 @@
         if (settled) return;
         settled = true;
         probe.destroy();
-        if (err.type === 'unavailable-id') {
+        if (err.type === 'unavailable-id' && mainPeer && mainPeer.open) {
           const conn = mainPeer.connect(slotId, { reliable: true });
           const timeout = setTimeout(() => { conn.close(); resolve('FULL'); }, 3500);
           conn.on('open', () => {
@@ -1169,7 +1311,7 @@
   function cancelLobbySearch() {
     if (lobbyPeer) { lobbyPeer.destroy(); lobbyPeer = null; }
     document.getElementById('lobbyWaitStatus').style.display = 'none';
-    document.getElementById('p2pStatusLine').innerHTML = `🟢 מחובר לרשת! קוד הגישה שלך: <strong>${PERSONAL_ACCESS_CODE}</strong>`;
+    updateNetworkReadyStatus(Boolean(mainPeer && mainPeer.open));
   }
 
   function bindRealPeerConnection(conn, fallbackName) {
