@@ -412,8 +412,13 @@
     const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis ? window.speechSynthesis.getVoices() : []);
     const heVoices = voices.filter(v => v.lang && (v.lang.toLowerCase().includes('he') || v.lang.toLowerCase().includes('iw')));
     if (!heVoices.length) return null;
-    // עדיפות לקולות טבעיים / Neural של Google או Microsoft
-    return heVoices.find(v => /google|natural|neural|hila|asaf|carmit/i.test(v.name)) || heVoices[0];
+    // עדיפות לקולות אנושיים טבעיים (Google עברית / Microsoft Hila / Asaf / Carmit / Natural)
+    return (
+      heVoices.find(v => /natural|neural|online/i.test(v.name)) ||
+      heVoices.find(v => /google/i.test(v.name)) ||
+      heVoices.find(v => /hila|asaf|carmit/i.test(v.name)) ||
+      heVoices[0]
+    );
   }
 
   function speakRadio(text) {
@@ -423,18 +428,18 @@
       window.speechSynthesis.cancel();
       stopCarrierHum();
 
-      // פיצול למשפטים קצרים לאינטונציה אנושית וטבעית יותר
-      const parts = text.split(/[,.!?:]+/).map(s => s.trim()).filter(Boolean);
+      // שמירה על זרימת משפט טבעית (פיצול רק בנקודות סיום משפט כדי למנוע עצירות רובוטיות)
+      const sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
       const bestVoice = pickBestHebrewVoice();
       startCarrierHum();
 
-      parts.forEach((part, idx) => {
-        const u = new SpeechSynthesisUtterance(part);
+      sentences.forEach((sentence, idx) => {
+        const u = new SpeechSynthesisUtterance(sentence);
         u.lang = 'he-IL';
-        u.rate = 0.98;
-        u.pitch = 1.0;
+        u.rate = 1.02;
+        u.pitch = 0.96;
         if (bestVoice) u.voice = bestVoice;
-        if (idx === parts.length - 1) {
+        if (idx === sentences.length - 1) {
           u.onend = () => {
             stopCarrierHum();
             playRadioSquelch('end');
@@ -1587,25 +1592,21 @@
         }
       }
 
-      // מצלמת מרדף חלקה מאחורי הרכב (או מבט קרוב על הזירה בזמן טיפול)
+      // מצלמת מרדף חלקה התומכת בכל מצבי הצילום (מבחוץ / מלמעלה / מבפנים / צד)
       if (incidentOpen && currentCall) {
         const targetCam = new THREE.Vector3(currentCall.x + 6.5, 5.2, currentCall.z + 7.5);
         camera.position.lerp(targetCam, Math.min(1, 5 * dt));
         camera.lookAt(currentCall.x, 1.2, currentCall.z);
-      } else {
-        const backX = Math.sin(activeVehicle.rotation.y) * 14.5;
-        const backZ = Math.cos(activeVehicle.rotation.y) * 14.5;
-        const desiredCam = new THREE.Vector3(
-          activeVehicle.position.x + backX,
-          10.2,
-          activeVehicle.position.z + backZ
-        );
-        camera.position.lerp(desiredCam, Math.min(1, 6 * dt));
-        camera.lookAt(
-          activeVehicle.position.x - Math.sin(activeVehicle.rotation.y) * 5.5,
-          1.4,
-          activeVehicle.position.z - Math.cos(activeVehicle.rotation.y) * 5.5
-        );
+      } else if (HY3D && HY3D.applyCameraViewMode) {
+        HY3D.applyCameraViewMode(camera, activeVehicle, dt, {
+          outsideDist: 14.5,
+          outsideHeight: 10.2,
+          lookAhead: 5.5,
+          insideHeight: 2.35,
+          insideForward: 0.75,
+          topHeight: 34,
+          sideDist: 14.5
+        });
       }
     }
 
