@@ -3,141 +3,769 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>מעגלי במשיח: שכונת המלך 3D</title>
+<title>מעגלי משיח — שכונת המלך קראון הייטס</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="chabad-audio.js"></script>
 <script src="engine3d.js"></script>
 <style>
-  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
-  body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
+  body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; color: #fff; }
+
   .hud {
-    background: #0f172a; color: #fff; padding: 8px 14px;
+    background: #0f172a; color: #fff; padding: 7px 14px;
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
-    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 13px;
+    border-bottom: 3px solid #facc15; font-weight: 900; font-size: 12.5px; z-index: 25;
   }
-  .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 10px; border-radius: 99px; }
-  .btn-sm { background: #1e293b; color: #fff; border: 1.5px solid #475569; border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer; }
+  .hud-group { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .pill { background: #1e293b; border: 1.5px solid #334155; padding: 4px 10px; border-radius: 99px; }
+  .pill.yechi { background: #1e3a8a; border-color: #facc15; color: #fef08a; }
+  .gold { color: #facc15; }
+
+  .btn-sm {
+    background: #1e293b; color: #fff; border: 1.5px solid #475569;
+    border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .btn-sm:hover { border-color: #facc15; transform: translateY(-1px); }
   .btn-sm.on { background: #15803d; border-color: #4ade80; }
-  #worldWrap { position: relative; flex: 1; width: 100%; }
-  .controls-bar {
-    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-    background: rgba(15,23,42,0.88); border: 2px solid #facc15; border-radius: 16px;
-    padding: 6px 14px; color: #fff; font-size: 12px; font-weight: 900; display: flex; gap: 10px; align-items: center;
+
+  #worldWrap { position: relative; flex: 1; width: 100%; min-height: 360px; overflow: hidden; }
+
+  /* כרטיס משימה מתוך עשרת המבצעים */
+  .mission-card {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(15, 23, 42, 0.95); border: 2.5px solid #facc15;
+    border-radius: 18px; padding: 11px 15px; max-width: 360px; width: calc(100% - 215px); min-width: 245px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55); z-index: 20;
   }
-  .dpad-btn { background: #facc15; color: #0f172a; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 900; cursor: pointer; }
+  .mission-badge {
+    display: inline-block; background: #facc15; color: #0f172a;
+    font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 99px; margin-bottom: 4px;
+  }
+  .mission-title { font-size: 15px; font-weight: 900; color: #fde047; margin-bottom: 3px; }
+  .mission-desc { font-size: 12.5px; color: #e2e8f0; line-height: 1.45; font-weight: 700; }
+  .mission-loc { margin-top: 6px; font-size: 12px; font-weight: 900; color: #38bdf8; }
+
+  /* מפת קראון הייטס בפינה */
+  .minimap-card {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(15, 23, 42, 0.94); border: 2.5px solid #facc15;
+    border-radius: 16px; padding: 7px; z-index: 20; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  }
+  .minimap-title { font-size: 11px; font-weight: 900; color: #facc15; margin-bottom: 4px; }
+  #chMap { display: block; border-radius: 10px; background: #1e293b; border: 1px solid #475569; }
+  .minimap-dist { font-size: 11px; font-weight: 900; color: #4ade80; margin-top: 4px; }
+
+  /* סרגל תנועה ופעולה תחתון */
+  .controls-bar {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92); border: 2.5px solid #facc15; border-radius: 18px;
+    padding: 8px 14px; color: #fff; font-size: 12px; font-weight: 900;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+    z-index: 20; max-width: 96%;
+  }
+  .dpad-btn {
+    background: #facc15; color: #0f172a; border: 2px solid #0f172a;
+    border-radius: 10px; padding: 8px 14px; font-weight: 900; font-size: 13px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .dpad-btn:active { transform: translateY(2px); }
+  .action-now-btn {
+    background: #22c55e; color: #052e16; border: 2px solid #fff;
+    border-radius: 12px; padding: 9px 18px; font-weight: 900; font-size: 13.5px;
+    cursor: pointer; box-shadow: 0 0 16px rgba(34, 197, 94, 0.7);
+    animation: pulseAct 0.9s infinite alternate;
+  }
+  @keyframes pulseAct { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+  /* חלון קבלת משימה ב-770 או ביצוע המצווה */
+  .modal-bg {
+    position: absolute; inset: 0; background: rgba(9, 13, 22, 0.84); z-index: 35;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    background: rgba(15, 23, 42, 0.97); border: 3px solid #facc15; border-radius: 24px;
+    max-width: 520px; width: 100%; padding: 22px; text-align: center; color: #fff;
+    box-shadow: 0 18px 45px rgba(0,0,0,0.65);
+  }
+  .mivtza-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; max-height: 270px; overflow-y: auto;
+  }
+  .mivtza-item {
+    background: #1e293b; border: 2px solid #475569; border-radius: 12px; padding: 9px 10px;
+    text-align: right; cursor: pointer; transition: border-color 0.15s, transform 0.1s;
+  }
+  .mivtza-item:hover { border-color: #facc15; transform: translateY(-2px); }
+  .mivtza-item.done { border-color: #4ade80; background: #14532d; }
+
+  .primary-btn {
+    width: 100%; background: #facc15; color: #0f172a; border: 2px solid #0f172a;
+    border-radius: 12px; padding: 11px; font-size: 14.5px; font-weight: 900; cursor: pointer;
+  }
+
+  #toastBanner {
+    position: absolute; bottom: 78px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.96); color: #facc15; border: 2px solid #facc15;
+    padding: 7px 18px; border-radius: 99px; font-weight: 900; font-size: 13px;
+    z-index: 25; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap;
+  }
+  #toastBanner.show { opacity: 1; }
 </style>
 </head>
 <body>
   <div class="hud">
-    <div style="display:flex;gap:8px;align-items:center;">
-      <span class="pill">מטבעות צדקה: <span id="hudCoins" style="color:#facc15;">0</span></span>
-      <span class="pill">מצוות שנאספו: <span id="hudMitzvot" style="color:#facc15;">0 / 8</span></span>
+    <div class="hud-group">
+      <span class="pill yechi">👑 יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד</span>
+      <span class="pill">מיקום: <span id="hudStreet" class="gold">רחבת 770 — איסטרן פארקוויי</span></span>
+      <span class="pill">עשרת המבצעים: <span id="hudMitzvot" class="gold">0 / 10</span></span>
+      <span class="pill">נקודות אור: <span id="hudScore" class="gold">0</span></span>
     </div>
-    <div style="display:flex;gap:6px;align-items:center;">
+    <div class="hud-group">
+      <button class="btn-sm" style="background:#1e3a8a;border-color:#facc15;" onclick="openMivtzoimBoard()">📜 בחר מבצע ב-770</button>
       <span id="trackName" class="pill" style="color:#fde047;font-size:11px;">יחי</span>
       <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
       <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף (משיח / יחי)</button>
     </div>
   </div>
 
-  <div id="worldWrap"></div>
+  <div id="worldWrap">
+    <!-- כרטיסיות המבצע הפעיל -->
+    <div class="mission-card">
+      <div class="mission-badge" id="missionBadge">מבצע 1 מתוך 10</div>
+      <div class="mission-title" id="missionTitle">מבצע תפילין</div>
+      <div class="mission-desc" id="missionDesc">צא מ-770 לכיוון פינת שדרת קינגסטון ואיסטרן פארקוויי והנח תפילין ליהודי שממתין ליד דוכן חב״ד!</div>
+      <div class="mission-loc" id="missionLoc">📍 יעד בשכונה: פינת קינגסטון ואיסטרן פארקוויי</div>
+    </div>
 
-  <div class="controls-bar">
-    <span>הזזת הדמות בשכונת המלך 3D (חצים או כפתורים):</span>
-    <button class="dpad-btn" onclick="stepMove(0,-1.5)">קדימה</button>
-    <button class="dpad-btn" onclick="stepMove(0,1.5)">אחורה</button>
-    <button class="dpad-btn" onclick="stepMove(1.5,0)">ימין</button>
-    <button class="dpad-btn" onclick="stepMove(-1.5,0)">שמאל</button>
+    <!-- מפת קראון הייטס בפינה -->
+    <div class="minimap-card">
+      <div class="minimap-title">🗺️ מפת קראון הייטס</div>
+      <canvas id="chMap" width="166" height="166"></canvas>
+      <div class="minimap-dist" id="mapDist">מרחק ליעד: 25 מ'</div>
+    </div>
+
+    <div id="toastBanner"></div>
+
+    <div class="controls-bar" id="controlsBar">
+      <span>הליכה בשכונת המלך (חיצים / WASD):</span>
+      <button class="dpad-btn" onpointerdown="keys.up=true" onpointerup="keys.up=false" onpointerleave="keys.up=false">קדימה ⬆</button>
+      <button class="dpad-btn" onpointerdown="keys.down=true" onpointerup="keys.down=false" onpointerleave="keys.down=false">אחורה ⬇</button>
+      <button class="dpad-btn" onpointerdown="keys.right=true" onpointerup="keys.right=false" onpointerleave="keys.right=false">ימין ➡</button>
+      <button class="dpad-btn" onpointerdown="keys.left=true" onpointerup="keys.left=false" onpointerleave="keys.left=false">שמאל ⬅</button>
+      <button class="action-now-btn" id="fulfillBtn" style="display:none;" onclick="openFulfillModal()">✨ קיים את המצווה עכשיו!</button>
+    </div>
+
+    <!-- חלון בחירת משימה מעשרת המבצעים ב-770 -->
+    <div class="modal-bg open" id="mivtzoimModal">
+      <div class="modal-card">
+        <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
+          יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד
+        </span>
+        <h2 style="margin:8px 0 4px;color:#facc15;">ברוכים הבאים ל-770 — שכונת המלך קראון הייטס!</h2>
+        <p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.55;">
+          אתה עומד ברחבת <strong>770 בית חיינו</strong> שבשדרת איסטרן פארקוויי. בחר משימה מתוך <strong>עשרת המבצעים</strong> של הרבי וצא לרחובות קראון הייטס לקיים אותה!
+        </p>
+        <div class="mivtza-grid" id="mivtzaListWrap"></div>
+        <button class="primary-btn" onclick="closeMivtzoimBoard()">▶ צא לרחובות קראון הייטס לקיים את המצווה!</button>
+      </div>
+    </div>
+
+    <!-- חלון ביצוע המצווה בשטח -->
+    <div class="modal-bg" id="fulfillModal">
+      <div class="modal-card" id="fulfillBody"></div>
+    </div>
   </div>
 
 <script>
   const wrap = document.getElementById('worldWrap');
   const renderer = HY3D.createRenderer(wrap);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x38bdf8);
+  scene.background = new THREE.Color(0x7dd3fc);
+  scene.fog = new THREE.Fog(0x7dd3fc, 55, 175);
 
-  const camera = new THREE.PerspectiveCamera(48, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 210);
+  HY3D.bindResize(renderer, camera, wrap);
   HY3D.addLights(scene);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x4ade80 }));
+  const particles = HY3D.createParticleSystem(scene);
+
+  // ==================== בניית שכונת קראון הייטס האמיתית ====================
+  // צירים אמיתיים:
+  // שדרת איסטרן פארקוויי (Eastern Parkway): רצה ממזרח למערב לאורך ציר X (בגובה Z = 0)
+  // 770 בית חיינו: ממוקם בצד הצפוני של איסטרן פארקוויי (X = -18, Z = -22), פונה דרומה אל השדרה!
+  // שדרת קינגסטון (Kingston Ave): חוצה מצפון לדרום לאורך ציר Z (במיקום X = 18)
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 })
+  );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
 
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+  const medianMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+  const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.8 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+
+  // 1. שדרת איסטרן פארקוויי (Eastern Parkway) — כביש ראשי + שדרת עצים מרכזית + נתיב שירות ליד 770
+  const epMainRoad = new THREE.Mesh(new THREE.BoxGeometry(220, 0.1, 12), roadMat);
+  epMainRoad.position.set(0, 0.05, 4);
+  const epMedian = new THREE.Mesh(new THREE.BoxGeometry(220, 0.16, 4.5), medianMat);
+  epMedian.position.set(0, 0.08, -4.2);
+  const epServiceRoad = new THREE.Mesh(new THREE.BoxGeometry(220, 0.1, 6.5), roadMat);
+  epServiceRoad.position.set(0, 0.05, -9.8);
+  const epNorthSidewalk = new THREE.Mesh(new THREE.BoxGeometry(220, 0.14, 8), sidewalkMat);
+  epNorthSidewalk.position.set(0, 0.07, -17);
+  scene.add(epMainRoad, epMedian, epServiceRoad, epNorthSidewalk);
+
+  // קווי הפרדה באיסטרן פארקוויי
+  for (let x = -100; x <= 100; x += 7) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.03, 0.25), stripeMat);
+    s.position.set(x, 0.11, 4);
+    scene.add(s);
+  }
+
+  // עצים וספסלים לאורך שדרת איסטרן פארקוויי (בדיוק כמו במציאות!)
+  for (let x = -90; x <= 90; x += 14) {
+    if (Math.abs(x - 18) < 7) continue; // לא חוסמים את צומת קינגסטון
+    const tree = HY3D.createTree(0.95);
+    tree.position.set(x, 0.15, -4.2);
+    scene.add(tree);
+
+    const bench = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.55, 0.75),
+      new THREE.MeshStandardMaterial({ color: 0x78350f })
+    );
+    bench.position.set(x + 5, 0.42, -4.2);
+    scene.add(bench);
+  }
+
+  // 2. שדרת קינגסטון (Kingston Ave) — לב השכונה המסחרי (X = 18)
+  const kingstonRoad = new THREE.Mesh(new THREE.BoxGeometry(11, 0.11, 220), roadMat);
+  kingstonRoad.position.set(18, 0.055, 0);
+  const kingstonWestWalk = new THREE.Mesh(new THREE.BoxGeometry(6, 0.14, 220), sidewalkMat);
+  kingstonWestWalk.position.set(9.5, 0.07, 0);
+  const kingstonEastWalk = new THREE.Mesh(new THREE.BoxGeometry(6, 0.14, 220), sidewalkMat);
+  kingstonEastWalk.position.set(26.5, 0.07, 0);
+  scene.add(kingstonRoad, kingstonWestWalk, kingstonEastWalk);
+
+  for (let z = -100; z <= 100; z += 7) {
+    if (Math.abs(z) < 12) continue;
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.03, 3.2), stripeMat);
+    s.position.set(18, 0.12, z);
+    scene.add(s);
+  }
+
+  // שלטי רחוב אותנטיים בצומת Eastern Parkway & Kingston Ave
+  const streetPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4.4, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+  streetPole.position.set(11.5, 2.2, -13.5);
+  const signEP = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 0.5, 0.12),
+    new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('EASTERN PKWY', '#14532d', '#ffffff') })
+  );
+  signEP.position.set(11.5, 4.1, -13.5);
+  const signKA = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.5, 3.4),
+    new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('KINGSTON AVE', '#14532d', '#ffffff') })
+  );
+  signKA.position.set(11.5, 3.6, -13.5);
+  scene.add(streetPole, signEP, signKA);
+
+  // 3. בניין 770 בית חיינו + שלט יחי מוזהב בחזית!
   const b770 = HY3D.create770Building();
-  b770.position.set(0, 0, -10);
+  b770.position.set(-18, 0.1, -24);
+  b770.scale.set(1.45, 1.45, 1.45);
   scene.add(b770);
 
+  const yechiBanner = new THREE.Mesh(
+    new THREE.BoxGeometry(9.5, 0.85, 0.22),
+    new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד', '#1e3a8a', '#facc15') })
+  );
+  yechiBanner.position.set(-18, 8.6, -20.4);
+  scene.add(yechiBanner);
+
+  // סוכת המבצעים / דוכן הרבי מחוץ ל-770
+  const booth770 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.1, 1.4), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  booth770.position.set(-8, 0.65, -16.5);
+  const tefOnBooth = HY3D.createTefillinBox();
+  tefOnBooth.position.set(-8, 1.35, -16.5);
+  tefOnBooth.scale.set(0.6, 0.6, 0.6);
+  scene.add(booth770, tefOnBooth);
+
+  // 4. בתי בראונסטון (Brooklyn Brownstones) לאורך איסטרן פארקוויי (מערב ודרום)
+  function createBrownstone(x, z, rotY = 0) {
+    const grp = new THREE.Group();
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.8 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 7.2, 6.5), stoneMat);
+    body.position.y = 3.6;
+    body.castShadow = true;
+    const stoop = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.4, 2.2), trimMat);
+    stoop.position.set(1.2, 0.7, 3.8);
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.45, 6.8), trimMat);
+    cornice.position.y = 7.3;
+    grp.add(body, stoop, cornice);
+    grp.position.set(x, 0.1, z);
+    grp.rotation.y = rotY;
+    scene.add(grp);
+  }
+
+  [-36, -43, -50, -57].forEach(bx => createBrownstone(bx, -24, 0));
+  [-36, -24, -12, 0].forEach(bx => createBrownstone(bx, 18, Math.PI));
+
+  // 5. חנויות קראון הייטס לאורך שדרת קינגסטון (Kingston Ave)
+  function createKingstonShop(x, z, title, wallColor, signBg, rotY) {
+    const grp = new THREE.Group();
+    const bld = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.4, 7.5), new THREE.MeshStandardMaterial({ color: wallColor }));
+    bld.position.y = 2.7;
+    bld.castShadow = true;
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(6.8, 1.05, 0.2),
+      new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture(title, signBg, '#facc15') })
+    );
+    sign.position.set(0, 4.4, 3.82);
+    const windowGlass = new THREE.Mesh(
+      new THREE.BoxGeometry(5.4, 2.2, 0.15),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.25 })
+    );
+    windowGlass.position.set(0, 1.6, 3.8);
+    grp.add(bld, sign, windowGlass);
+    grp.position.set(x, 0.1, z);
+    grp.rotation.y = rotY;
+    scene.add(grp);
+  }
+
+  // צד מזרחי של קינגסטון (פונה מערבה אל הרחוב)
+  createKingstonShop(33, -24, 'ספריית קה״ת — תורה וספרים', 0xfef3c7, '#1e3a8a', -Math.PI / 2);
+  createKingstonShop(33, 22, 'מכולת כשרה למהדרין', 0xe2e8f0, '#14532d', -Math.PI / 2);
+  createKingstonShop(33, 36, 'מאפיית חלות לשבת', 0xfed7aa, '#78350f', -Math.PI / 2);
+  // צד מערבי של קינגסטון (פונה מזרחה אל הרחוב)
+  createKingstonShop(3, 26, 'מרכז החינוך וצבאות השם', 0xdbeafe, '#312e81', Math.PI / 2);
+  createKingstonShop(3, 42, 'מקווה טהרה קראון הייטס', 0xf8fafc, '#0369a1', Math.PI / 2);
+
+  // עמודי תאורה בשכונה
+  [[-10, -14], [6, -14], [12, 14], [24, 14], [12, 32], [24, -22]].forEach(([lx, lz]) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.8, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    pole.position.set(lx, 2.4, lz);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    bulb.position.set(lx, 4.9, lz);
+    scene.add(pole, bulb);
+  });
+
+  // ==================== עשרת המבצעים — 10 משימות בשכונת המלך ====================
+  const TEN_MIVTZOIM = [
+    {
+      id: 'tefillin',
+      num: 1,
+      name: 'מבצע תפילין',
+      locationName: 'פינת קינגסטון ואיסטרן פארקוויי',
+      x: 10, z: -14,
+      desc: 'גש אל היהודי הממתין בפינת שדרת קינגסטון ואיסטרן פארקוויי והנח איתו תפילין!',
+      actionTitle: 'הנחת תפילין בפינת קינגסטון',
+      actionPrompt: 'היהודי שמח לפגוש שליח מ-770! בחר את הפעולה לקיום המצווה:',
+      actionBtn: '✡️ כרוך רצועות תפילין וברך יחד "שמע ישראל"',
+      blessing: 'אשריך! זיכית יהודי בהנחת תפילין ברחובה של שכונת המלך!',
+      npcChabad: false, shirt: 0x0284c7
+    },
+    {
+      id: 'neshek',
+      num: 2,
+      name: 'מבצע נרות שבת קודש',
+      locationName: 'מאפיית החלות בשדרת קינגסטון',
+      x: 26, z: 36,
+      desc: 'חלק ערכת נרות שבת קודש ליד מאפיית החלות בשדרת קינגסטון לקראת שבת המלכה!',
+      actionTitle: 'חלוקת נרות שבת קודש',
+      actionPrompt: 'מול מאפיית החלות בשדרת קינגסטון עומדת משפחה שעורכת קניות לשבת:',
+      actionBtn: '🕯️ הענק ערכת נרות שבת קודש עם כרטיס הברכה',
+      blessing: 'יישר כוח! הארת את הבית באור של שבת קודש!',
+      npcChabad: false, shirt: 0x7e22ce
+    },
+    {
+      id: 'mezuzah',
+      num: 3,
+      name: 'מבצע מזוזה',
+      locationName: 'בתי הבראונסטון — איסטרן פארקוויי',
+      x: -43, z: -17,
+      desc: 'דייר חדש נכנס לבית בראונסטון באיסטרן פארקוויי — גש לבדוק ולקבוע מזוזה כשרה בפתח!',
+      actionTitle: 'קביעת מזוזה כשרה בפתח הבית',
+      actionPrompt: 'הדייר מבקש שתסייע לו לקבוע את המזוזה המהודרת בפתח הבית:',
+      actionBtn: '🚪 ברך "לקבוע מזוזה" וקבע באלכסון בצד ימין',
+      blessing: 'מזל טוב! המזוזה שומרת על הבית מכל משמר!',
+      npcChabad: false, shirt: 0xd97706
+    },
+    {
+      id: 'tzedakah',
+      num: 4,
+      name: 'מבצע צדקה',
+      locationName: 'ספסלי שדרת איסטרן פארקוויי',
+      x: 32, z: -4,
+      desc: 'גש אל שדרת העצים של איסטרן פארקוויי וחלק קופות צדקה של 770 לתושבים!',
+      actionTitle: 'חלוקת קופת צדקה',
+      actionPrompt: 'התושב בשדרה שמח לקבל קופת צדקה להניח במטבח הבית:',
+      actionBtn: '🪙 הענק קופת צדקה והכנס מטבע ראשון לצדקה',
+      blessing: 'גדולה צדקה שמקרבת את הגאולה!',
+      npcChabad: false, shirt: 0x16a34a
+    },
+    {
+      id: 'torah',
+      num: 5,
+      name: 'מבצע תורה',
+      locationName: 'ספריית קה״ת — שדרת קינגסטון',
+      x: 26, z: -24,
+      desc: 'היכנס לחזית ספריית קה״ת בקינגסטון וקבע חברותא ללימוד חת״ת ודבר מלכות!',
+      actionTitle: 'לימוד תורה וחסידות בחברותא',
+      actionPrompt: 'החברותא ממתין לך ליד ספריית קה״ת עם ספר התניא ודבר מלכות:',
+      actionBtn: '📖 פתח חומש ותניא ולמד שיעור יומי בחברותא',
+      blessing: 'אשריך! לימוד התורה מאיר את העולם כולו!',
+      npcChabad: true, shirt: 0x1e293b
+    },
+    {
+      id: 'ahavat',
+      num: 6,
+      name: 'מבצע אהבת ישראל',
+      locationName: 'רחבת הכניסה של 770',
+      x: -26, z: -16,
+      desc: 'קבל את פני האורחים שהגיעו לרבי מחוץ ל-770 בסבר פנים יפות ובאירוח חם!',
+      actionTitle: 'קבלת אורחים באהבת ישראל',
+      actionPrompt: 'אורח חדש הגיע לראשונה אל 770 בית חיינו ומחפש הכוונה:',
+      actionBtn: '🤝 ברך אותו בחום והזמן אותו להתוועדות ב-770',
+      blessing: 'אהבת ישראל היא היסוד לכל התורה כולה!',
+      npcChabad: false, shirt: 0x0284c7
+    },
+    {
+      id: 'sefarim',
+      num: 7,
+      name: 'מבצע בית מלא ספרים',
+      locationName: 'בתי המגורים — דרום איסטרן פארקוויי',
+      x: -24, z: 12,
+      desc: 'הבא ספרי קודש (חומש, סידור ותהילים) למשפחה שגרה מדרום לאיסטרן פארקוויי!',
+      actionTitle: 'הקמת בית מלא ספרים יהודיים',
+      actionPrompt: 'המשפחה שמחה לקבל סט ספרי קודש לסלון הבית:',
+      actionBtn: '📚 הנח חומש, סידור ותהילים על מדף הספרים',
+      blessing: 'בית מלא ספרי קודש משרה קדושה וברכה בבית!',
+      npcChabad: false, shirt: 0xe11d48
+    },
+    {
+      id: 'kashrut',
+      num: 8,
+      name: 'מבצע כשרות',
+      locationName: 'המכולת הכשרה — שדרת קינגסטון',
+      x: 26, z: 22,
+      desc: 'סייע לתושב במכולת הכשרה שבקינגסטון לבחור מוצרים בכשרות מהודרת!',
+      actionTitle: 'הידור בכשרות המזון',
+      actionPrompt: 'הקונה שואל על סימני הכשרות המהודרים במכולת:',
+      actionBtn: '🥗 הצג את חותמת הכשרות המהודרת וסייע בקנייה',
+      blessing: 'מאכלים כשרים מוסיפים קדושה וטהרה לנשמה!',
+      npcChabad: false, shirt: 0x15803d
+    },
+    {
+      id: 'chinuch',
+      num: 9,
+      name: 'מבצע חינוך',
+      locationName: 'מרכז החינוך וצבאות השם — קינגסטון',
+      x: 10, z: 26,
+      desc: 'אסוף את ילדי השכונה ליד מרכז צבאות השם בקינגסטון לאמירת י״ב הפסוקים!',
+      actionTitle: 'אמירת י״ב הפסוקים עם ילדי ישראל',
+      actionPrompt: 'ילדי צבאות השם נעמדו בשורה ומוכנים להכריז יחד:',
+      actionBtn: '👧 הכרז יחד "תורה ציווה לנו משה" ויחי המלך!',
+      blessing: 'מפי עוללים ויונקים ייסדת עוז!',
+      npcChabad: false, shirt: 0xf97316
+    },
+    {
+      id: 'tahara',
+      num: 10,
+      name: 'מבצע טהרת המשפחה',
+      locationName: 'מרכז הקהילה — דרום קינגסטון',
+      x: 10, z: 42,
+      desc: 'מסור חוברת הדרכה מהודרת על קדושת הבית היהודי במרכז הקהילה שבקינגסטון!',
+      actionTitle: 'חיזוק טהרת וקדושת הבית היהודי',
+      actionPrompt: 'נציגת הקהילה מקבלת בשמחה את חומרי ההסברה המהודרים:',
+      actionBtn: '💎 הענק את ערכת ההדרכה המהודרת למשפחות השכונה',
+      blessing: 'השלמת את כל עשרת המבצעים בשכונת המלך! יחי המלך המשיח!',
+      npcChabad: false, shirt: 0x6366f1
+    }
+  ];
+
+  // ==================== דמות השחקן + נקודת יעד והולכי רגל בשכונה ====================
   const player = HY3D.createCharacter({ isChabad: true });
-  player.position.set(0, 0, 6);
+  player.position.set(-18, 0.12, -15); // מתחיל ממש ברחבת הכניסה של 770!
   scene.add(player);
 
-  let coins = 0, mitzvot = 0, collectibles = [];
-  const coinGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.18, 20);
-  coinGeo.rotateX(Math.PI / 2);
-  const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 });
+  // סמן יעד זוהר + דמות היעד של המבצע הנוכחי
+  const targetMarker = new THREE.Group();
+  const targetRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.4, 2.0, 28),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
+  );
+  targetRing.rotation.x = -Math.PI / 2;
+  targetRing.position.y = 0.16;
+  const targetBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5, 1.1, 10, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+  );
+  targetBeam.position.y = 5;
+  targetMarker.add(targetRing, targetBeam);
+  scene.add(targetMarker);
 
-  function spawnCoins() {
-    collectibles.forEach(c => scene.remove(c));
-    collectibles = [];
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(coinGeo, coinMat);
-      m.position.set((Math.random() - 0.5) * 24, 1.0, (Math.random() - 0.3) * 22);
-      scene.add(m);
-      collectibles.push(m);
-    }
+  let targetNpc = null;
+
+  // הולכי רגל חסידיים בשדרת איסטרן פארקוויי וקינגסטון לאווירה חיה
+  const ambientWalkers = [];
+  for (let i = 0; i < 6; i++) {
+    const w = HY3D.createCharacter({ isChabad: true });
+    w.position.set(-30 + i * 14, 0.12, -15.5);
+    scene.add(w);
+    ambientWalkers.push({ mesh: w, dir: i % 2 === 0 ? 1 : -1, phase: i * 1.3 });
   }
-  spawnCoins();
 
-  const keys = {};
+  // ==================== מצב משחק וניהול עשרת המבצעים ====================
+  let currentMivtzaIdx = 0;
+  let completedMap = {};
+  let score = 0;
+  let walkPhase = 0;
+  let lastTime = performance.now();
+
+  const keys = { up: false, down: false, left: false, right: false };
   window.addEventListener('keydown', e => {
-    keys[e.key] = true;
-    if (!ChabadAudio.isPlaying()) ChabadAudio.start(1);
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
   });
-  window.addEventListener('keyup', e => keys[e.key] = false);
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
 
-  function stepMove(dx, dz) {
-    if (!ChabadAudio.isPlaying()) ChabadAudio.start(1);
-    player.position.x += dx;
-    player.position.z += dz;
+  function showToast(msg) {
+    const el = document.getElementById('toastBanner');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  function animate() {
-    requestAnimationFrame(animate);
-    let moved = false;
-    if (keys['ArrowUp']) { player.position.z -= 0.16; player.rotation.y = Math.PI; moved = true; }
-    if (keys['ArrowDown']) { player.position.z += 0.16; player.rotation.y = 0; moved = true; }
-    if (keys['ArrowLeft']) { player.position.x -= 0.16; player.rotation.y = -Math.PI / 2; moved = true; }
-    if (keys['ArrowRight']) { player.position.x += 0.16; player.rotation.y = Math.PI / 2; moved = true; }
+  function loadMivtza(idx) {
+    currentMivtzaIdx = idx;
+    const m = TEN_MIVTZOIM[idx];
+    document.getElementById('missionBadge').textContent = `מבצע ${m.num} מתוך 10`;
+    document.getElementById('missionTitle').textContent = m.name;
+    document.getElementById('missionDesc').textContent = m.desc;
+    document.getElementById('missionLoc').textContent = `📍 יעד בשכונה: ${m.locationName}`;
 
-    if (moved) {
-      const s = Math.sin(Date.now() * 0.015) * 0.5;
-      player.userData.leftLeg.rotation.x = s;
-      player.userData.rightLeg.rotation.x = -s;
+    targetMarker.position.set(m.x, 0, m.z);
+
+    if (targetNpc) scene.remove(targetNpc);
+    targetNpc = HY3D.createCharacter({ isChabad: m.npcChabad, shirtColor: m.shirt });
+    targetNpc.position.set(m.x, 0.12, m.z);
+    scene.add(targetNpc);
+  }
+
+  function openMivtzoimBoard() {
+    const listWrap = document.getElementById('mivtzaListWrap');
+    listWrap.innerHTML = TEN_MIVTZOIM.map((m, i) => {
+      const done = !!completedMap[m.id];
+      return `
+        <div class="mivtza-item ${done ? 'done' : ''}" onclick="selectMivtzaFromBoard(${i})">
+          <div style="font-size:12.5px;font-weight:900;color:${done ? '#4ade80' : '#facc15'};">
+            ${done ? '✓ ' : `${m.num}. `}${m.name}
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">${m.locationName}</div>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('mivtzoimModal').classList.add('open');
+  }
+
+  function selectMivtzaFromBoard(i) {
+    loadMivtza(i);
+    closeMivtzoimBoard();
+    showToast(`יצאת מ-770 לביצוע ${TEN_MIVTZOIM[i].name}!`);
+  }
+
+  function closeMivtzoimBoard() {
+    if (!ChabadAudio.isPlaying()) ChabadAudio.start(1);
+    document.getElementById('mivtzoimModal').classList.remove('open');
+  }
+
+  function openFulfillModal() {
+    const m = TEN_MIVTZOIM[currentMivtzaIdx];
+    document.getElementById('fulfillBody').innerHTML = `
+      <span style="background:#22c55e;color:#052e16;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
+        הגעת ליעד בשכונת המלך!
+      </span>
+      <h2 style="margin:8px 0 6px;color:#facc15;">${m.actionTitle}</h2>
+      <p style="font-size:13.5px;color:#e2e8f0;line-height:1.55;margin-bottom:14px;">${m.actionPrompt}</p>
+      <button class="primary-btn" style="background:#22c55e;color:#052e16;" onclick="completeCurrentMivtza()">
+        ${m.actionBtn}
+      </button>
+    `;
+    document.getElementById('fulfillModal').classList.add('open');
+  }
+
+  function completeCurrentMivtza() {
+    const m = TEN_MIVTZOIM[currentMivtzaIdx];
+    if (!completedMap[m.id]) {
+      completedMap[m.id] = true;
+      score += 200;
+    } else {
+      score += 50;
     }
 
-    collectibles.forEach((c, idx) => {
-      c.rotation.y += 0.04;
-      if (player.position.distanceTo(c.position) < 1.8) {
-        scene.remove(c);
-        collectibles.splice(idx, 1);
-        coins += 50; mitzvot++;
-        ChabadAudio.sfx('coin');
-        document.getElementById('hudCoins').textContent = coins;
-        document.getElementById('hudMitzvot').textContent = `${mitzvot} / 8`;
-        if (mitzvot >= 8) {
-          ChabadAudio.sfx('win');
-          mitzvot = 0;
-          spawnCoins();
-        }
-      }
+    const doneCount = Object.keys(completedMap).length;
+    document.getElementById('hudMitzvot').textContent = `${doneCount} / 10`;
+    document.getElementById('hudScore').textContent = score;
+
+    particles.burst(new THREE.Vector3(m.x, 2.2, m.z), [0xfacc15, 0x38bdf8, 0x4ade80, 0xffffff], 36);
+    ChabadAudio.sfx('win');
+    document.getElementById('fulfillModal').classList.remove('open');
+    showToast(`${m.blessing} (+200 נקודות)`);
+
+    // מעבר אוטומטי למבצע הבא שעדיין לא הושלם
+    const nextIdx = TEN_MIVTZOIM.findIndex(item => !completedMap[item.id]);
+    if (nextIdx !== -1) {
+      loadMivtza(nextIdx);
+    } else {
+      // כל 10 המבצעים הושלמו! חוזרים ל-770 לשמוח
+      loadMivtza(0);
+      showToast('👑 כל 10 המבצעים הושלמו בשכונת המלך! יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד!');
+    }
+  }
+
+  // ==================== מפת קראון הייטס בפינה ====================
+  const mapCanvas = document.getElementById('chMap');
+  const mapCtx = mapCanvas.getContext('2d');
+
+  function drawCrownHeightsMap() {
+    const W = mapCanvas.width, H = mapCanvas.height;
+    mapCtx.clearRect(0, 0, W, H);
+    mapCtx.fillStyle = '#1e293b';
+    mapCtx.fillRect(0, 0, W, H);
+
+    const toX = (x) => ((x + 65) / 115) * (W - 20) + 10;
+    const toY = (z) => ((z + 35) / 85) * (H - 20) + 10;
+
+    // איסטרן פארקוויי (אופקי)
+    mapCtx.fillStyle = '#475569';
+    mapCtx.fillRect(4, toY(-11), W - 8, 16);
+    mapCtx.fillStyle = '#15803d';
+    mapCtx.fillRect(4, toY(-5), W - 8, 4);
+
+    // שדרת קינגסטון (אנכי)
+    mapCtx.fillStyle = '#475569';
+    mapCtx.fillRect(toX(13), 4, 11, H - 8);
+
+    // מבנה 770 על המפה
+    mapCtx.fillStyle = '#dc2626';
+    mapCtx.fillRect(toX(-24), toY(-26), 18, 10);
+    mapCtx.fillStyle = '#facc15';
+    mapCtx.font = 'bold 8px Arial';
+    mapCtx.fillText('770', toX(-19), toY(-19));
+
+    const m = TEN_MIVTZOIM[currentMivtzaIdx];
+    const tx = toX(m.x), ty = toY(m.z);
+    const px = toX(player.position.x), py = toY(player.position.z);
+
+    // קו ניווט
+    mapCtx.strokeStyle = '#facc15';
+    mapCtx.lineWidth = 1.8;
+    mapCtx.setLineDash([3, 3]);
+    mapCtx.beginPath(); mapCtx.moveTo(px, py); mapCtx.lineTo(tx, ty); mapCtx.stroke();
+    mapCtx.setLineDash([]);
+
+    // נקודת היעד
+    mapCtx.fillStyle = '#38bdf8';
+    mapCtx.beginPath(); mapCtx.arc(tx, ty, 4.5, 0, Math.PI * 2); mapCtx.fill();
+
+    // מיקום השחקן
+    mapCtx.fillStyle = '#4ade80';
+    mapCtx.beginPath(); mapCtx.arc(px, py, 4.5, 0, Math.PI * 2); mapCtx.fill();
+
+    const distMeters = Math.round(Math.hypot(m.x - player.position.x, m.z - player.position.z) * 1.5);
+    document.getElementById('mapDist').textContent = distMeters <= 6 ? 'הגעת ליעד המצווה!' : `מרחק ליעד: ${distMeters} מ'`;
+  }
+
+  function updateStreetSignHUD() {
+    const x = player.position.x;
+    const z = player.position.z;
+    const lbl = document.getElementById('hudStreet');
+    if (Math.hypot(x - (-18), z - (-16)) < 11) {
+      lbl.textContent = 'רחבת 770 בית חיינו';
+    } else if (Math.abs(x - 18) < 11) {
+      lbl.textContent = 'שדרת קינגסטון (Kingston Ave)';
+    } else {
+      lbl.textContent = 'שדרת איסטרן פארקוויי (Eastern Pkwy)';
+    }
+  }
+
+  loadMivtza(0);
+  openMivtzoimBoard();
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    const tSec = now * 0.001;
+    lastTime = now;
+
+    // תנועת השחקן בשכונה
+    let dx = 0, dz = 0;
+    if (keys.up) dz -= 1;
+    if (keys.down) dz += 1;
+    if (keys.left) dx -= 1;
+    if (keys.right) dx += 1;
+
+    if (dx !== 0 || dz !== 0) {
+      const len = Math.hypot(dx, dz);
+      dx /= len; dz /= len;
+      const spd = 11.5;
+      player.position.x = Math.max(-58, Math.min(36, player.position.x + dx * spd * dt));
+      player.position.z = Math.max(-28, Math.min(46, player.position.z + dz * spd * dt));
+      player.rotation.y = Math.atan2(dx, dz);
+      walkPhase += 11 * dt;
+      HY3D.animateCharacter(player, tSec, 'walk', walkPhase);
+    } else {
+      HY3D.animateCharacter(player, tSec, 'idle');
+    }
+
+    // הנפשת דמות היעד והולכי הרגל בשכונה
+    if (targetNpc) {
+      targetNpc.lookAt(player.position.x, 0.12, player.position.z);
+      HY3D.animateCharacter(targetNpc, tSec, 'wave');
+    }
+    targetRing.scale.setScalar(1 + Math.sin(tSec * 4) * 0.14);
+
+    ambientWalkers.forEach(w => {
+      w.mesh.position.x += w.dir * 2.2 * dt;
+      w.mesh.rotation.y = w.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+      w.phase += 8 * dt;
+      HY3D.animateCharacter(w.mesh, tSec, 'walk', w.phase);
+      if (w.mesh.position.x > 34) w.dir = -1;
+      if (w.mesh.position.x < -52) w.dir = 1;
     });
 
-    camera.position.set(player.position.x, 9, player.position.z + 13);
-    camera.lookAt(player.position.x, 1.5, player.position.z - 2);
+    // בדיקת קרבה ליעד המצווה
+    const m = TEN_MIVTZOIM[currentMivtzaIdx];
+    const dist = Math.hypot(m.x - player.position.x, m.z - player.position.z);
+    const fulfillBtn = document.getElementById('fulfillBtn');
+    fulfillBtn.style.display = dist < 4.5 ? 'inline-block' : 'none';
+
+    updateStreetSignHUD();
+    drawCrownHeightsMap();
+    particles.update(dt);
+
+    // מצלמה עוקבת אחרי השחקן בזווית רחוב נוחה
+    const desiredCam = new THREE.Vector3(player.position.x, 12.5, player.position.z + 16.5);
+    camera.position.lerp(desiredCam, Math.min(1, 6 * dt));
+    camera.lookAt(player.position.x, 1.5, player.position.z - 2.5);
+
     renderer.render(scene, camera);
   }
-  animate();
+  requestAnimationFrame(animate);
 </script>
 </body>
 </html>

@@ -2,8 +2,8 @@
 window.HY_CONFIG = (function() {
   const DEFAULT_CFG = {
     pin: '770',
-    siteTitle: 'הבן יקיר',
-    siteSubtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
+    siteTitle: 'הבן יקיר — יחי המלך המשיח',
+    siteSubtitle: 'עולם המשחקים היהודי החווייתי',
     mashiachName: 'טראנס משיח (אורי דוידי)',
     yechiName: 'יחי אדוננו (מקהלת חב"ד)',
     enabledGames: {
@@ -40,9 +40,8 @@ window.ChabadAudio = (function() {
   let currentTrack = 0; // 0 = Mashiach, 1 = Yechi
   let htmlAudio = new Audio();
   htmlAudio.loop = true;
-  let customUrls = [null, null]; // Loaded from IndexedDB or audio/ folder
+  let customUrls = [null, null];
 
-  // פתיחת IndexedDB לטעינת קבצי MP3 שהמנהל העלה
   function loadCustomAudioFromDB() {
     return new Promise((resolve) => {
       const req = indexedDB.open('HabenYakirAudioDB', 1);
@@ -80,7 +79,6 @@ window.ChabadAudio = (function() {
     });
   }
 
-  // תווים מדויקים לניגון משיח (מרדכי בן דוד) ויחי אדוננו
   const N = {
     A2: 110.00, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
     C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, Gs4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
@@ -89,7 +87,6 @@ window.ChabadAudio = (function() {
 
   const SYNTH_TRACKS = [
     {
-      // "משיח משיח משיח, אוי אוי אוי אוי אוי אוי" (סולם רה מינור)
       tempo: 210,
       melody: [
         N.D4, N.F4, N.A4, N.D5,  N.D5, 0, N.C5, N.Bb4,
@@ -113,7 +110,6 @@ window.ChabadAudio = (function() {
       ]
     },
     {
-      // "יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד"
       tempo: 225,
       melody: [
         N.A4, N.A4, N.D5, N.D5, N.D5, N.E5, N.F5, N.E5,
@@ -185,7 +181,6 @@ window.ChabadAudio = (function() {
     htmlAudio.play().then(() => {
       updateUI();
     }).catch(() => {
-      // אם עדיין לא הועלה קובץ MP3 אמיתי, מפעיל את הסינתיסייזר המדויק
       tickSynth();
       timer = setInterval(tickSynth, SYNTH_TRACKS[currentTrack].tempo);
       updateUI();
@@ -243,12 +238,12 @@ window.ChabadAudio = (function() {
 
   return { start, stop, toggle, nextTrack, sfx, saveTrackFile, isPlaying: () => isPlaying };
 })();
+
 // === לוגו "הבן יקיר" בלשונית + אכיפת מסך מלא בלבד בכל המשחקים ===
 (function initLogoAndFullscreenGate() {
   const isInsideGames = window.location.pathname.includes('/games/');
   const logoPath = isInsideGames ? '../logo.png' : 'logo.png';
 
-  // 1. הגדרת הלוגו כאייקון של הכרטיסיה למעלה (Favicon)
   function applyFavicon() {
     if (!document.head) return;
     document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
@@ -260,7 +255,6 @@ window.ChabadAudio = (function() {
   }
   applyFavicon();
 
-  // 2. אכיפת מסך מלא בלבד בתוך כל המשחקים
   const isGamePage = isInsideGames || window.self !== window.top;
   if (!isGamePage) return;
 
@@ -333,9 +327,9 @@ window.ChabadAudio = (function() {
       <div class="hy-gate-card">
         <img class="hy-gate-logo" src="${logoPath}" alt="הבן יקיר" />
         <div style="display:inline-block;background:#facc15;color:#0f172a;font-weight:900;font-size:12px;padding:3px 14px;border-radius:99px;margin-bottom:8px;">
-          מסך מלא בלבד
+          יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד
         </div>
-        <h2 style="margin:4px 0 8px;color:#facc15;font-size:1.5rem;">${document.title || 'הבן יקיר 3D'}</h2>
+        <h2 style="margin:4px 0 8px;color:#facc15;font-size:1.5rem;">${document.title || 'הבן יקיר'}</h2>
         <p style="margin:0 0 18px;color:#e2e8f0;font-size:0.95rem;line-height:1.55;">
           כדי לשחק במשחק יש לעבור למצב <strong>מסך מלא</strong>.<br>
           לחץ על הכפתור למטה לפתיחת המשחק במסך מלא!
