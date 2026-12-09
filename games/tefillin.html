@@ -241,30 +241,49 @@
     clouds.push(cl);
   });
 
-  // ==================== דוכן התפילין + 2 פעילים מההתחלה (+ פעיל 3 כשדרוג) ====================
+  // ==================== 2 דוכני תפילין מלאים (2 פעילים בכל דוכן) + גגונים גבוהים ופתוחים ====================
   const upgradesGroup = new THREE.Group();
   scene.add(upgradesGroup);
 
-  const BOOTH_CENTER_X = 6.6;
-  const baseTable = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 1.35), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-  baseTable.position.set(BOOTH_CENTER_X, 0.55, 2.3);
-  baseTable.castShadow = true;
-  scene.add(baseTable);
+  const BOOTH_1_X = 6.6;
+  const BOOTH_2_X = -5.8;
 
-  // זוגות תפילין על השולחן
+  // --- דוכן 1 (פעיל מההתחלה) ---
+  const baseTable1 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.05, 1.35), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  baseTable1.position.set(BOOTH_1_X, 0.525, 2.3);
+  baseTable1.castShadow = true;
+  scene.add(baseTable1);
+
   [5.2, 6.6, 8.0].forEach((tx) => {
     const tef = HY3D.createTefillinBox();
-    tef.position.set(tx, 1.2, 2.3);
+    tef.position.set(tx, 1.15, 2.3);
     tef.scale.set(0.55, 0.55, 0.55);
     scene.add(tef);
   });
 
-  // 2 פעילים בדוכן מההתחלה + פעיל שלישי נסתר עד לשדרוג
+  // --- דוכן 2 שלם (נפתח בשדרוג "דוכן תפילין שני") ---
+  const booth2Group = new THREE.Group();
+  const baseTable2 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.05, 1.35), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  baseTable2.position.set(BOOTH_2_X, 0.525, 2.3);
+  baseTable2.castShadow = true;
+  booth2Group.add(baseTable2);
+
+  [-7.2, -5.8, -4.4].forEach((tx) => {
+    const tef = HY3D.createTefillinBox();
+    tef.position.set(tx, 1.15, 2.3);
+    tef.scale.set(0.55, 0.55, 0.55);
+    booth2Group.add(tef);
+  });
+  booth2Group.visible = false;
+  upgradesGroup.add(booth2Group);
+
+  // 2 פעילים בדוכן 1 מההתחלה + 2 פעילים בדוכן 2 (סה"כ 4 פעילים בשני דוכנים נפרדים)
   const activists = [];
   const ACTIVIST_SLOTS = [
-    { x: 5.3, z: 0.75, standX: 5.3, standZ: 1.95, unlocked: true },
-    { x: 7.9, z: 0.75, standX: 7.9, standZ: 1.95, unlocked: true },
-    { x: 6.6, z: 0.55, standX: 6.6, standZ: 1.95, unlocked: false }
+    { booth: 1, x: 5.3, z: 0.75, standX: 5.3, standZ: 1.95, unlocked: true },
+    { booth: 1, x: 7.9, z: 0.75, standX: 7.9, standZ: 1.95, unlocked: true },
+    { booth: 2, x: -7.1, z: 0.75, standX: -7.1, standZ: 1.95, unlocked: false },
+    { booth: 2, x: -4.5, z: 0.75, standX: -4.5, standZ: 1.95, unlocked: false }
   ];
 
   ACTIVIST_SLOTS.forEach((slot, idx) => {
@@ -274,6 +293,7 @@
     scene.add(mesh);
     activists.push({
       id: idx,
+      booth: slot.booth,
       mesh,
       x: slot.x,
       z: slot.z,
@@ -285,28 +305,55 @@
     });
   });
 
-  // תגית מצב מעל הדוכן
+  // תגיות מצב מעל שני הדוכנים
   const boothTagEl = document.createElement('div');
   boothTagEl.className = 'booth-status-tag';
   labelsLayer.appendChild(boothTagEl);
 
-  // 1. גגון דוכן מפואר
-  const boothMesh = new THREE.Group();
-  const boothRoof = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.35, 2.5), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
-  boothRoof.position.set(BOOTH_CENTER_X, 3.6, 2.3);
-  [[-2.3, -1.0], [2.3, -1.0], [-2.3, 1.0], [2.3, 1.0]].forEach(([dx, dz]) => {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-    pole.position.set(BOOTH_CENTER_X + dx, 1.8, 2.3 + dz);
-    boothMesh.add(pole);
-  });
-  const banner = new THREE.Mesh(
-    new THREE.BoxGeometry(4.4, 0.75, 0.14),
-    new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('מבצע תפילין', '#1e3a8a', '#facc15') })
-  );
-  banner.position.set(BOOTH_CENTER_X, 3.1, 3.5);
-  boothMesh.add(boothRoof, banner);
+  const booth2TagEl = document.createElement('div');
+  booth2TagEl.className = 'booth-status-tag';
+  booth2TagEl.style.display = 'none';
+  labelsLayer.appendChild(booth2TagEl);
+
+  // פונקציית עזר ליצירת גגון גבוה ופתוח לחלוטין (לא מסתיר את הדמויות והשולחן!)
+  function createOpenBoothCanopy(centerX) {
+    const grp = new THREE.Group();
+    // גגון גבוה בגובה y=4.85 מעל ראשי הדמויות
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(5.1, 0.24, 2.3),
+      new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 })
+    );
+    roof.position.set(centerX, 4.85, 1.85);
+    grp.add(roof);
+
+    // 4 עמודים דקים בפינות
+    [[-2.4, -1.0], [2.4, -1.0], [-2.4, 1.0], [2.4, 1.0]].forEach(([dx, dz]) => {
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 4.85, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.4 })
+      );
+      pole.position.set(centerX + dx, 2.425, 1.85 + dz);
+      grp.add(pole);
+    });
+
+    // שלט עליון דק בקצה הגג (y=4.55) — משאיר שדה ראייה פתוח ב-100% לדוכן ולאנשים!
+    const topBanner = new THREE.Mesh(
+      new THREE.BoxGeometry(4.6, 0.46, 0.1),
+      new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('מבצע תפילין — חב״ד', '#1e3a8a', '#facc15') })
+    );
+    topBanner.position.set(centerX, 4.55, 2.98);
+    grp.add(topBanner);
+    return grp;
+  }
+
+  // 1. גגון דוכן גבוה ופתוח (מתווסף גם לדוכן 2 אם נרכש)
+  const boothMesh = createOpenBoothCanopy(BOOTH_1_X);
   boothMesh.visible = false;
   upgradesGroup.add(boothMesh);
+
+  const booth2CanopyMesh = createOpenBoothCanopy(BOOTH_2_X);
+  booth2CanopyMesh.visible = false;
+  upgradesGroup.add(booth2CanopyMesh);
 
   // 2. בלונים
   const balloonsMesh = new THREE.Group();
@@ -368,7 +415,7 @@
   const UPGRADES = [
     { id: 'booth', title: 'גגון דוכן', desc: 'מאט עוברים ושבים ליד הדוכן', cost: 50, owned: false },
     { id: 'balloons', title: 'בלונים צבעוניים', desc: 'מושך תשומת לב ומאט ממהרים', cost: 75, owned: false },
-    { id: 'third_activist', title: 'פעיל 3 בדוכן', desc: 'מוסיף פעיל שלישי להנחת תפילין במקביל!', cost: 95, owned: false },
+    { id: 'second_booth', title: 'דוכן תפילין שני', desc: 'פותח דוכן תפילין שני שלם בצד הרחוב עם עוד 2 פעילים (סה״כ 4)!', cost: 105, owned: false },
     { id: 'snacks', title: 'שולחן כיבוד', desc: 'אנשים עוצרים לחכות ליד הדוכן ומפייס פקח', cost: 110, owned: false },
     { id: 'flyers', title: 'חבילת עלונים', desc: 'פיזור עלונים חינם שעוצר עוברים ברחוב', cost: 90, owned: false },
     { id: 'drone', title: 'רחפן מבצעים', desc: 'משכנע ממהרים (-1 לחיצה)', cost: 150, owned: false },
@@ -399,8 +446,11 @@
     el._t = setTimeout(() => el.classList.remove('show'), 2400);
   }
 
-  function getFreeActivist() {
-    return activists.find(a => a.unlocked && !a.busyWith) || null;
+  function getFreeActivist(pedX = 0) {
+    const free = activists.filter(a => a.unlocked && !a.busyWith);
+    if (!free.length) return null;
+    free.sort((a, b) => Math.abs(a.standX - pedX) - Math.abs(b.standX - pedX));
+    return free[0];
   }
 
   function getBoothCounts() {
@@ -432,16 +482,20 @@
     coins -= u.cost;
     u.owned = true;
     ChabadAudio.sfx('win');
-    particles.burst(new THREE.Vector3(BOOTH_CENTER_X, 2.5, 2.3), [0xfacc15, 0x38bdf8, 0x4ade80], 24);
+    particles.burst(new THREE.Vector3(BOOTH_1_X, 2.5, 2.3), [0xfacc15, 0x38bdf8, 0x4ade80], 24);
     showToast(`שדרוג נרכש: ${u.title} — ${u.desc}!`);
-    if (id === 'booth') boothMesh.visible = true;
+    if (id === 'booth') { boothMesh.visible = true; if (booth2Group.visible) booth2CanopyMesh.visible = true; }
     if (id === 'balloons') balloonsMesh.visible = true;
     if (id === 'snacks') snackMesh.visible = true;
     if (id === 'drone') droneMesh.visible = true;
     if (id === 'tank') tankMesh.visible = true;
-    if (id === 'third_activist') {
+    if (id === 'second_booth') {
+      booth2Group.visible = true;
+      if (boothMesh.visible) booth2CanopyMesh.visible = true;
       activists[2].unlocked = true;
       activists[2].mesh.visible = true;
+      activists[3].unlocked = true;
+      activists[3].mesh.visible = true;
     }
     updateHUD();
   }
@@ -655,7 +709,7 @@
     }
 
     // בדיקה אם הדוכן תפוס! אם כל הפעילים עסוקים — הוא ממשיך ללכת ולא נעצר!
-    const freeAct = getFreeActivist();
+    const freeAct = getFreeActivist(ped.position.x);
     if (!freeAct) {
       ChabadAudio.sfx('hit');
       showToast(`הדוכן תפוס כרגע! שני הפעילים עסוקים — ${d.name} ממשיך ללכת!`, true);
@@ -839,8 +893,8 @@
     active = true; paused = false;
     spawnAccum = 0; secAccum = 0;
     UPGRADES.forEach(u => u.owned = false);
-    boothMesh.visible = false; balloonsMesh.visible = false;
-    snackMesh.visible = false; droneMesh.visible = false; tankMesh.visible = false;
+    boothMesh.visible = false; booth2Group.visible = false; booth2CanopyMesh.visible = false;
+    balloonsMesh.visible = false; snackMesh.visible = false; droneMesh.visible = false; tankMesh.visible = false;
     activists.forEach((a, i) => {
       a.unlocked = i < 2;
       a.mesh.visible = a.unlocked;
@@ -866,14 +920,27 @@
     const w = wrap.clientWidth || window.innerWidth;
     const h = wrap.clientHeight || window.innerHeight;
 
-    // תגית סטטוס מעל הדוכן
-    projVec.set(BOOTH_CENTER_X, 3.85, 2.3).project(camera);
+    // תגית סטטוס מעל דוכן 1
+    const b1Free = activists.filter(a => a.booth === 1 && a.unlocked && !a.busyWith).length;
+    projVec.set(BOOTH_1_X, 5.15, 2.1).project(camera);
     boothTagEl.style.left = ((projVec.x * 0.5 + 0.5) * w) + 'px';
     boothTagEl.style.top = ((-projVec.y * 0.5 + 0.5) * h) + 'px';
     boothTagEl.style.display = active ? 'block' : 'none';
-    const { freeCount, totalCount } = getBoothCounts();
-    boothTagEl.classList.toggle('full', freeCount === 0);
-    boothTagEl.textContent = freeCount > 0 ? `דוכן תפילין (${freeCount}/${totalCount} פנויים)` : `הדוכן תפוס כרגע!`;
+    boothTagEl.classList.toggle('full', b1Free === 0);
+    boothTagEl.textContent = b1Free > 0 ? `דוכן 1 (${b1Free}/2 פנויים)` : `דוכן 1 תפוס!`;
+
+    // תגית סטטוס מעל דוכן 2 (אם פתוח)
+    if (booth2Group.visible && active) {
+      const b2Free = activists.filter(a => a.booth === 2 && a.unlocked && !a.busyWith).length;
+      projVec.set(BOOTH_2_X, 5.15, 2.1).project(camera);
+      booth2TagEl.style.left = ((projVec.x * 0.5 + 0.5) * w) + 'px';
+      booth2TagEl.style.top = ((-projVec.y * 0.5 + 0.5) * h) + 'px';
+      booth2TagEl.style.display = 'block';
+      booth2TagEl.classList.toggle('full', b2Free === 0);
+      booth2TagEl.textContent = b2Free > 0 ? `דוכן 2 (${b2Free}/2 פנויים)` : `דוכן 2 תפוס!`;
+    } else {
+      booth2TagEl.style.display = 'none';
+    }
 
     pedestrians.forEach(p => {
       const tag = p.userData.tagEl;
@@ -1053,7 +1120,7 @@
         } else {
           let speed = d.baseSpeed;
           if (active && d.type !== 'inspector') {
-            if (hasBooth && Math.abs(p.position.x - BOOTH_CENTER_X) < 4.8) speed *= 0.65;
+            if (hasBooth && Math.abs(p.position.x - BOOTH_1_X) < 4.8) speed *= 0.65;
             if (hasBalloons) speed *= 0.85;
           }
           p.position.x += speed * dt;
@@ -1061,7 +1128,7 @@
           HY3D.animateCharacter(p, tSec, 'walk', d.phase);
         }
 
-        if (active && d.type === 'inspector' && Math.abs(p.position.x - BOOTH_CENTER_X) < 0.8 && !d.checkedStand) {
+        if (active && d.type === 'inspector' && Math.abs(p.position.x - BOOTH_1_X) < 0.8 && !d.checkedStand) {
           d.checkedStand = true;
           if (hasSnacks) {
             showToast('הפקח ראה את שולחן הכיבוד המכובד והמשיך הלאה!');
