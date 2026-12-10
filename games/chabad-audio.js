@@ -2,8 +2,8 @@
 window.HY_CONFIG = (function() {
   const DEFAULT_CFG = {
     pin: '770',
-    siteTitle: 'הבן יקיר — יחי המלך המשיח',
-    siteSubtitle: 'עולם המשחקים היהודי החווייתי',
+    siteTitle: 'הבן יקיר',
+    siteSubtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
     mashiachName: 'טראנס משיח (אורי דוידי)',
     yechiName: 'יחי אדוננו (מקהלת חב"ד)',
     enabledGames: {
@@ -40,8 +40,9 @@ window.ChabadAudio = (function() {
   let currentTrack = 0; // 0 = Mashiach, 1 = Yechi
   let htmlAudio = new Audio();
   htmlAudio.loop = true;
-  let customUrls = [null, null];
+  let customUrls = [null, null]; // Loaded from IndexedDB or audio/ folder
 
+  // פתיחת IndexedDB לטעינת קבצי MP3 שהמנהל העלה
   function loadCustomAudioFromDB() {
     return new Promise((resolve) => {
       const req = indexedDB.open('HabenYakirAudioDB', 1);
@@ -79,6 +80,7 @@ window.ChabadAudio = (function() {
     });
   }
 
+  // תווים מדויקים לניגון משיח (מרדכי בן דוד) ויחי אדוננו
   const N = {
     A2: 110.00, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
     C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, Gs4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
@@ -87,6 +89,7 @@ window.ChabadAudio = (function() {
 
   const SYNTH_TRACKS = [
     {
+      // "משיח משיח משיח, אוי אוי אוי אוי אוי אוי" (סולם רה מינור)
       tempo: 210,
       melody: [
         N.D4, N.F4, N.A4, N.D5,  N.D5, 0, N.C5, N.Bb4,
@@ -110,6 +113,7 @@ window.ChabadAudio = (function() {
       ]
     },
     {
+      // "יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד"
       tempo: 225,
       melody: [
         N.A4, N.A4, N.D5, N.D5, N.D5, N.E5, N.F5, N.E5,
@@ -181,6 +185,7 @@ window.ChabadAudio = (function() {
     htmlAudio.play().then(() => {
       updateUI();
     }).catch(() => {
+      // אם עדיין לא הועלה קובץ MP3 אמיתי, מפעיל את הסינתיסייזר המדויק
       tickSynth();
       timer = setInterval(tickSynth, SYNTH_TRACKS[currentTrack].tempo);
       updateUI();
@@ -239,98 +244,7 @@ window.ChabadAudio = (function() {
   return { start, stop, toggle, nextTrack, sfx, saveTrackFile, isPlaying: () => isPlaying };
 })();
 
-// === לוגו "הבן יקיר" בלשונית + אכיפת מסך מלא בלבד בכל המשחקים ===
-(function initLogoAndFullscreenGate() {
-  const isInsideGames = window.location.pathname.includes('/games/');
-  const logoPath = isInsideGames ? '../logo.png' : 'logo.png';
-
-  function applyFavicon() {
-    if (!document.head) return;
-    document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
-    const link = document.createElement('link');
-    link.rel = 'icon';
-    link.type = 'image/png';
-    link.href = logoPath;
-    document.head.appendChild(link);
-  }
-  applyFavicon();
-
-  const isGamePage = isInsideGames || window.self !== window.top;
-  if (!isGamePage) return;
-
-  function isInFullscreen() {
-    try {
-      if (document.fullscreenElement || document.webkitFullscreenElement) return true;
-      if (window.top && window.top.document && (window.top.document.fullscreenElement || window.top.document.webkitFullscreenElement)) return true;
-    } catch (e) {}
-    return false;
-  }
-
-  function requestGameFullscreen() {
-    try {
-      if (window.top && window.top !== window.self) {
-        const modal = window.top.document.getElementById('playerModal') || window.top.document.documentElement;
-        if (modal.requestFullscreen) return modal.requestFullscreen();
-        if (modal.webkitRequestFullscreen) return modal.webkitRequestFullscreen();
-      }
-    } catch (e) {}
-    const root = document.documentElement;
-    if (root.requestFullscreen) return root.requestFullscreen();
-    if (root.webkitRequestFullscreen) return root.webkitRequestFullscreen();
-  }
-
-  function mountGate() {
-    if (!document.body || document.getElementById('hyFullscreenGate')) return;
-    const style = document.createElement('style');
-    style.textContent = `
-      #hyFullscreenGate {
-        position: fixed; inset: 0; z-index: 999999;
-        background: radial-gradient(circle at 50% 30%, #1e3a8a 0%, #090d16 100%);
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        padding: 20px; text-align: center; color: #fff; direction: rtl;
-        font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-      }
-      #hyFullscreenGate.hidden { display: none !important; }
-      .hy-gate-card {
-        background: rgba(15, 23, 42, 0.94);
-        border: 3px solid #facc15;
-        border-radius: 26px;
-        max-width: 460px; width: 100%;
-        padding: 26px 22px;
-        box-shadow: 0 12px 0 #ca8a04, 0 24px 55px rgba(0,0,0,0.7);
-      }
-      .hy-gate-logo {
-        width: 185px; max-width: 68%; height: auto;
-        margin: 0 auto 10px; display: block;
-        filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55));
-        animation: hyLogoFloat 2.4s ease-in-out infinite;
-      }
-      @keyframes hyLogoFloat {
-        0%, 100% { transform: translateY(0) rotate(-2deg); }
-        50% { transform: translateY(-7px) rotate(2deg); }
-      }
-      .hy-gate-btn {
-        background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
-        color: #0f172a; border: 3px solid #fff;
-        border-radius: 16px; padding: 14px 28px;
-        font-size: 1.15rem; font-weight: 900; cursor: pointer;
-        box-shadow: 0 5px 0 #854d0e; width: 100%;
-        transition: transform 0.15s;
-      }
-      .hy-gate-btn:hover { transform: translateY(-2px); }
-    `;
-    document.head.appendChild(style);
-
-    const gate = document.createElement('div');
-    gate.id = 'hyFullscreenGate';
-    gate.innerHTML = `
-      <div class="hy-gate-card">
-        <img class="hy-gate-logo" src="${logoPath}" alt="הבן יקיר" />
-        <div style="display:inline-block;background:#facc15;color:#0f172a;font-weight:900;font-size:12px;padding:3px 14px;border-radius:99px;margin-bottom:8px;">
-          יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד
-        </div>
-     
-       // === לוגו "הבן יקיר" בלשונית + מצב חלון גמיש (יציאה ממסך מלא משאירה את המשחק פתוח) ===
+// === לוגו "הבן יקיר" בלשונית + מצב חלון גמיש (יציאה ממסך מלא משאירה את המשחק פתוח) ===
 (function initLogoAndFlexibleFullscreen() {
   const isInsideGames = window.location.pathname.includes('/games/');
   const logoPath = isInsideGames ? '../logo.png' : 'logo.png';
