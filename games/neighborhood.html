@@ -43,16 +43,10 @@
   }
   .btn-sm:hover { border-color: #facc15; }
   .btn-sm.on { background: #15803d; border-color: #4ade80; }
-  .btn-online {
-    background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
-    color: #fff; border: 1.5px solid #fca5a5;
-    border-radius: 99px; padding: 5px 12px; font-weight: 900; font-size: 11.5px; cursor: pointer;
-    box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
-  }
 
   #worldWrap { position: relative; flex: 1; width: 100%; min-height: 360px; overflow: hidden; }
 
-  /* סרגל תחרות אונליין / משחק זמן נגד השעון */
+  /* סרגל תחרות אונליין / זוג על זוג / משחק זמן נגד השעון */
   .versus-bar {
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
     background: rgba(15, 23, 42, 0.96); border: 2.5px solid #ef4444;
@@ -92,20 +86,27 @@
   .mission-desc { font-size: 12.5px; color: #e2e8f0; line-height: 1.45; font-weight: 700; }
   .mission-loc { margin-top: 5px; font-size: 12px; font-weight: 900; color: #38bdf8; }
 
-  /* סרגל תנועה ופעולה תחתון */
+  /* סרגל תנועה, מחסום טקטי ופעולה תחתון */
   .controls-bar {
     position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
     background: rgba(15, 23, 42, 0.93); border: 2.5px solid #facc15; border-radius: 18px;
     padding: 8px 14px; color: #fff; font-size: 12px; font-weight: 900;
-    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
-    z-index: 20; max-width: 96%;
+    display: flex; gap: 7px; align-items: center; flex-wrap: wrap; justify-content: center;
+    z-index: 20; max-width: 97%;
   }
   .dpad-btn {
     background: #facc15; color: #0f172a; border: 2px solid #0f172a;
-    border-radius: 10px; padding: 7px 13px; font-weight: 900; font-size: 12.5px;
+    border-radius: 10px; padding: 7px 12px; font-weight: 900; font-size: 12px;
     cursor: pointer; touch-action: manipulation;
   }
   .dpad-btn:active { transform: translateY(2px); }
+  .block-btn {
+    background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
+    color: #fff; border: 2px solid #fed7aa;
+    border-radius: 10px; padding: 7px 12px; font-weight: 900; font-size: 12px;
+    cursor: pointer;
+  }
+  .block-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .action-now-btn {
     background: #22c55e; color: #052e16; border: 2px solid #fff;
     border-radius: 12px; padding: 8px 16px; font-weight: 900; font-size: 13px;
@@ -113,6 +114,34 @@
     animation: pulseAct 0.9s infinite alternate;
   }
   @keyframes pulseAct { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+  /* עיגול אדום גדול לספירה לאחור 3 - 2 - 1 - GO */
+  #countdownOverlay {
+    position: absolute; inset: 0; background: rgba(9, 13, 22, 0.62);
+    z-index: 50; display: none; align-items: center; justify-content: center;
+    pointer-events: all;
+  }
+  #countdownOverlay.open { display: flex; }
+  .big-red-circle {
+    width: 215px; height: 215px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff4d4d 0%, #dc2626 65%, #7f1d1d 100%);
+    border: 9px solid #ffffff;
+    box-shadow: 0 0 60px rgba(239, 68, 68, 0.95), inset 0 0 25px rgba(0, 0, 0, 0.35);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 86px; font-weight: 900; color: #ffffff;
+    text-shadow: 0 5px 14px rgba(0, 0, 0, 0.65);
+    animation: popCircle 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .big-red-circle.go-state {
+    background: radial-gradient(circle at 35% 30%, #4ade80 0%, #16a34a 65%, #14532d 100%);
+    box-shadow: 0 0 65px rgba(34, 197, 94, 0.95);
+    font-size: 68px;
+  }
+  @keyframes popCircle {
+    0% { transform: scale(0.35); opacity: 0.2; }
+    70% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
 
   /* חלונות מודאליים */
   .modal-bg {
@@ -122,16 +151,16 @@
   .modal-bg.open { display: flex; }
   .modal-card {
     background: rgba(15, 23, 42, 0.98); border: 3px solid #facc15; border-radius: 24px;
-    max-width: 620px; width: 100%; padding: 20px; text-align: center; color: #fff;
+    max-width: 680px; width: 100%; padding: 20px; text-align: center; color: #fff;
     box-shadow: 0 18px 45px rgba(0,0,0,0.75); max-height: 92vh; overflow-y: auto;
   }
   .mode-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0;
   }
-  @media (max-width: 560px) { .mode-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 580px) { .mode-grid { grid-template-columns: 1fr; } }
   .mode-card {
     background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-    border: 2px solid #475569; border-radius: 16px; padding: 14px 12px;
+    border: 2px solid #475569; border-radius: 16px; padding: 12px;
     text-align: right; cursor: pointer; transition: all 0.16s ease;
     display: flex; flex-direction: column; justify-content: space-between;
   }
@@ -139,9 +168,19 @@
     border-color: #facc15; transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(250, 204, 21, 0.22);
   }
-  .mode-card .m-icon { font-size: 28px; margin-bottom: 4px; }
-  .mode-card .m-title { font-size: 15px; font-weight: 900; color: #facc15; margin-bottom: 3px; }
-  .mode-card .m-desc { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+  .mode-card .m-icon { font-size: 25px; margin-bottom: 3px; }
+  .mode-card .m-title { font-size: 14.5px; font-weight: 900; color: #facc15; margin-bottom: 3px; }
+  .mode-card .m-desc { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+
+  .shop-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0;
+  }
+  @media (max-width: 540px) { .shop-grid { grid-template-columns: 1fr; } }
+  .shop-card {
+    background: #1e293b; border: 2px solid #475569; border-radius: 14px;
+    padding: 11px; text-align: right; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .shop-card.owned { border-color: #4ade80; background: #052e16; }
 
   .mivtza-grid {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; max-height: 240px; overflow-y: auto;
@@ -186,22 +225,22 @@
         <span class="stat-val" id="hudActiveName">עשרת המבצעים</span>
       </div>
       <div class="stat-box">
-        <span class="stat-lbl">נקודות:</span>
-        <span class="stat-val" id="hudScore">0</span>
+        <span class="stat-lbl">מטבעות שדרוג:</span>
+        <span class="stat-val" id="hudScore">600</span>
       </div>
       <div class="stat-box">
         <span class="stat-lbl">מבצעים:</span>
         <span class="stat-val" id="hudMitzvot">0/10</span>
       </div>
-      <div class="access-pill" onclick="copyPersonalAccessCode()" title="לחץ להעתקת קוד הגישה האישי שלך">
+      <div class="access-pill" onclick="copyPersonalAccessCode()" title="לחץ להעתקת קוד החדר האישי שלך">
         <span class="stat-lbl" style="color:#bbf7d0;">🔑 קוד חדר אישי:</span>
         <span class="stat-val" id="hudPersonalCode" style="color:#ffffff;">טוען...</span>
       </div>
     </div>
 
     <div style="display:flex;gap:6px;align-items:center;">
-      <button class="btn-sm" style="background:#1e3a8a;border-color:#60a5fa;" onclick="openStartMenuModal()">🎮 בחר מצב משחק</button>
-      <button class="btn-online" onclick="openOnlineLobby()">🌐 חיבור אונליין / חדר אישי</button>
+      <button class="btn-sm" style="background:#b45309;border-color:#fde047;" onclick="openUpgradeShopModal()">🛒 חנות שדרוגים</button>
+      <button class="btn-sm" style="background:#1e3a8a;border-color:#60a5fa;" onclick="openStartMenuModal()">🏠 תפריט ראשי</button>
       <span id="trackName" style="color:#fde047;font-size:11px;">ניגון</span>
       <button id="musicBtn" class="btn-sm" onclick="toggleAudioSafe()">🔇 ניגון</button>
       <button class="btn-sm" onclick="nextAudioSafe()">⏭ החלף</button>
@@ -209,7 +248,12 @@
   </div>
 
   <div id="worldWrap">
-    <!-- מד תחרות אונליין או משחק זמן נגד השעון -->
+    <!-- עיגול אדום גדול לספירה לאחור 3 2 1 GO -->
+    <div id="countdownOverlay">
+      <div class="big-red-circle" id="countdownCircle">3</div>
+    </div>
+
+    <!-- מד תחרות אונליין / זוג על זוג / משחק זמן נגד השעון -->
     <div class="versus-bar" id="versusBar">
       <div style="text-align:right;">
         <div style="font-size:10.5px;color:#94a3b8;" id="vsMyNameLabel">אתה</div>
@@ -241,44 +285,63 @@
     <div id="toastBanner"></div>
 
     <div class="controls-bar">
-      <span>תנועה (חיצים / WASD) | אישור: <strong>רווח (Space)</strong></span>
+      <span>תנועה (חיצים / WASD) | אישור: <strong>רווח</strong></span>
       <button class="dpad-btn" onpointerdown="keys.up=true" onpointerup="keys.up=false" onpointerleave="keys.up=false">קדימה ⬆</button>
       <button class="dpad-btn" onpointerdown="keys.down=true" onpointerup="keys.down=false" onpointerleave="keys.down=false">אחורה ⬇</button>
       <button class="dpad-btn" onpointerdown="keys.right=true" onpointerup="keys.right=false" onpointerleave="keys.right=false">ימין ➡</button>
       <button class="dpad-btn" onpointerdown="keys.left=true" onpointerup="keys.left=false" onpointerleave="keys.left=false">שמאל ⬅</button>
+      <button class="block-btn" id="placeBlockBtn" onclick="placeTacticalBlocker()">🚧 הצב מחסום חסימה (<span id="blockerCountSpan">3</span>) [B]</button>
       <button class="action-now-btn" id="fulfillBtn" style="display:none;" onclick="handleContextAction()">🚪 כנס ל-770 (רווח)</button>
     </div>
 
-    <!-- מסך פתיחה לבחירת מצב משחק בכניסה -->
+    <!-- מסך פתיחה לבחירת מצב משחק (ללא כפתור כפול בסרגל העליון) -->
     <div class="modal-bg open" id="startMenuModal">
       <div class="modal-card">
         <span style="background:#facc15;color:#0f172a;padding:4px 16px;border-radius:99px;font-size:12px;font-weight:900;">
           👑 יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד
         </span>
-        <h2 style="margin:10px 0 4px;color:#facc15;font-size:22px;">ברוכים הבאים לשכונת המלך — קראון הייטס!</h2>
-        <p style="margin:0 0 10px;font-size:13px;color:#cbd5e1;">
-          מפה ענקית ואמיתית עם איסטרן פארקוויי, קינגסטון, ברוקלין, ניו יורק, נוסטרנד, יוניון, פרזידנט וקראון!
-        </p>
+        <h2 style="margin:8px 0 4px;color:#facc15;font-size:21px;">מעגלי משיח — שכונת המלך קראון הייטס הענקית</h2>
 
-        <!-- הזנת שם השליח -->
-        <div style="background:#172554;border:2px solid #facc15;border-radius:14px;padding:10px 12px;text-align:right;">
-          <label for="startNameInput" style="display:block;font-size:12px;font-weight:900;color:#fde047;margin-bottom:4px;">
-            ✍️ שם השליח שלך (יוצג על המפה ומעל הדמות):
-          </label>
-          <input id="startNameInput" type="text" maxlength="18" placeholder="הזן את שמך (למשל: מנחם / מענדי)..."
-            oninput="syncBothNameInputs(this.value)"
-            style="width:100%;padding:8px 12px;border-radius:10px;border:1.5px solid #facc15;background:#0f172a;color:#fff;font-weight:900;font-size:14px;" />
+        <!-- הזנת שם השליח + קביעת זמן המשחק לפני החיבור (יסונכרן אוטומטית לשני!) -->
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;background:#172554;border:2px solid #facc15;border-radius:14px;padding:10px 12px;text-align:right;margin-top:8px;">
+          <div>
+            <label for="startNameInput" style="display:block;font-size:11.5px;font-weight:900;color:#fde047;margin-bottom:4px;">
+              ✍️ שם השליח שלך (יופיע על המפה):
+            </label>
+            <input id="startNameInput" type="text" maxlength="18" placeholder="הזן את שמך (למשל: מנחם)..."
+              oninput="syncBothNameInputs(this.value)"
+              style="width:100%;padding:7px 10px;border-radius:9px;border:1.5px solid #facc15;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;" />
+          </div>
+          <div>
+            <label for="preMatchMinutesInput" style="display:block;font-size:11.5px;font-weight:900;color:#4ade80;margin-bottom:4px;">
+              ⏱️ זמן משחק בדקות (מסתנכרן לשני!):
+            </label>
+            <div style="display:flex;gap:5px;">
+              <input id="preMatchMinutesInput" type="number" min="1" max="30" value="3"
+                oninput="syncPreMatchTime(this.value)"
+                style="width:68px;padding:7px 8px;border-radius:9px;border:1.5px solid #4ade80;background:#0f172a;color:#facc15;font-weight:900;font-size:14px;text-align:center;" />
+              <span style="align-self:center;font-size:12px;color:#bbf7d0;font-weight:800;">דקות</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- כפתור בולט לחנות השדרוגים לפני המשחק -->
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1.5px solid #f59e0b;border-radius:12px;padding:7px 12px;">
+          <span style="font-size:12px;color:#fde047;font-weight:900;">⚡ רוצה לרוץ מהר יותר בשכונה או להשיג מחסומים נוספים?</span>
+          <button class="btn-sm" style="background:#f59e0b;color:#0f172a;padding:6px 14px;font-size:12px;" onclick="openUpgradeShopModal()">
+            🛒 חנות שדרוגים ועזרים (<span id="menuCoinsSpan">600</span> 🪙)
+          </button>
         </div>
 
         <div class="mode-grid">
           <!-- אופציה 1: משחק זמן -->
-          <div class="mode-card" onclick="startSoloTimedMatch(180)">
+          <div class="mode-card" onclick="startSoloTimedMatch(getChosenDurationSec())">
             <div>
               <div class="m-icon">⏱️</div>
-              <div class="m-title">1. משחק זמן — מרוץ המבצעים (3 דקות)</div>
-              <div class="m-desc">צא מ-770 לרחובות קראון הייטס הענקיים והשלם כמה שיותר מבצעים לפני שהזמן נגמר!</div>
+              <div class="m-title">1. משחק זמן — מרוץ המבצעים</div>
+              <div class="m-desc">השלם כמה שיותר מבצעים ברחובות קראון הייטס לפני שהשעון נגמר!</div>
             </div>
-            <div style="margin-top:8px;font-size:11.5px;font-weight:900;color:#4ade80;">▶ התחל מרוץ 3 דקות עכשיו</div>
+            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#4ade80;">▶ התחל משחק זמן (<span class="chosenMinLabel">3</span> דקות)</div>
           </div>
 
           <!-- אופציה 2: מישהו מהעולם -->
@@ -286,31 +349,50 @@
             <div>
               <div class="m-icon">🌍</div>
               <div class="m-title">2. מישהו מהעולם (אונליין חי)</div>
-              <div class="m-desc">התאמה אוטומטית מול שחקן מחובר בעולם לתחרות של 3 דקות ברחובות קראון הייטס!</div>
+              <div class="m-desc">התאמה אוטומטית מול שחקן מחובר בעולם — הזמן שקבעת מסתנכרן גם אצלו!</div>
             </div>
-            <div style="margin-top:8px;font-size:11.5px;font-weight:900;color:#38bdf8;">🌐 חפש יריב מחובר בעולם</div>
+            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#38bdf8;">🌐 חפש שחקן מהעולם</div>
           </div>
 
           <!-- אופציה 3: חדר אישי עם זמן -->
-          <div class="mode-card" onclick="openPrivateTimedRoomSetup()">
+          <div class="mode-card" onclick="openPrivateTimedRoomSetup('1v1')">
             <div>
               <div class="m-icon">🔑</div>
-              <div class="m-title">3. חדר אישי עם זמן (הזמן חבר)</div>
-              <div class="m-desc">פתח חדר אישי עם קוד גישה והגדרת זמן (2 / 3 / 5 דקות) או הצטרף לחדר של חבר!</div>
+              <div class="m-title">3. חדר אישי עם זמן (1 נגד 1)</div>
+              <div class="m-desc">פתח חדר אישי עם קוד גישה והזמן שבחרת (<span class="chosenMinLabel">3</span> דק') או הצטרף לחבר!</div>
             </div>
-            <div style="margin-top:8px;font-size:11.5px;font-weight:900;color:#fde047;">⚙️ הגדר חדר אישי וזמן</div>
+            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#fde047;">⚙️ פתח / הצטרף לחדר אישי</div>
           </div>
 
-          <!-- אופציה 4: סיור חופשי -->
-          <div class="mode-card" onclick="startFreeRoamMode()">
+          <!-- אופציה 4: זוג על זוג (2 נגד 2) -->
+          <div class="mode-card" onclick="openPrivateTimedRoomSetup('2v2')">
             <div>
-              <div class="m-icon">🚶</div>
-              <div class="m-title">4. סיור חופשי בשכונת המלך</div>
-              <div class="m-desc">טייל בחופשיות ללא שעון בכל רחובות קראון הייטס ובצע את עשרת המבצעים בקצב שלך.</div>
+              <div class="m-icon">👥⚔️👥</div>
+              <div class="m-title">4. זוג על זוג (2 נגד 2 קבוצתי)</div>
+              <div class="m-desc">בחר קבוצה ("יחי המלך" מול "צבאות השם"), התחבר עם שותפים וצברו ניקוד קבוצתי יחד!</div>
             </div>
-            <div style="margin-top:8px;font-size:11.5px;font-weight:900;color:#e2e8f0;">🏛️ כנס לסיור חופשי</div>
+            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#f472b6;">🔥 כנס לתחרות זוג על זוג</div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- חנות שדרוגים ועזרים (לפני ואחרי המשחק) -->
+    <div class="modal-bg" id="upgradeShopModal">
+      <div class="modal-card">
+        <span style="background:#f59e0b;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
+          🛒 חנות השדרוגים של שליחי המלך
+        </span>
+        <h2 style="margin:8px 0 4px;color:#facc15;">קנייה ושדרוג עזרים לשעת המשחק</h2>
+        <p style="margin:0;font-size:13px;color:#cbd5e1;">
+          יתרת המטבעות שלך: <strong style="color:#4ade80;font-size:16px;" id="shopCoinsDisplay">600</strong> 🪙 (מרוויחים עוד מטבעות בכל מבצע!)
+        </p>
+
+        <div class="shop-grid" id="upgradeShopGrid"></div>
+
+        <button class="primary-btn" onclick="document.getElementById('upgradeShopModal').classList.remove('open')">
+          ✓ סיים וחזור
+        </button>
       </div>
     </div>
 
@@ -334,54 +416,59 @@
       <div class="modal-card" id="fulfillBody"></div>
     </div>
 
-    <!-- חלון חיבור אונליין / חדר אישי עם זמן -->
+    <!-- חלון חיבור אונליין / חדר אישי עם זמן / זוג על זוג -->
     <div class="modal-bg" id="onlineModal">
       <div class="modal-card">
-        <span style="background:#ef4444;color:#fff;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
-          🌐 חדר אישי עם זמן / חיבור אונליין חי בקראון הייטס
+        <span id="onlineModeBadge" style="background:#ef4444;color:#fff;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
+          🌐 חדר אישי עם זמן / חיבור אונליין חי
         </span>
-        <h2 style="margin:8px 0 4px;color:#facc15;">חדר תחרות אישי או עולמי בזמן אמת</h2>
+        <h2 id="onlineModalTitle" style="margin:8px 0 4px;color:#facc15;">חדר תחרות בזמן אמת</h2>
         <div id="p2pStatusLine" style="font-size:12px;font-weight:900;color:#38bdf8;margin-bottom:8px;">
           מתחבר לרשת העולמית...
         </div>
 
-        <!-- הזנת שם השחקן -->
+        <!-- הזנת שם + בחירת קבוצה לזוג על זוג -->
         <div style="background:#172554;border:2px solid #facc15;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
-          <label for="playerNameInput" style="display:block;font-size:12.5px;font-weight:900;color:#fde047;margin-bottom:5px;">
-            ✍️ השם שלך (יוצג על המפה ומעל הדמות אצל השחקן השני):
-          </label>
-          <input id="playerNameInput" type="text" maxlength="18" placeholder="הזן את שמך כאן (למשל: מענדי / יוסי)..."
-            oninput="syncBothNameInputs(this.value)"
-            style="width:100%;padding:8px 12px;border-radius:10px;border:1.5px solid #facc15;background:#0f172a;color:#fff;font-weight:900;font-size:14px;" />
+          <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;">
+            <div>
+              <label for="playerNameInput" style="display:block;font-size:12px;font-weight:900;color:#fde047;margin-bottom:4px;">
+                ✍️ השם שלך (יוצג על המפה):
+              </label>
+              <input id="playerNameInput" type="text" maxlength="18" placeholder="הזן את שמך כאן..."
+                oninput="syncBothNameInputs(this.value)"
+                style="width:100%;padding:7px 10px;border-radius:9px;border:1.5px solid #facc15;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;" />
+            </div>
+            <div id="teamPickerWrap" style="display:none;">
+              <label for="teamSelect" style="display:block;font-size:12px;font-weight:900;color:#f472b6;margin-bottom:4px;">
+                👥 בחר קבוצה (זוג על זוג):
+              </label>
+              <select id="teamSelect" style="width:100%;padding:7px 8px;border-radius:9px;border:1.5px solid #f472b6;background:#0f172a;color:#fff;font-weight:900;font-size:12.5px;">
+                <option value="YECHI">👑 קבוצת יחי המלך</option>
+                <option value="TZIVOT">🛡️ קבוצת צבאות השם</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        <!-- קוד החדר האישי + בחירת זמן החדר -->
+        <!-- קוד החדר האישי + הזמן שקבעת שיסתנכרן אוטומטית לשחקן השני -->
         <div style="background:#14532d;border:2px solid #4ade80;border-radius:14px;padding:10px 12px;margin-bottom:10px;">
-          <div style="font-size:11.5px;color:#bbf7d0;font-weight:800;">🔑 קוד החדר האישי שלך (שלח לחבר כדי שיצטרף לחדר שלך):</div>
+          <div style="font-size:11.5px;color:#bbf7d0;font-weight:800;">🔑 קוד החדר האישי שלך (הזמן שקבעת <strong id="syncTimeBanner">3 דקות</strong> יוחל אוטומטית גם אצל החבר!):</div>
           <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
             <span id="modalPersonalCode" style="font-size:21px;font-weight:900;letter-spacing:2px;color:#ffffff;background:#052e16;padding:3px 14px;border-radius:10px;border:1.5px solid #4ade80;">----</span>
-            <select id="roomDurationSelect" style="padding:6px 10px;border-radius:10px;background:#052e16;color:#fde047;border:1.5px solid #4ade80;font-weight:900;font-size:12.5px;">
-              <option value="120">⏱️ זמן חדר: 2 דקות</option>
-              <option value="180" selected>⏱️ זמן חדר: 3 דקות</option>
-              <option value="300">⏱️ זמן חדר: 5 דקות</option>
-            </select>
             <button class="btn-sm" style="background:#facc15;color:#0f172a;padding:6px 12px;" onclick="copyPersonalAccessCode()">📋 העתק קוד</button>
           </div>
-          <div style="font-size:11px;color:#dcfce7;margin-top:5px;">
-            ברגע שחבר יזין את הקוד שלך ויתחבר, המשחק יתחיל מיד עם הזמן שבחרת!
-          </div>
         </div>
 
-        <!-- אפשרות 1: הצטרפות לחדר אישי של חבר -->
+        <!-- הצטרפות לחדר אישי של חבר לפי קוד -->
         <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
-          <div style="font-size:12px;font-weight:900;color:#fde047;margin-bottom:5px;">הצטרפות לחדר אישי של חבר לפי קוד:</div>
+          <div style="font-size:12px;font-weight:900;color:#fde047;margin-bottom:5px;">הצטרפות לחדר אישי / חדר זוג על זוג לפי קוד:</div>
           <div style="display:flex;gap:6px;">
-            <input id="joinPeerInput" type="text" placeholder="הזן קוד חדר אישי (למשל: 770-4829)..." style="flex:1;padding:8px 10px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;text-transform:uppercase;" />
-            <button class="btn-sm" style="background:#22c55e;color:#052e16;padding:7px 14px;font-size:12.5px;" onclick="connectWithAccessCode()">🔗 כנס לחדר</button>
+            <input id="joinPeerInput" type="text" placeholder="הזן קוד חדר (למשל: 770-4829)..." style="flex:1;padding:8px 10px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;text-transform:uppercase;" />
+            <button class="btn-sm" style="background:#22c55e;color:#052e16;padding:7px 14px;font-size:12.5px;" onclick="connectWithAccessCode()">🔗 התחבר לחדר</button>
           </div>
         </div>
 
-        <!-- אפשרות 2: חדר המתנה ציבורי אמיתי -->
+        <!-- חדר המתנה ציבורי אמיתי -->
         <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
           <div style="font-size:12px;font-weight:900;color:#38bdf8;margin-bottom:5px;">או התחבר אוטומטית למישהו מהעולם:</div>
           <button id="publicMatchBtn" class="primary-btn" style="background:#38bdf8;color:#0f172a;padding:9px;" onclick="findRealGlobalPlayer()">
@@ -393,7 +480,7 @@
           </div>
         </div>
 
-        <button class="btn-sm" onclick="document.getElementById('onlineModal').classList.remove('open')">סגור חלון</button>
+        <button class="btn-sm" onclick="document.getElementById('onlineModal').classList.remove('open');openStartMenuModal();">חזרה לתפריט</button>
       </div>
     </div>
   </div>
@@ -662,7 +749,6 @@
   const grassMedianMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.88 });
   const concreteWalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.82 });
 
-  // 1. איסטרן פארקוויי (Eastern Parkway - Z = -20 עד +20, לכל הרוחב X = -220 עד +200)
   const epNorthWalk = new THREE.Mesh(new THREE.BoxGeometry(420, 0.18, 12), concreteWalkMat);
   epNorthWalk.position.set(-15, 0.09, -20);
   const epServiceRoad = new THREE.Mesh(new THREE.BoxGeometry(420, 0.1, 7.5), asphaltMat);
@@ -675,7 +761,6 @@
   epSouthWalk.position.set(-15, 0.09, 19.5);
   scene.add(epNorthWalk, epServiceRoad, epMedian, epMainRoad, epSouthWalk);
 
-  // רחובות רוחב נוספים: יוניון (-62), פרזידנט (+52), קראון (+88), מונטגומרי (+122)
   const CROSS_STREETS = [
     { z: -62, name: 'רחוב יוניון (Union St)' },
     { z: 52,  name: 'רחוב פרזידנט (President St)' },
@@ -692,7 +777,6 @@
     scene.add(r, wN, wS);
   });
 
-  // שדרות אורך אמיתיות של קראון הייטס: נוסטרנד (-168), ניו יורק (-112), ברוקלין (-58), קינגסטון (+28), אלבני (+105)
   const AVENUES = [
     { x: -168, name: 'שדרת נוסטרנד (Nostrand Ave)' },
     { x: -112, name: 'שדרת ניו יורק (New York Ave)' },
@@ -710,7 +794,6 @@
     scene.add(road, walkW, walkE);
   });
 
-  // שדרת עצים כפולה לאורך איסטרן פארקוויי
   for (let x = -205; x <= 175; x += 13) {
     if (AVENUES.some(av => Math.abs(x - av.x) < 11)) continue;
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.36, 2.8, 8), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
@@ -720,7 +803,6 @@
     scene.add(trunk, leaves);
   }
 
-  // שעון רחוב קינגסטון פינת איסטרן פארקוויי (סמל מפורסם של קראון הייטס!)
   const clockPost = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 5.2, 12), new THREE.MeshStandardMaterial({ color: 0x14532d }));
   clockPost.position.set(17, 2.6, -15);
   const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.35, 20), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
@@ -728,14 +810,12 @@
   clockFace.position.set(17, 5.5, -15);
   scene.add(clockPost, clockFace);
 
-  // 770 בית חיינו
   const b770 = build770();
   b770.position.set(-18, 0.18, -30.5);
   b770.scale.set(1.55, 1.55, 1.55);
   scene.add(b770);
   const DOOR_770_POS = { x: -18, z: -22.5 };
 
-  // בתי בראונסטון וחנויות לאורך כל השכונה הענקית
   const brownBrick = makeBrickTex(['#5c2415', '#4a1c10', '#6b2c1b']);
   const winTex = makeWinTex();
   function addHouse(x, z, rotY = 0) {
@@ -750,7 +830,6 @@
     scene.add(g);
   }
 
-  // בתי בראונסטון לאורך איסטרן פארקוויי, פרזידנט וקראון
   [-33, -43, -2, 9, -74, -85, -96, -130, -142, 48, 60, 72, 84].forEach(bx => addHouse(bx, -30.5, 0));
   [-42, -31, -20, -9, 2, 13, -76, -88, -132, -145, 50, 64, 78].forEach(bx => addHouse(bx, 28.5, Math.PI));
   [-42, -28, -14, 0, -76, -90, 50, 66, 82].forEach(bx => addHouse(bx, 68, 0));
@@ -767,7 +846,6 @@
     g.rotation.y = rotY;
     scene.add(g);
   }
-  // חנויות ומוסדות על קינגסטון, איסטרן פארקוויי, ניו יורק ואלבני
   addShop(46, -24, 'ספריית קה״ת — תורה וספרים', '#1e3a8a', -Math.PI / 2);
   addShop(46, -38, 'יודאיקה ותשמישי קדושה', '#14532d', -Math.PI / 2);
   addShop(46, 26, 'מכולת כשרה למהדרין', '#14532d', -Math.PI / 2);
@@ -780,7 +858,146 @@
   addShop(-94, -30, 'אהלי תורה — איסטרן פארקוויי', '#1e3a8a', 0);
   addShop(88, -30, 'ישיבת תומכי תמימים המרכזית', '#78350f', 0);
 
-  // ==================== 24 מיקומים דינמיים ברחבי קראון הייטס הענקית ====================
+  // ==================== חנות שדרוגים ועזרים לשעת המשחק ====================
+  const playerUpgrades = {
+    speedBoots: false,    // נעלי ריצה מהירות (מהירות 27 במקום 18)
+    turboCompass: false,  // מצפן טורבו (טווח הגעה 11 מ' במקום 6 מ')
+    doublePoints: false,  // כתר ניקוד כפול (400 נק' למבצע)
+    blockersLeft: 3       // כמות מחסומי חסימה טקטיים
+  };
+
+  let upgradeCoins = 600;
+
+  const SHOP_CATALOG = [
+    {
+      id: 'speedBoots',
+      icon: '👟',
+      title: 'נעלי ריצה מהירות בשכונה',
+      desc: 'מגבירות את מהירות ההליכה ב-+50% כדי להספיק הרבה יותר מבצעים!',
+      price: 250,
+      repeatable: false
+    },
+    {
+      id: 'turboCompass',
+      icon: '🧭',
+      title: 'מצפן GPS טורבו מורחב',
+      desc: 'מגדיל כמעט פי 2 את טווח השלמת המבצע מרחוק ללא עיכובים.',
+      price: 200,
+      repeatable: false
+    },
+    {
+      id: 'doublePoints',
+      icon: '👑',
+      title: 'כתר ניקוד כפול (x2)',
+      desc: 'מכפיל את הניקוד ומטבעות השדרוג על כל מבצע שתשלים!',
+      price: 350,
+      repeatable: false
+    },
+    {
+      id: 'extraBlockers',
+      icon: '🚧',
+      title: 'חבילת +3 מחסומי חסימה',
+      desc: 'מוסיפה 3 מחסומי דרך שתוכל להציב ברחוב (מקש B) כדי לעכב יריבים!',
+      price: 150,
+      repeatable: true
+    }
+  ];
+
+  function openUpgradeShopModal() {
+    document.getElementById('shopCoinsDisplay').textContent = upgradeCoins;
+    document.getElementById('menuCoinsSpan').textContent = upgradeCoins;
+    document.getElementById('hudScore').textContent = upgradeCoins;
+
+    const grid = document.getElementById('upgradeShopGrid');
+    grid.innerHTML = SHOP_CATALOG.map(item => {
+      const isOwned = !item.repeatable && !!playerUpgrades[item.id];
+      return `
+        <div class="shop-card ${isOwned ? 'owned' : ''}">
+          <div>
+            <div style="font-size:26px;">${item.icon}</div>
+            <div style="font-size:14px;font-weight:900;color:#facc15;margin:3px 0;">${item.title}</div>
+            <div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;margin-bottom:8px;">${item.desc}</div>
+          </div>
+          ${isOwned
+            ? `<div style="background:#16a34a;color:#fff;padding:6px;border-radius:9px;text-align:center;font-weight:900;font-size:12px;">✓ נרכש ופעיל!</div>`
+            : `<button class="primary-btn" style="padding:7px;font-size:12.5px;" onclick="buyUpgradeItem('${item.id}')">קנה עכשיו (${item.price} 🪙)</button>`
+          }
+        </div>
+      `;
+    }).join('');
+    document.getElementById('upgradeShopModal').classList.add('open');
+  }
+
+  function buyUpgradeItem(id) {
+    const item = SHOP_CATALOG.find(x => x.id === id);
+    if (!item) return;
+    if (upgradeCoins < item.price) {
+      showToast('אין מספיק מטבעות! השלם עוד מבצעים כדי לצבור מטבעות.');
+      return;
+    }
+    upgradeCoins -= item.price;
+    if (id === 'extraBlockers') {
+      playerUpgrades.blockersLeft += 3;
+      document.getElementById('blockerCountSpan').textContent = playerUpgrades.blockersLeft;
+    } else {
+      playerUpgrades[id] = true;
+    }
+    sfxSafe('win');
+    showToast(`🎉 רכשת בהצלחה: ${item.title}!`);
+    openUpgradeShopModal();
+  }
+
+  // ==================== מחסומי חסימה טקטיים בשכונה (מקש B) ====================
+  const activeBlockers = []; // { id, x, z, mesh, expiresAt }
+
+  function spawnBlockerMeshAt(x, z, colorHex = 0xf97316) {
+    const grp = new THREE.Group();
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 1.35, 1.1),
+      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 })
+    );
+    base.position.y = 0.68;
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(3.85, 0.35, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0xffffff })
+    );
+    stripe.position.y = 0.85;
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 0.65, 0.18),
+      new THREE.MeshStandardMaterial({ map: makeSignTex('מחסום מבצעים — 770', '#b91c1c', '#facc15') })
+    );
+    sign.position.y = 1.65;
+    grp.add(base, stripe, sign);
+    grp.position.set(x, 0.18, z);
+    scene.add(grp);
+    return grp;
+  }
+
+  function placeTacticalBlocker() {
+    if (isCountdownLocked) return;
+    if (playerUpgrades.blockersLeft <= 0) {
+      showToast('נגמרו לך המחסומים! ניתן לרכוש עוד בחנות השדרוגים 🛒');
+      return;
+    }
+    playerUpgrades.blockersLeft--;
+    document.getElementById('blockerCountSpan').textContent = playerUpgrades.blockersLeft;
+
+    // הצבת המחסום מעט מאחורי/לצד השחקן כדי שלא יתקע את עצמו
+    const bx = player.position.x - Math.sin(player.rotation.y) * 2.2;
+    const bz = player.position.z - Math.cos(player.rotation.y) * 2.2;
+    const mesh = spawnBlockerMeshAt(bx, bz, 0xf97316);
+    const id = 'blk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    activeBlockers.push({ id, x: bx, z: bz, mesh, expiresAt: performance.now() + 9000, isMine: true });
+
+    sfxSafe('step');
+    showToast('🚧 הצבת מחסום חסימה ברחוב ל-9 שניות!');
+
+    if (peerConn && peerConn.open) {
+      peerConn.send({ type: 'PLACE_BLOCKER', id, x: bx, z: bz, owner: myPlayerName || 'יריב' });
+    }
+  }
+
+  // ==================== 22 מיקומים דינמיים ועשרת המבצעים ====================
   const DYNAMIC_SPOTS = [
     { name: 'שעון פינת קינגסטון ואיסטרן פארקוויי', x: 18, z: -17 },
     { name: 'חזית מאפיית החלות — קינגסטון', x: 38, z: 40 },
@@ -918,7 +1135,7 @@
   }
   randomizeMissionLocations();
 
-  // ==================== דמות השחקן + דמות היריב + חיבור מצלמה אוניברסלית ====================
+  // ==================== דמות השחקן + דמות היריב + חיבור מצלמה ====================
   const player = buildCharacter({ isChabad: true });
   player.position.set(-18, 0.18, -18.5);
   scene.add(player);
@@ -940,9 +1157,9 @@
   scene.add(remotePlayerMesh);
   let remoteWalkPhase = 0;
 
-  function updateRemote3DNameTag(newName) {
+  function updateRemote3DNameTag(newName, bgColor = '#ef4444') {
     remotePlayerMesh.remove(remoteNameSprite);
-    remoteNameSprite = createNameTagSprite(newName, '#ef4444');
+    remoteNameSprite = createNameTagSprite(newName, bgColor);
     remoteNameSprite.position.set(0, 3.45, 0);
     remotePlayerMesh.add(remoteNameSprite);
   }
@@ -965,7 +1182,42 @@
   let activeSceneGroup = new THREE.Group();
   scene.add(activeSceneGroup);
 
-  // ==================== מצב משחק + שליטה במקש רווח ====================
+  // ==================== עיגול אדום גדול לספירה לאחור 3 2 1 GO ====================
+  let isCountdownLocked = false;
+
+  function playBigRedCountdown(onComplete) {
+    isCountdownLocked = true;
+    const overlay = document.getElementById('countdownOverlay');
+    const circle = document.getElementById('countdownCircle');
+    overlay.classList.add('open');
+
+    const steps = ['3', '2', '1', 'GO!'];
+    let idx = 0;
+
+    function showStep() {
+      const txt = steps[idx];
+      circle.textContent = txt;
+      circle.classList.toggle('go-state', txt === 'GO!');
+      circle.style.animation = 'none';
+      void circle.offsetWidth;
+      circle.style.animation = 'popCircle 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
+      sfxSafe(txt === 'GO!' ? 'win' : 'step');
+
+      idx++;
+      if (idx < steps.length) {
+        setTimeout(showStep, 850);
+      } else {
+        setTimeout(() => {
+          overlay.classList.remove('open');
+          isCountdownLocked = false;
+          if (typeof onComplete === 'function') onComplete();
+        }, 650);
+      }
+    }
+    showStep();
+  }
+
+  // ==================== מצב משחק + שליטה במקש רווח ו-B ====================
   let gameMode = 'AT_770_DOOR';
   let currentMivtzaIdx = 0;
   let completedMap = {};
@@ -976,15 +1228,22 @@
   const keys = { up: false, down: false, left: false, right: false };
 
   window.addEventListener('keydown', e => {
+    if (isCountdownLocked) return;
     if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
     if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
 
+    if (e.key === 'b' || e.key === 'B' || e.key === 'נ') {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      placeTacticalBlocker();
+    }
+
     if (e.code === 'Space' || e.key === ' ') {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       e.preventDefault();
       if (document.getElementById('startMenuModal').classList.contains('open')) return;
+      if (document.getElementById('upgradeShopModal').classList.contains('open')) return;
       if (document.getElementById('onlineModal').classList.contains('open')) return;
       if (document.getElementById('mivtzoimModal').classList.contains('open')) { closeMivtzoimBoard(); return; }
       if (document.getElementById('fulfillModal').classList.contains('open')) { completeCurrentMivtza(); return; }
@@ -1084,6 +1343,7 @@
   }
 
   function handleContextAction() {
+    if (isCountdownLocked) return;
     if (gameMode === 'AT_770_DOOR') {
       sfxSafe('step');
       openMivtzoimBoard();
@@ -1108,15 +1368,17 @@
     const m = TEN_MIVTZOIM[currentMivtzaIdx];
     completedMap[m.id] = true;
     totalMitzvotCompleted++;
-    score += 200;
+    const ptsEarned = playerUpgrades.doublePoints ? 400 : 200;
+    score += ptsEarned;
+    upgradeCoins += ptsEarned;
 
     const doneCount = Object.keys(completedMap).length;
     document.getElementById('hudMitzvot').textContent = `${doneCount}/10`;
-    document.getElementById('hudScore').textContent = score;
+    document.getElementById('hudScore').textContent = upgradeCoins;
 
     sfxSafe('win');
     document.getElementById('fulfillModal').classList.remove('open');
-    showToast(`${m.blessing} (+200 נקודות)`);
+    showToast(`${m.blessing} (+${ptsEarned} נקודות ומטבעות!)`);
 
     if (doneCount >= 10) {
       completedMap = {};
@@ -1128,7 +1390,7 @@
     setReturnTo770DoorState();
   }
 
-  // ==================== מסך בחירת מצב משחק (זמן / עולם / חדר אישי עם זמן / סיור חופשי) ====================
+  // ==================== סנכרון זמן לפני החיבור + מצבי משחק (כולל זוג על זוג) ====================
   const PERSONAL_ACCESS_CODE = (() => {
     let saved = sessionStorage.getItem('hy770_personal_code');
     if (!saved) {
@@ -1139,10 +1401,24 @@
   })();
 
   let myPlayerName = localStorage.getItem('hy770_player_name') || '';
+  let preMatchMinutes = 3;
+  let currentRoomMode = '1v1'; // '1v1' או '2v2'
   document.getElementById('startNameInput').value = myPlayerName;
   document.getElementById('playerNameInput').value = myPlayerName;
   document.getElementById('hudPersonalCode').textContent = PERSONAL_ACCESS_CODE;
   document.getElementById('modalPersonalCode').textContent = PERSONAL_ACCESS_CODE;
+
+  function syncPreMatchTime(val) {
+    const mins = Math.max(1, Math.min(30, parseInt(val, 10) || 3));
+    preMatchMinutes = mins;
+    document.querySelectorAll('.chosenMinLabel').forEach(el => el.textContent = mins);
+    const syncBanner = document.getElementById('syncTimeBanner');
+    if (syncBanner) syncBanner.textContent = `${mins} דקות`;
+  }
+
+  function getChosenDurationSec() {
+    return preMatchMinutes * 60;
+  }
 
   function syncBothNameInputs(val) {
     myPlayerName = (val || '').trim();
@@ -1151,19 +1427,20 @@
     localStorage.setItem('hy770_player_name', myPlayerName);
     document.getElementById('vsMyNameLabel').textContent = myPlayerName || 'אתה';
     if (peerConn && peerConn.open && myPlayerName) {
-      peerConn.send({ type: 'HELLO', name: myPlayerName, code: PERSONAL_ACCESS_CODE });
+      peerConn.send({
+        type: 'HELLO',
+        name: myPlayerName,
+        code: PERSONAL_ACCESS_CODE,
+        duration: getChosenDurationSec(),
+        roomMode: currentRoomMode,
+        team: document.getElementById('teamSelect').value
+      });
     }
   }
 
   function openStartMenuModal() {
+    document.getElementById('menuCoinsSpan').textContent = upgradeCoins;
     document.getElementById('startMenuModal').classList.add('open');
-  }
-
-  function startFreeRoamMode() {
-    startAudioSafe();
-    disconnectRemoteMatch();
-    document.getElementById('startMenuModal').classList.remove('open');
-    showToast('🚶 יצאת לסיור חופשי ברחבי קראון הייטס הענקית!');
   }
 
   function startSoloTimedMatch(seconds = 180) {
@@ -1178,55 +1455,67 @@
     player.position.set(-18, 0.18, -18.5);
     setReturnTo770DoorState();
 
-    document.getElementById('hudScore').textContent = '0';
     document.getElementById('hudMitzvot').textContent = '0/10';
     document.getElementById('vsMyNameLabel').textContent = myPlayerName || 'השליח';
     document.getElementById('vsOppWrap').style.display = 'none';
     document.getElementById('versusBar').classList.add('active');
 
     vsSecondsLeft = seconds;
+    const m0 = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
+    const s0 = String(vsSecondsLeft % 60).padStart(2, '0');
+    document.getElementById('vsTimer').textContent = `${m0}:${s0}`;
     updateVersusHUD();
-    openMivtzoimBoard();
 
-    clearInterval(vsTimerInterval);
-    vsTimerInterval = setInterval(() => {
-      vsSecondsLeft--;
-      const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-      const s = String(vsSecondsLeft % 60).padStart(2, '0');
-      document.getElementById('vsTimer').textContent = `${m}:${s}`;
-      if (vsSecondsLeft <= 0) {
-        clearInterval(vsTimerInterval);
-        document.getElementById('versusBar').classList.remove('active');
-        sfxSafe('win');
-        document.getElementById('fulfillBody').innerHTML = `
-          <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:12px;font-weight:900;">
-            ⏱️ תם הזמן — תוצאות מרוץ המבצעים!
-          </span>
-          <h2 style="margin:10px 0 6px;color:#4ade80;">🏆 כל הכבוד! השלמת ${totalMitzvotCompleted} מבצעים (${score} נקודות)!</h2>
-          <p style="font-size:13.5px;color:#cbd5e1;">המשיכו להאיר את קראון הייטס ולהביא את הגאולה!</p>
-          <button class="primary-btn" onclick="document.getElementById('fulfillModal').classList.remove('open');openStartMenuModal();">
-            חזרה לבחירת מצב משחק
-          </button>
-        `;
-        document.getElementById('fulfillModal').classList.add('open');
-      }
-    }, 1000);
+    // ספירה לאחור בעיגול אדום גדול 3 2 1 GO לפני שהשעון והמשחק מתחילים!
+    playBigRedCountdown(() => {
+      openMivtzoimBoard();
+      clearInterval(vsTimerInterval);
+      vsTimerInterval = setInterval(() => {
+        vsSecondsLeft--;
+        const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
+        const s = String(vsSecondsLeft % 60).padStart(2, '0');
+        document.getElementById('vsTimer').textContent = `${m}:${s}`;
+        if (vsSecondsLeft <= 0) {
+          clearInterval(vsTimerInterval);
+          document.getElementById('versusBar').classList.remove('active');
+          sfxSafe('win');
+          document.getElementById('fulfillBody').innerHTML = `
+            <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:12px;font-weight:900;">
+              ⏱️ תם הזמן — תוצאות מרוץ המבצעים!
+            </span>
+            <h2 style="margin:10px 0 6px;color:#4ade80;">🏆 כל הכבוד! השלמת ${totalMitzvotCompleted} מבצעים (${score} נקודות)!</h2>
+            <p style="font-size:13.5px;color:#cbd5e1;">צברת ${upgradeCoins} מטבעות שדרוג! תוכל לשדרג ציוד בחנות לפני המשחק הבא.</p>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button class="primary-btn" style="background:#f59e0b;" onclick="document.getElementById('fulfillModal').classList.remove('open');openUpgradeShopModal();">
+                🛒 חנות שדרוגים
+              </button>
+              <button class="primary-btn" onclick="document.getElementById('fulfillModal').classList.remove('open');openStartMenuModal();">
+                🏠 תפריט ראשי
+              </button>
+            </div>
+          `;
+          document.getElementById('fulfillModal').classList.add('open');
+        }
+      }, 1000);
+    });
   }
 
   function startWorldMatchFromMenu() {
     startAudioSafe();
+    currentRoomMode = '1v1';
     document.getElementById('startMenuModal').classList.remove('open');
-    openOnlineLobby();
+    openOnlineLobby('1v1');
     if (myPlayerName) findRealGlobalPlayer();
   }
 
-  function openPrivateTimedRoomSetup() {
+  function openPrivateTimedRoomSetup(mode = '1v1') {
     startAudioSafe();
+    currentRoomMode = mode;
     document.getElementById('startMenuModal').classList.remove('open');
-    openOnlineLobby();
+    openOnlineLobby(mode);
   }
 
-  // ==================== חיבור אונליין אמיתי + חדר אישי עם זמן ====================
+  // ==================== חיבור אונליין אמיתי + סנכרון זמן + זוג על זוג ====================
   function ensurePlayerNameBeforeConnect() {
     const input = document.getElementById('playerNameInput');
     const val = (input.value || '').trim();
@@ -1251,6 +1540,7 @@
   let oppMitzvot = 0;
   let oppScore = 0;
   let oppName = 'שחקן מחובר';
+  let oppTeam = 'TZIVOT';
   let reconnectTimer = null;
 
   const PEER_CONFIG = {
@@ -1300,16 +1590,25 @@
       if (peerConn && peerConn.open) return;
       const adapter = createBusConnection(env.from);
       peerConn = adapter;
-      const chosenDur = parseInt(document.getElementById('roomDurationSelect').value, 10) || 180;
-      bindRealPeerConnection(adapter, env.name || env.from, chosenDur);
-      postBusMessage({ kind: 'CONNECT_ACK', to: env.from, name: myPlayerName || PERSONAL_ACCESS_CODE, duration: chosenDur });
+      const syncedDur = env.duration || getChosenDurationSec();
+      const syncedMode = env.roomMode || currentRoomMode;
+      bindRealPeerConnection(adapter, env.name || env.from, syncedDur, syncedMode);
+      postBusMessage({
+        kind: 'CONNECT_ACK',
+        to: env.from,
+        name: myPlayerName || PERSONAL_ACCESS_CODE,
+        duration: syncedDur,
+        roomMode: syncedMode
+      });
       setTimeout(() => adapter._emitOpen(), 10);
     } else if (env.kind === 'CONNECT_ACK') {
       if (peerConn && peerConn.open && peerConn.peer === env.from) return;
       if (peerConn && peerConn.close && peerConn.peer !== env.from) { try { peerConn.close(); } catch (e) {} }
       const adapter = createBusConnection(env.from);
       peerConn = adapter;
-      bindRealPeerConnection(adapter, env.name || env.from, env.duration || 180);
+      const syncedDur = env.duration || getChosenDurationSec();
+      const syncedMode = env.roomMode || currentRoomMode;
+      bindRealPeerConnection(adapter, env.name || env.from, syncedDur, syncedMode);
       setTimeout(() => adapter._emitOpen(), 10);
     } else if (env.kind === 'DATA') {
       if (peerConn && peerConn.open && peerConn.peer === env.from && peerConn._emitData) peerConn._emitData(env.payload);
@@ -1358,8 +1657,7 @@
     mainPeer.on('connection', conn => {
       if (peerConn && peerConn.open) { conn.close(); return; }
       peerConn = conn;
-      const chosenDur = parseInt(document.getElementById('roomDurationSelect').value, 10) || 180;
-      bindRealPeerConnection(conn, conn.peer || 'שחקן שהתחבר', chosenDur);
+      bindRealPeerConnection(conn, conn.peer || 'שחקן שהתחבר', getChosenDurationSec(), currentRoomMode);
     });
 
     mainPeer.on('disconnected', () => {
@@ -1379,8 +1677,14 @@
 
   initRealPeerNetwork();
 
-  function openOnlineLobby() {
+  function openOnlineLobby(mode = '1v1') {
+    currentRoomMode = mode;
     initRealPeerNetwork();
+    document.getElementById('syncTimeBanner').textContent = `${preMatchMinutes} דקות`;
+    document.getElementById('teamPickerWrap').style.display = mode === '2v2' ? 'block' : 'none';
+    document.getElementById('onlineModalTitle').textContent = mode === '2v2'
+      ? '👥⚔️👥 חדר זוג על זוג (2 נגד 2 קבוצתי)'
+      : '🔑 חדר אישי עם זמן / חיבור עולמי';
     document.getElementById('onlineModal').classList.add('open');
     if (!myPlayerName) setTimeout(() => document.getElementById('playerNameInput').focus(), 100);
   }
@@ -1401,8 +1705,9 @@
       return;
     }
 
+    const durSec = getChosenDurationSec();
     document.getElementById('p2pStatusLine').innerHTML = `🔄 מתחבר בזמן אמת לחדר <strong>${targetCode}</strong>...`;
-    postBusMessage({ kind: 'CONNECT_REQ', to: targetCode, name: validName });
+    postBusMessage({ kind: 'CONNECT_REQ', to: targetCode, name: validName, duration: durSec, roomMode: currentRoomMode });
 
     const startCloudDial = () => {
       if (peerConn && peerConn.open) return;
@@ -1410,7 +1715,7 @@
       const conn = mainPeer.connect(targetCode, { reliable: true });
       if (!peerConn || !peerConn.open) {
         peerConn = conn;
-        bindRealPeerConnection(conn, targetCode, 180);
+        bindRealPeerConnection(conn, targetCode, durSec, currentRoomMode);
       }
     };
 
@@ -1428,11 +1733,12 @@
     btn.disabled = true;
     waitBox.style.display = 'block';
 
-    postBusMessage({ kind: 'CONNECT_REQ', to: 'LOBBY_ALL', name: validName });
+    const durSec = getChosenDurationSec();
+    postBusMessage({ kind: 'CONNECT_REQ', to: 'LOBBY_ALL', name: validName, duration: durSec, roomMode: currentRoomMode });
 
     for (let slot = 1; slot <= 5; slot++) {
       const slotId = `HY770-GLOBAL-SLOT-${slot}`;
-      const res = await tryConnectOrHostSlot(slotId);
+      const res = await tryConnectOrHostSlot(slotId, durSec);
       if (res === 'CONNECTED' || res === 'HOSTING') {
         btn.disabled = false;
         return;
@@ -1443,7 +1749,7 @@
     showToast('כל החדרים מלאים כרגע — התחבר עם קוד חדר אישי!');
   }
 
-  function tryConnectOrHostSlot(slotId) {
+  function tryConnectOrHostSlot(slotId, durSec) {
     return new Promise(resolve => {
       if (typeof Peer === 'undefined') { resolve('FULL'); return; }
       const probe = new Peer(slotId, PEER_CONFIG);
@@ -1456,7 +1762,7 @@
         document.getElementById('p2pStatusLine').textContent = '🟢 ממתין בלובי העולמי לשחקן שיצטרף...';
         probe.on('connection', conn => {
           peerConn = conn;
-          bindRealPeerConnection(conn, 'שחקן מהלובי', 180);
+          bindRealPeerConnection(conn, 'שחקן מהלובי', durSec, currentRoomMode);
         });
         resolve('HOSTING');
       });
@@ -1471,7 +1777,7 @@
           conn.on('open', () => {
             clearTimeout(timeout);
             peerConn = conn;
-            bindRealPeerConnection(conn, 'שחקן מהעולם', 180);
+            bindRealPeerConnection(conn, 'שחקן מהעולם', durSec, currentRoomMode);
             resolve('CONNECTED');
           });
           conn.on('error', () => { clearTimeout(timeout); resolve('FULL'); });
@@ -1488,28 +1794,50 @@
     updateNetworkReadyStatus(Boolean(mainPeer && mainPeer.open));
   }
 
-  function bindRealPeerConnection(conn, fallbackName, roomDurationSec = 180) {
+  function bindRealPeerConnection(conn, fallbackName, roomDurationSec = 180, mode = '1v1') {
     conn.on('open', () => {
       document.getElementById('lobbyWaitStatus').style.display = 'none';
       document.getElementById('onlineModal').classList.remove('open');
       document.getElementById('startMenuModal').classList.remove('open');
       const displayMine = myPlayerName || `שליח (${PERSONAL_ACCESS_CODE})`;
-      conn.send({ type: 'HELLO', name: displayMine, code: PERSONAL_ACCESS_CODE, duration: roomDurationSec });
-      startRealCompetitiveMatch(fallbackName, roomDurationSec);
+      const myTeam = document.getElementById('teamSelect').value;
+      conn.send({
+        type: 'HELLO',
+        name: displayMine,
+        code: PERSONAL_ACCESS_CODE,
+        duration: roomDurationSec,
+        roomMode: mode,
+        team: myTeam
+      });
+      startRealCompetitiveMatch(fallbackName, roomDurationSec, mode);
     });
 
     conn.on('data', data => {
       if (!data || typeof data !== 'object') return;
       if (data.type === 'HELLO') {
         oppName = (data.name && data.name.trim()) ? data.name.trim() : (data.code || 'שחקן מחובר');
-        document.getElementById('vsOppName').textContent = oppName;
-        updateRemote3DNameTag(oppName);
-        if (data.duration && data.duration > 0) vsSecondsLeft = data.duration;
-        showToast(`🤝 התחברת בהצלחה ל-${oppName}! ראה את מיקומו ושמו על המפה!`);
+        oppTeam = data.team || 'TZIVOT';
+        if (data.roomMode) currentRoomMode = data.roomMode;
+
+        // סנכרון הזמן המדויק שנקבע לפני החיבור גם אצל השני!
+        if (data.duration && data.duration > 0) {
+          vsSecondsLeft = data.duration;
+          const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
+          const s = String(vsSecondsLeft % 60).padStart(2, '0');
+          document.getElementById('vsTimer').textContent = `${m}:${s}`;
+        }
+
+        const myTeam = document.getElementById('teamSelect').value;
+        const sameTeam2v2 = currentRoomMode === '2v2' && oppTeam === myTeam;
+        const tagColor = sameTeam2v2 ? '#16a34a' : '#ef4444';
+        const rolePrefix = currentRoomMode === '2v2' ? (sameTeam2v2 ? '🤝 שותף: ' : '⚔️ יריב: ') : '';
+        document.getElementById('vsOppName').textContent = rolePrefix + oppName;
+        updateRemote3DNameTag(rolePrefix + oppName, tagColor);
+        updateVersusHUD();
+        showToast(`🤝 התחברת ל-${oppName}! זמן המשחק סונכרן (${Math.round(vsSecondsLeft / 60)} דקות)!`);
       } else if (data.type === 'POS_UPDATE') {
         if (data.name && data.name !== oppName) {
           oppName = data.name;
-          document.getElementById('vsOppName').textContent = oppName;
           updateRemote3DNameTag(oppName);
         }
         remotePlayerMesh.visible = true;
@@ -1522,6 +1850,10 @@
         oppScore = data.score;
         updateVersusHUD();
         if (data.lastMivtza) showToast(`⚡ ${oppName} השלים עכשיו: ${data.lastMivtza}!`);
+      } else if (data.type === 'PLACE_BLOCKER') {
+        const mesh = spawnBlockerMeshAt(data.x, data.z, 0xef4444);
+        activeBlockers.push({ id: data.id, x: data.x, z: data.z, mesh, expiresAt: performance.now() + 9000, isMine: false });
+        showToast(`🚧 ${data.owner || oppName} הציב מחסום חסימה בשכונה!`);
       }
     });
 
@@ -1533,8 +1865,9 @@
     });
   }
 
-  function startRealCompetitiveMatch(initialOppName, durationSec = 180) {
+  function startRealCompetitiveMatch(initialOppName, durationSec = 180, mode = '1v1') {
     isOnlineMatch = true;
+    currentRoomMode = mode;
     oppName = initialOppName;
     oppMitzvot = 0;
     oppScore = 0;
@@ -1549,41 +1882,49 @@
     updateRemote3DNameTag(oppName);
     setReturnTo770DoorState();
 
-    document.getElementById('hudScore').textContent = '0';
     document.getElementById('hudMitzvot').textContent = '0/10';
-    document.getElementById('vsMyNameLabel').textContent = myPlayerName || 'אתה';
+    const myTeamLabel = mode === '2v2'
+      ? (document.getElementById('teamSelect').value === 'YECHI' ? '👑 יחי המלך: ' : '🛡️ צבאות השם: ')
+      : '';
+    document.getElementById('vsMyNameLabel').textContent = myTeamLabel + (myPlayerName || 'אתה');
     document.getElementById('vsOppName').textContent = oppName;
     document.getElementById('vsOppWrap').style.display = 'block';
     document.getElementById('versusBar').classList.add('active');
     document.getElementById('mapOppLoc').style.display = 'block';
 
     vsSecondsLeft = durationSec;
+    const m0 = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
+    const s0 = String(vsSecondsLeft % 60).padStart(2, '0');
+    document.getElementById('vsTimer').textContent = `${m0}:${s0}`;
     updateVersusHUD();
 
     clearInterval(vsTimerInterval);
     clearInterval(posSyncInterval);
 
-    posSyncInterval = setInterval(() => {
-      if (peerConn && peerConn.open) {
-        const moving = keys.up || keys.down || keys.left || keys.right;
-        peerConn.send({
-          type: 'POS_UPDATE',
-          name: myPlayerName || PERSONAL_ACCESS_CODE,
-          x: player.position.x,
-          z: player.position.z,
-          ry: player.rotation.y,
-          moving
-        });
-      }
-    }, 90);
+    // ספירה לאחור בעיגול אדום גדול 3 2 1 GO לפני שמתחילים לזוז!
+    playBigRedCountdown(() => {
+      posSyncInterval = setInterval(() => {
+        if (peerConn && peerConn.open) {
+          const moving = keys.up || keys.down || keys.left || keys.right;
+          peerConn.send({
+            type: 'POS_UPDATE',
+            name: myPlayerName || PERSONAL_ACCESS_CODE,
+            x: player.position.x,
+            z: player.position.z,
+            ry: player.rotation.y,
+            moving
+          });
+        }
+      }, 90);
 
-    vsTimerInterval = setInterval(() => {
-      vsSecondsLeft--;
-      const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-      const s = String(vsSecondsLeft % 60).padStart(2, '0');
-      document.getElementById('vsTimer').textContent = `${m}:${s}`;
-      if (vsSecondsLeft <= 0) finishCompetitiveMatch();
-    }, 1000);
+      vsTimerInterval = setInterval(() => {
+        vsSecondsLeft--;
+        const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
+        const s = String(vsSecondsLeft % 60).padStart(2, '0');
+        document.getElementById('vsTimer').textContent = `${m}:${s}`;
+        if (vsSecondsLeft <= 0) finishCompetitiveMatch();
+      }, 1000);
+    });
   }
 
   function syncOnlineCompetitiveProgress(mivtzaName) {
@@ -1600,8 +1941,17 @@
   }
 
   function updateVersusHUD() {
-    document.getElementById('vsMyScore').textContent = `${totalMitzvotCompleted} מבצעים (${score} נק')`;
-    document.getElementById('vsOppScore').textContent = `${oppMitzvot} מבצעים (${oppScore} נק')`;
+    const myTeam = document.getElementById('teamSelect').value;
+    const isCoopPair = currentRoomMode === '2v2' && oppTeam === myTeam;
+    if (isCoopPair) {
+      const pairMitzvot = totalMitzvotCompleted + oppMitzvot;
+      const pairScore = score + oppScore;
+      document.getElementById('vsMyScore').textContent = `ניקוד הזוג: ${pairMitzvot} מבצעים (${pairScore} נק')`;
+      document.getElementById('vsOppScore').textContent = `שותף: ${oppMitzvot} מבצעים`;
+    } else {
+      document.getElementById('vsMyScore').textContent = `${totalMitzvotCompleted} מבצעים (${score} נק')`;
+      document.getElementById('vsOppScore').textContent = `${oppMitzvot} מבצעים (${oppScore} נק')`;
+    }
   }
 
   function disconnectRemoteMatch() {
@@ -1630,9 +1980,14 @@
         ${myPlayerName || 'אתה'}: <strong>${totalMitzvotCompleted} מבצעים (${score} נקודות)</strong><br>
         ${finalOpp}: <strong>${oppMitzvot} מבצעים (${oppScore} נקודות)</strong>
       </p>
-      <button class="primary-btn" onclick="document.getElementById('fulfillModal').classList.remove('open');openStartMenuModal();">
-        חזרה לבחירת מצב משחק
-      </button>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="primary-btn" style="background:#f59e0b;" onclick="document.getElementById('fulfillModal').classList.remove('open');openUpgradeShopModal();">
+          🛒 חנות שדרוגים
+        </button>
+        <button class="primary-btn" onclick="document.getElementById('fulfillModal').classList.remove('open');openStartMenuModal();">
+          🏠 תפריט ראשי
+        </button>
+      </div>
     `;
     document.getElementById('fulfillModal').classList.add('open');
   }
@@ -1658,11 +2013,9 @@
     mapCtx.fillStyle = '#e2e8f0';
     mapCtx.fillRect(0, 0, W, H);
 
-    // מיפוי הקואורדינטות של השכונה הענקית למפה
     const toX = (x) => ((x - WORLD_BOUNDS.minX) / (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX)) * (W - 16) + 8;
     const toY = (z) => ((z - WORLD_BOUNDS.minZ) / (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ)) * (H - 16) + 8;
 
-    // רחובות רוחב: איסטרן פארקוויי + יוניון + פרזידנט + קראון + מונטגומרי
     mapCtx.fillStyle = '#64748b';
     mapCtx.fillRect(4, toY(-12), W - 8, 12);
     mapCtx.fillStyle = '#16a34a';
@@ -1673,7 +2026,6 @@
       mapCtx.fillRect(4, toY(cs.z) - 2, W - 8, 4);
     });
 
-    // שדרות אורך: נוסטרנד, ניו יורק, ברוקלין, קינגסטון, אלבני
     AVENUES.forEach(av => {
       mapCtx.fillStyle = '#64748b';
       mapCtx.fillRect(toX(av.x) - 3, 4, 6, H - 8);
@@ -1687,11 +2039,16 @@
     mapCtx.fillText('Brooklyn', toX(-58) - 14, H - 6);
     mapCtx.fillText('NY Ave', toX(-112) - 12, H - 6);
 
-    // מבנה 770 על המפה
     mapCtx.fillStyle = '#991b1b';
     mapCtx.fillRect(toX(-26), toY(-35), 14, 8);
     mapCtx.fillStyle = '#ffffff';
     mapCtx.fillText('770', toX(-24), toY(-28));
+
+    // ציור מחסומי החסימה הפעילים על המפה
+    activeBlockers.forEach(b => {
+      mapCtx.fillStyle = '#f97316';
+      mapCtx.fillRect(toX(b.x) - 3, toY(b.z) - 3, 6, 6);
+    });
 
     const targetPos = gameMode === 'AT_770_DOOR' ? DOOR_770_POS : TEN_MIVTZOIM[currentMivtzaIdx];
     const tx = toX(targetPos.x), ty = toY(targetPos.z);
@@ -1708,7 +2065,6 @@
     mapCtx.lineWidth = 1.2;
     mapCtx.beginPath(); mapCtx.arc(tx, ty, 4.5, 0, Math.PI * 2); mapCtx.fill(); mapCtx.stroke();
 
-    // נקודת השחקן השני + תגית השם שלו על המפה
     if (remotePlayerMesh.visible) {
       const rx = toX(remotePlayerMesh.position.x);
       const ry = toY(remotePlayerMesh.position.z);
@@ -1737,12 +2093,12 @@
       document.getElementById('mapOppLoc').textContent = `🔴 ${oppName}: ${oppStreet} (${oppDist} מ')`;
     }
 
-    // נקודת השחקן שלך
     mapCtx.fillStyle = '#16a34a';
     mapCtx.beginPath(); mapCtx.arc(px, py, 4.5, 0, Math.PI * 2); mapCtx.fill();
 
+    const reachRadius = playerUpgrades.turboCompass ? 11.0 : 6.0;
     const distMeters = Math.round(Math.hypot(targetPos.x - player.position.x, targetPos.z - player.position.z) * 1.4);
-    document.getElementById('mapDist').textContent = distMeters <= 6
+    document.getElementById('mapDist').textContent = Math.hypot(targetPos.x - player.position.x, targetPos.z - player.position.z) <= reachRadius
       ? (gameMode === 'AT_770_DOOR' ? 'הגעת לדלת 770! [רווח]' : 'הגעת ליעד המצווה! [רווח]')
       : `מרחק ליעד: ${distMeters} מ'`;
   }
@@ -1759,20 +2115,37 @@
     const tSec = now * 0.001;
     lastTime = now;
 
+    // ניקוי מחסומים שפג תוקפם (אחרי 9 שניות)
+    for (let i = activeBlockers.length - 1; i >= 0; i--) {
+      if (now >= activeBlockers[i].expiresAt) {
+        scene.remove(activeBlockers[i].mesh);
+        activeBlockers.splice(i, 1);
+      }
+    }
+
     let dx = 0, dz = 0;
-    if (keys.up) dz -= 1;
-    if (keys.down) dz += 1;
-    if (keys.left) dx -= 1;
-    if (keys.right) dx += 1;
+    if (!isCountdownLocked) {
+      if (keys.up) dz -= 1;
+      if (keys.down) dz += 1;
+      if (keys.left) dx -= 1;
+      if (keys.right) dx += 1;
+    }
 
     if (dx !== 0 || dz !== 0) {
       const len = Math.hypot(dx, dz);
       dx /= len; dz /= len;
-      const spd = 18.0; // מהירות הליכה מותאמת לשכונה הענקית
-      player.position.x = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, player.position.x + dx * spd * dt));
-      player.position.z = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, player.position.z + dz * spd * dt));
+      const spd = playerUpgrades.speedBoots ? 27.0 : 18.0;
+      const nextX = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, player.position.x + dx * spd * dt));
+      const nextZ = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, player.position.z + dz * spd * dt));
+
+      // בדיקת חסימה מול מחסומים פעילים ברחוב
+      const blocked = activeBlockers.some(b => Math.hypot(nextX - b.x, nextZ - b.z) < 2.25);
+      if (!blocked) {
+        player.position.x = nextX;
+        player.position.z = nextZ;
+      }
       player.rotation.y = Math.atan2(dx, dz);
-      walkPhase += 12 * dt;
+      walkPhase += (playerUpgrades.speedBoots ? 16 : 12) * dt;
       animateChar(player, tSec, 'walk', walkPhase);
     } else {
       animateChar(player, tSec, 'idle');
@@ -1787,8 +2160,9 @@
     targetRing.scale.setScalar(1 + Math.sin(tSec * 4) * 0.15);
 
     const targetPos = gameMode === 'AT_770_DOOR' ? DOOR_770_POS : TEN_MIVTZOIM[currentMivtzaIdx];
+    const reachRadius = playerUpgrades.turboCompass ? 11.0 : 6.0;
     const dist = Math.hypot(targetPos.x - player.position.x, targetPos.z - player.position.z);
-    document.getElementById('fulfillBtn').style.display = dist < 6.0 ? 'inline-block' : 'none';
+    document.getElementById('fulfillBtn').style.display = (!isCountdownLocked && dist < reachRadius) ? 'inline-block' : 'none';
 
     updateStreetSignHUD();
     drawCrownHeightsMap();
