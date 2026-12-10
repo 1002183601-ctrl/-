@@ -183,9 +183,49 @@
       width: 100%; padding: 8px 10px; border: 2px solid #cbd5e1; border-radius: 9px;
       font-size: 13px; margin-top: 4px; margin-bottom: 8px;
     }
+
+    /* מסך כניסה נעול */
+    #siteGate {
+      position: fixed; inset: 0; z-index: 20000; display: flex;
+      align-items: center; justify-content: center; padding: 18px;
+      background: radial-gradient(circle at 50% 25%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+    }
+    #siteGate .gate-card {
+      width: min(440px, 100%); background: rgba(255,255,255,.97);
+      color: #0f172a; border: 3px solid #facc15; border-radius: 24px;
+      padding: 28px 24px; text-align: center; box-shadow: 0 24px 70px #0009;
+    }
+    #siteGate input {
+      width: 100%; box-sizing: border-box; padding: 13px; margin: 12px 0 8px;
+      border: 2px solid #94a3b8; border-radius: 12px; text-align: center;
+      font-size: 22px; letter-spacing: 5px;
+    }
+    #siteGate .gate-actions { display:flex; flex-wrap:wrap; gap:9px; justify-content:center; margin-top:12px; }
+    #siteGate button { border:0; border-radius:11px; padding:11px 16px; font-weight:900; cursor:pointer; }
+    #siteGate .gate-enter { background:#0284c7; color:white; }
+    #siteGate .gate-admin { background:#7e22ce; color:white; }
+    #siteGate .gate-error { min-height:18px; color:#dc2626; font-size:12px; font-weight:900; }
+    .flight-preview-frame { display:none; }
+
   </style>
 </head>
 <body>
+
+  <!-- שער כניסה לאתר -->
+  <div id="siteGate" role="dialog" aria-modal="true" aria-label="כניסה לאתר">
+    <div class="gate-card">
+      <div style="font-size:42px;margin-bottom:8px;">🎮</div>
+      <div style="font-size:12px;font-weight:900;color:#7e22ce;">ברוכים הבאים</div>
+      <h1 style="margin:6px 0;color:#0f172a;">הבן יקיר</h1>
+      <p style="margin:0;color:#475569;font-size:14px;">להמשך הכניסה לאתר, יש להזין קוד כניסה.</p>
+      <input id="sitePinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד כניסה" aria-label="קוד כניסה לאתר" />
+      <div id="sitePinError" class="gate-error"></div>
+      <div class="gate-actions">
+        <button class="gate-enter" onclick="verifySitePin()">כניסה לאתר</button>
+        <button class="gate-admin" onclick="openAdminAuth()">⚙️ הגדרות מנהל</button>
+      </div>
+    </div>
+  </div>
 
   <!-- מסך פתיחה WebGL 3D: הבן יקיר -->
   <div id="splashScreen">
@@ -196,7 +236,7 @@
       <h1 class="splash-title" id="splashTitleText">הבן יקיר</h1>
       <p style="font-size:0.96rem;line-height:1.65;color:#e2e8f0;margin:0 0 20px;">
         ברוכים הבאים לאתר המשחקים <strong>"הבן יקיר"</strong>!
-        6 משחקי תלת-ממד מלאים עם דמויות, מבנים וכלי רכב בתלת-ממד אמיתי,
+        7 משחקי תלת-ממד מלאים עם דמויות, מבנים וכלי רכב בתלת-ממד אמיתי,
         ונגן ניגוני <strong>משיח ויחי</strong> הניתן להתאמה אישית בהגדרות המנהל.
       </p>
       <button class="enter-portal-btn" onclick="enterPortal()">
@@ -293,8 +333,10 @@
         <h4 style="margin:0 0 8px;color:#0f172a;">🔒 אבטחה ושם האתר</h4>
         <label style="font-size:12px;font-weight:900;">כותרת האתר:</label>
         <input id="cfgSiteTitle" class="admin-inp" />
+        <label style="font-size:12px;font-weight:900;">קוד כניסה לאתר:</label>
+        <input id="cfgSitePin" type="password" class="admin-inp" placeholder="קוד כניסה חדש לאתר" />
         <label style="font-size:12px;font-weight:900;">שינוי קוד מנהל (PIN):</label>
-        <input id="cfgNewPin" class="admin-inp" placeholder="קוד מנהל חדש" />
+        <input id="cfgNewPin" type="password" class="admin-inp" placeholder="קוד מנהל חדש" />
       </div>
 
       <button class="play-btn" onclick="saveAdminSettings()" style="width:100%;padding:11px;font-size:14px;background:#16a34a;color:#fff;">💾 שמור את כל הגדרות המנהל</button>
@@ -308,7 +350,8 @@
       { id: 'kitchen', category: 'מצוות, בנייה וניהול בתלת-ממד', title: 'המטבח היהודי של סבתא שושנה', tag: 'בישול 3D', age: 'מגיל 6', badge: 'WebGL 3D', model: 'kitchen', desc: 'מטבח תלת-ממדי עם סיר בישול מסתובב, הכנת חלות לשבת, קציצות וצ׳ולנט לפי הזמנות.', url: 'games/kitchen.html' },
       { id: 'neighborhood', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'מעגלי במשיח: שכונת המלך', tag: 'עולם פתוח 3D', age: 'מגיל 7', badge: 'WebGL 3D', model: 'b770', desc: 'סיור תלת-ממדי חופשי בשכונת המלך סביב בניין 770, איסוף מטבעות צדקה וספרי קודש.', url: 'games/neighborhood.html' },
       { id: 'journey', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'ייעוד הגאולה - מסע השליחים', tag: 'גלובוס 3D', age: 'מגיל 7', badge: 'WebGL 3D', model: 'globe', desc: 'כדור הארץ תלת-ממדי מסתובב! הכשירו שליחים ב-770 ושלחו אותם להאיר את ערי העולם.', url: 'games/journey.html' },
-      { id: 'chesed_wheels', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'גלגלי חסד — טנק המבצעים', tag: 'נהיגה 3D', age: 'מגיל 6', badge: 'WebGL 3D', model: 'tank', desc: 'נהיגה תלת-ממדית בטנק המבצעים של הרבי בכביש 3 נתיבים, איסוף מצוות והתחמקות ממכשולים.', url: 'games/wheels.html' }
+      { id: 'chesed_wheels', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'גלגלי חסד — טנק המבצעים', tag: 'נהיגה 3D', age: 'מגיל 6', badge: 'WebGL 3D', model: 'tank', desc: 'נהיגה תלת-ממדית בטנק המבצעים של הרבי בכביש 3 נתיבים, איסוף מצוות והתחמקות ממכשולים.', url: 'games/wheels.html' },
+      { id: 'flight770', category: 'הרפתקאות ופעולה בתלת-ממד', title: 'טייסת 770 — סימולטור טיסה', tag: 'סימולטור טיסה 3D', age: 'מגיל 7', badge: 'תלת-ממד מלא', model: 'flight', desc: 'סימולטור טיסה תלת-ממדי עם מסוקים, מטוסים, משימות אוויריות ופקדי טיסה.', url: 'games/flight-simulator-770.html' }
     ];
 
     function applyConfigToUI() {
@@ -317,6 +360,20 @@
       document.getElementById('headerTitleText').textContent = cfg.siteTitle + ' 3D';
       document.getElementById('headerSubText').textContent = cfg.siteSubtitle;
       document.getElementById('trackName').textContent = cfg.mashiachName;
+    }
+
+    function verifySitePin() {
+      const entered = document.getElementById('sitePinInput').value.trim();
+      const cfg = HY_CONFIG.get();
+      const expected = String(cfg.sitePin || cfg.defaultPin || '770');
+      if (entered === expected) {
+        document.getElementById('sitePinError').textContent = '';
+        document.getElementById('siteGate').style.display = 'none';
+        document.getElementById('sitePinInput').value = '';
+      } else {
+        document.getElementById('sitePinError').textContent = 'הקוד שגוי. נסה שוב.';
+        document.getElementById('sitePinInput').focus();
+      }
     }
 
     function enterPortal() {
@@ -338,7 +395,7 @@
     function verifyAdminPin() {
       const entered = document.getElementById('adminPinInput').value.trim();
       const cfg = HY_CONFIG.get();
-      if (entered === cfg.pin) {
+      if (entered === String(cfg.adminPin || cfg.pin || '770')) {
         closeAdminAuth();
         openAdminPanel();
       } else {
@@ -351,7 +408,8 @@
       document.getElementById('cfgMashiachName').value = cfg.mashiachName;
       document.getElementById('cfgYechiName').value = cfg.yechiName;
       document.getElementById('cfgSiteTitle').value = cfg.siteTitle;
-      document.getElementById('cfgNewPin').value = cfg.pin;
+      document.getElementById('cfgNewPin').value = cfg.adminPin || cfg.pin || '770';
+      document.getElementById('cfgSitePin').value = cfg.sitePin || cfg.defaultPin || '770';
       document.getElementById('uploadStatus').textContent = '';
 
       document.getElementById('adminGamesToggles').innerHTML = GAMES.map(g => `
@@ -379,7 +437,9 @@
       cfg.yechiName = document.getElementById('cfgYechiName').value.trim() || cfg.yechiName;
       cfg.siteTitle = document.getElementById('cfgSiteTitle').value.trim() || cfg.siteTitle;
       const newPin = document.getElementById('cfgNewPin').value.trim();
-      if (newPin) cfg.pin = newPin;
+      if (newPin) { cfg.pin = newPin; cfg.adminPin = newPin; }
+      const newSitePin = document.getElementById('cfgSitePin').value.trim();
+      if (newSitePin) cfg.sitePin = newSitePin;
 
       GAMES.forEach(g => {
         const el = document.getElementById('chk_' + g.id);
@@ -458,6 +518,30 @@
       } else if (modelType === 'b770') {
         mesh = HY3D.create770Building();
         mesh.scale.set(0.42, 0.42, 0.42);
+      } else if (modelType === 'flight') {
+        mesh = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.55, roughness: 0.28 });
+        const wingMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.35, roughness: 0.3 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.25 });
+        const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 2.9, 16), bodyMat);
+        fuselage.rotation.x = Math.PI / 2;
+        mesh.add(fuselage);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 0.78), wingMat);
+        wing.position.z = 0.15;
+        mesh.add(wing);
+        const tailWing = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.09, 0.42), goldMat);
+        tailWing.position.set(0, 0.05, 1.18);
+        mesh.add(tailWing);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.48), wingMat);
+        fin.position.set(0, 0.3, 1.15);
+        mesh.add(fin);
+        const propeller = new THREE.Group();
+        const bladeA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.1), goldMat);
+        const bladeB = bladeA.clone(); bladeB.rotation.z = Math.PI / 2;
+        propeller.add(bladeA, bladeB); propeller.position.z = -1.52; mesh.add(propeller);
+        mesh.rotation.y = -0.38;
+        mesh.position.y = 1.05;
+        extraAnim = (t) => { propeller.rotation.z += 0.22; mesh.position.y = 1.05 + Math.sin(t * 2.1) * 0.08; };
       } else if (modelType === 'globe') {
         mesh = new THREE.Group();
         const earth = new THREE.Mesh(
@@ -678,6 +762,12 @@
       animateAll();
     }
 
+    document.getElementById('sitePinInput').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') verifySitePin();
+    });
+    document.getElementById('adminPinInput').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') verifyAdminPin();
+    });
     applyConfigToUI();
     renderPortal();
     initSplashAndHero3D();
