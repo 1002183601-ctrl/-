@@ -4,12 +4,15 @@
     siteTitle: 'הבן יקיר ',
     subtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
     adminPin: '770',
+    sitePin: '770',
     pin: '770',
     defaultPin: '770',
     mashiachName: 'הרבי שליט״א מלך המשיח',
     yechiName: 'יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד',
     yechiText: 'יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד',
     enableMusic: true,
+    siteSubtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
+    theme: 'royal', motion: 'full', showHero: true, cardEffects: true, difficulty: 'normal', welcomeMessage: '',
     enabledGames: {}
   };
   if (!window.HY_CONFIG || typeof window.HY_CONFIG.get !== 'function') {

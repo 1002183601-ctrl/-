@@ -130,6 +130,19 @@
     z-index: 35; opacity: 0; transition: opacity 0.2s; pointer-events: none;
   }
   #toastMsg.show { opacity: 1; }
+  .flight-btn, .drop-btn, .btn-ui, .primary-launch-btn { transition: transform .16s ease, filter .16s ease, box-shadow .16s ease; }
+  .flight-btn:hover, .drop-btn:hover, .btn-ui:hover, .primary-launch-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .flight-btn:active, .drop-btn:active { transform: scale(.96); }
+  .flight-status-strip { position:absolute; bottom:125px; left:50%; transform:translateX(-50%); z-index:21; display:flex; gap:8px; flex-wrap:wrap; justify-content:center; pointer-events:none; }
+  .flight-status-chip { padding:5px 10px; border:1px solid #38bdf8; border-radius:99px; background:#020617d9; color:#e0f2fe; font-size:10px; font-weight:900; box-shadow:0 4px 16px #0008; }
+  .pause-overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#020617aa; z-index:38; backdrop-filter:blur(5px); }
+  .pause-overlay.open { display:flex; }
+  .pause-card { background:#0f172a; border:2px solid #facc15; border-radius:20px; padding:28px; text-align:center; box-shadow:0 20px 60px #000b; }
+  .mission-progress { height:6px; background:#1e293b; border-radius:99px; overflow:hidden; margin-top:8px; }
+  .mission-progress > span { display:block; height:100%; width:0; background:linear-gradient(90deg,#38bdf8,#facc15); transition:width .3s ease; }
+  @media(max-width:700px) { .flight-mission-box { max-width:calc(100% - 24px); top:8px; left:8px; padding:7px 10px; } .fm-desc {font-size:10px;} .radar-card {top:auto; bottom:150px; right:8px; transform:scale(.78); transform-origin:bottom right;} .avionics-panel {bottom:5px; padding:6px; gap:5px;} .gauge-box {min-width:57px;padding:3px 5px;} .gauge-val{font-size:13px;} .flight-status-strip{bottom:115px;} }
+  @media(prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important;} }
+
 </style>
 </head>
 <body>
@@ -142,9 +155,11 @@
       <div class="pill"><span>כלי טיס:</span><strong id="hudAircraftName">מסוק חב"ד 770</strong></div>
       <div class="pill"><span>משימות שהושלמו:</span><strong id="hudCompleted">0 / 6</strong></div>
       <div class="pill"><span>ניקוד טייס:</span><strong id="hudPoints">0</strong></div>
+      <div class="pill"><span>שיא אישי:</span><strong id="hudBest">0</strong></div>
       <div class="pill"><span>מצלמה [V]:</span><strong id="hudCamMode">מבט מרדף</strong></div>
     </div>
     <div style="display:flex;gap:6px;">
+      <button class="btn-ui" onclick="togglePause()" id="pauseBtn">⏸ השהה</button>
       <button class="btn-ui" onclick="cycleCameraMode()">🎥 החלף מצלמה [V]</button>
       <button class="btn-ui" style="border-color:#facc15;" onclick="openHangarModal()">🛫 האנגר / החלף מטוס</button>
     </div>
@@ -156,7 +171,7 @@
       <div class="fm-badge" id="fmBadge">משימה אווירית 1 מתוך 6</div>
       <div class="fm-title" id="fmTitle">המראה ממנחת 770 ומעבר בשער האור</div>
       <div class="fm-desc" id="fmDesc">הגבר מצערת (W) כדי להמריא לאוויר וטוס דרך טבעת האור הזוהרת מעל שדרת איסטרן פארקוויי!</div>
-      <div class="fm-status" id="fmStatus">📍 מרחק ליעד: 0 מ' | גובה נדרש: 120 רגל</div>
+      <div class="fm-status" id="fmStatus">📍 מרחק ליעד: 0 מ' | גובה נדרש: 120 רגל</div><div class="mission-progress"><span id="missionProgressBar"></span></div>
     </div>
 
     <!-- מכ"ם ניווט אווירי -->
@@ -166,6 +181,8 @@
     </div>
 
     <div id="toastMsg"></div>
+    <div class="flight-status-strip"><span class="flight-status-chip" id="flightWeather">☀️ ראות טובה</span><span class="flight-status-chip" id="flightDifficulty">רמת קושי: רגיל</span><span class="flight-status-chip">W/S מצערת · חצים ניווט · V מצלמה</span></div>
+    <div class="pause-overlay" id="pauseOverlay"><div class="pause-card"><div style="font-size:42px;">⏸️</div><h2 style="color:#facc15;margin:8px 0;">הטיסה מושהית</h2><p style="color:#cbd5e1;">הכלי נשאר במקומו. אפשר להמשיך כשמוכנים.</p><button class="primary-launch-btn" onclick="togglePause()">▶ המשך טיסה</button></div></div>
 
     <!-- לוח מכשירי טיסה ופקדים -->
     <div class="avionics-panel">
@@ -457,8 +474,13 @@
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
 
-    const fuselage = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.55, 6.4), whiteMat);
-    fuselage.position.set(0, 1.35, 0.2);
+    const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.92, 6.6, 18), whiteMat);
+    fuselage.rotation.x = Math.PI / 2;
+    fuselage.position.set(0, 1.35, 0.15);
+    const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.8, 18), blueMat);
+    noseCone.rotation.x = -Math.PI / 2; noseCone.position.set(0, 1.35, -4.0);
+    const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.78, 16, 12), new THREE.MeshStandardMaterial({color:0x7dd3fc, metalness:.35, roughness:.12, transparent:true, opacity:.78}));
+    cockpit.scale.set(.92,.52,1.55); cockpit.position.set(0,2.05,-1.15);
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.35, 6.45), blueMat);
     stripe.position.set(0, 1.25, 0.2);
 
@@ -479,13 +501,21 @@
       plane.add(wheel);
     });
 
+    const enginePods = [];
+    [-3.0, 3.0].forEach(ex => {
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,2.1,14), blueMat);
+      pod.rotation.x = Math.PI/2; pod.position.set(ex,1.58,-.35); plane.add(pod);
+      const prop = new THREE.Group(); prop.position.set(ex,1.58,-1.48);
+      const bladeA = new THREE.Mesh(new THREE.BoxGeometry(.12,1.45,.12),darkMat);
+      const bladeB = new THREE.Mesh(new THREE.BoxGeometry(1.45,.12,.12),darkMat); prop.add(bladeA,bladeB); plane.add(prop); enginePods.push(prop);
+    });
     const propGroup = new THREE.Group();
-    propGroup.position.set(0, 1.35, -3.15);
+    propGroup.position.set(0, 1.35, -4.7);
     const propBlade = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.08), darkMat);
     propGroup.add(propBlade);
 
-    plane.add(fuselage, stripe, wingTips, wings, hStab, vStab, propGroup);
-    plane.userData = { propGroup };
+    plane.add(fuselage, noseCone, cockpit, stripe, wingTips, wings, hStab, vStab, propGroup);
+    plane.userData = { propGroup, enginePods };
     return plane;
   }
 
@@ -516,7 +546,7 @@
   function dropSupplyCrate() {
     if (flight.y < 8) {
       showToast('⚠️ עליך להמריא לגובה של לפחות 25 רגל כדי להצניח חבילת אספקה!');
-      return;
+      return false;
     }
     const crateGrp = new THREE.Group();
     const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
@@ -530,6 +560,7 @@
     scene.add(crateGrp);
     parachutes.push({ mesh: crateGrp, x: flight.x, y: flight.y - 1.5, z: flight.z });
     showToast('🪂 חבילת אספקה ושבת קודש הוצנחה מהמטוס!');
+    return true;
   }
 
   const FLIGHT_MISSIONS = [
@@ -606,11 +637,16 @@
   }
 
   function advanceFlightMission() {
-    pilotScore += 500;
+    const bonus = Math.round(500 * (difficultyMode === 'hard' ? 1.5 : difficultyMode === 'easy' ? 0.8 : 1));
+    pilotScore += bonus;
     const completedTotal = missionIdx + 1;
+    const best = Math.max(pilotScore, Number(localStorage.getItem('flight770_best') || 0));
+    localStorage.setItem('flight770_best', String(best));
+    document.getElementById('hudBest').textContent = best;
     document.getElementById('hudCompleted').textContent = `${completedTotal} / 6`;
     document.getElementById('hudPoints').textContent = pilotScore;
-    showToast(`🏆 כל הכבוד טייס! המשימה הושלמה בהצלחה! (+500 נקודות)`);
+    document.getElementById('missionProgressBar').style.width = `${(completedTotal / FLIGHT_MISSIONS.length) * 100}%`;
+    showToast(`🏆 כל הכבוד טייס! המשימה הושלמה בהצלחה! (+${bonus} נקודות)`);
 
     if (missionIdx + 1 >= FLIGHT_MISSIONS.length) {
       showToast('👑 השלמת את כל 6 משימות הטיסה של טייסת 770! מתחיל סבב חדש!');
@@ -622,17 +658,11 @@
 
   function triggerAirAction() {
     const m = FLIGHT_MISSIONS[missionIdx];
-    if (m.type === 'DROP') {
-      dropSupplyCrate();
-      const horizDist = Math.hypot(flight.x - m.x, flight.z - m.z);
-      if (horizDist <= m.radius + 10) {
-        advanceFlightMission();
-      } else {
-        showToast('החבילה הוצנחה, אך רחוק מדי מהמטרה — התקרב לעיגול הירוק!');
-      }
-    } else {
-      dropSupplyCrate();
-    }
+    if (m.type !== 'DROP') { showToast('ℹ️ במשימה הזו יש לעבור דרך שער האור או לנחות ביעד.'); return; }
+    const horizDist = Math.hypot(flight.x - m.x, flight.z - m.z);
+    if (horizDist > m.radius + 10) { showToast('🎯 התקרב לסימון הירוק במכ״ם לפני ההצנחה.'); return; }
+    if (flight.y < 8) { dropSupplyCrate(); return; }
+    if (dropSupplyCrate()) advanceFlightMission();
   }
 
   function openHangarModal() {
@@ -694,6 +724,7 @@
     }
   });
 
+  window.addEventListener('blur', () => { Object.keys(ctrl).forEach(k => ctrl[k] = false); });
   window.addEventListener('keyup', e => {
     if (e.key === 'w' || e.key === 'W') ctrl.thrUp = false;
     if (e.key === 's' || e.key === 'S') ctrl.thrDown = false;
@@ -774,18 +805,30 @@
     document.getElementById('radarHeadingText').textContent = `כיוון: ${String(Math.round(deg)).padStart(3, '0')}°`;
   }
 
+  const difficultyMode = (() => { try { return localStorage.getItem('hy_site_config') ? (JSON.parse(localStorage.getItem('hy_site_config')).difficulty || 'normal') : 'normal'; } catch(e) { return 'normal'; } })();
+  let paused = false;
+  document.getElementById('flightDifficulty').textContent = `רמת קושי: ${difficultyMode === 'easy' ? 'קל' : difficultyMode === 'hard' ? 'מאתגר' : 'רגיל'}`;
+  document.getElementById('hudBest').textContent = Number(localStorage.getItem('flight770_best') || 0);
+  function togglePause() {
+    paused = !paused;
+    document.getElementById('pauseOverlay').classList.toggle('open', paused);
+    document.getElementById('pauseBtn').textContent = paused ? '▶ המשך' : '⏸ השהה';
+  }
+
   let lastFrame = performance.now();
   loadFlightMission(0);
 
   function simLoop(now) {
     requestAnimationFrame(simLoop);
-    const dt = Math.min((now - lastFrame) / 1000, 0.08);
+    const dt = Math.min((now - lastFrame) / 1000, 0.05);
     lastFrame = now;
+    if (paused) { renderer.render(scene, camera); return; }
 
     if (ctrl.thrUp) flight.throttle = Math.min(100, flight.throttle + 45 * dt);
     if (ctrl.thrDown) flight.throttle = Math.max(0, flight.throttle - 45 * dt);
 
-    const turnRate = selectedType === 'HELI' ? 1.55 : 1.15;
+    const diffFactor = difficultyMode === 'hard' ? 0.82 : difficultyMode === 'easy' ? 1.18 : 1;
+    const turnRate = (selectedType === 'HELI' ? 1.55 : 1.15) * diffFactor;
     if (ctrl.turnLeft) {
       flight.yaw += turnRate * dt;
       flight.roll = THREE.MathUtils.lerp(flight.roll, 0.42, 6 * dt);
@@ -818,7 +861,7 @@
       heliMesh.userData.mainRotor.rotation.y += rotorSpeed;
       heliMesh.userData.tailRotor.rotation.x += rotorSpeed * 1.6;
     } else {
-      const targetSpeed = (flight.throttle / 100) * 78;
+      const targetSpeed = (flight.throttle / 100) * (difficultyMode === 'hard' ? 92 : 78);
       flight.speed = THREE.MathUtils.lerp(flight.speed, targetSpeed, 1.4 * dt);
 
       if (ctrl.pitchUp) flight.pitch = THREE.MathUtils.lerp(flight.pitch, 0.34, 4 * dt);
@@ -831,6 +874,7 @@
       if (flight.y <= 0.25 && flight.pitch < 0) flight.pitch = 0;
 
       planeMesh.userData.propGroup.rotation.z += (0.2 + (flight.throttle / 100)) * 38 * dt;
+      if (planeMesh.userData.enginePods) planeMesh.userData.enginePods.forEach((prop, i) => prop.rotation.z += (0.2 + flight.throttle / 100) * (i ? -1 : 1) * 42 * dt);
     }
 
     const forwardX = -Math.sin(flight.yaw);
@@ -896,6 +940,9 @@
       camera.lookAt(flight.x, flight.y, flight.z);
     }
 
+    waypointGroup.rotation.y += dt * 0.35;
+    torusRing.scale.setScalar(1 + Math.sin(now * 0.004) * 0.07);
+    cloudGroup.position.x = Math.sin(now * 0.000035) * 8;
     renderer.render(scene, camera);
   }
   requestAnimationFrame(simLoop);
