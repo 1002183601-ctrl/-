@@ -172,7 +172,7 @@
 
     .admin-box {
       background: #ffffff; border: 4px solid #7e22ce; border-radius: 22px;
-      max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto;
+      max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto;
       padding: 22px; text-align: right; box-shadow: 0 12px 40px rgba(0,0,0,0.5);
     }
     .admin-section {
@@ -206,6 +206,28 @@
     #siteGate .gate-admin { background:#7e22ce; color:white; }
     #siteGate .gate-error { min-height:18px; color:#dc2626; font-size:12px; font-weight:900; }
     .flight-preview-frame { display:none; }
+    /* מערכת אנימציות אחידה לפורטל */
+    :root { --hy-motion: 1; }
+    body.hy-motion-soft { --hy-motion: .45; }
+    body.hy-motion-off *, body.hy-motion-off *::before, body.hy-motion-off *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    @keyframes hy-rise-in { from { opacity:0; transform:translateY(18px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @keyframes hy-soft-glow { 0%,100% { box-shadow:0 0 0 rgba(250,204,21,0); } 50% { box-shadow:0 0 24px rgba(250,204,21,.18); } }
+    @keyframes hy-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+    .game-card { animation: hy-rise-in .55s both; transition: transform calc(.24s * var(--hy-motion)) ease, box-shadow calc(.24s * var(--hy-motion)) ease, border-color calc(.24s * var(--hy-motion)) ease; }
+    .game-card:nth-child(2n) { animation-delay:.06s; }
+    .game-card:nth-child(3n) { animation-delay:.12s; }
+    .cat-pill { animation:hy-soft-glow 4s ease-in-out infinite; }
+    .splash-card { animation:hy-rise-in .8s both; }
+    .play-btn { transition:transform .18s ease, filter .18s ease, box-shadow .18s ease; }
+    .play-btn:hover { transform:translateY(-2px) scale(1.025); filter:brightness(1.1); box-shadow:0 8px 22px #0003; }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+    body.hy-no-card-effects .game-card:hover { transform:none !important; box-shadow:none !important; }
+    .admin-section { transition: border-color .2s ease, box-shadow .2s ease; }
+    .admin-section:focus-within { border-color:#a78bfa; box-shadow:0 0 0 3px #a78bfa22; }
+    body.hy-theme-night { background:#020617 !important; }
+    body.hy-theme-bright .cat-pill { background:linear-gradient(90deg,#fef08a,#86efac,#7dd3fc) !important; color:#172554 !important; }
+    #hero3DContainer.hy-hidden { display:none !important; }
+
 
   </style>
 </head>
@@ -339,6 +361,39 @@
         <input id="cfgNewPin" type="password" class="admin-inp" placeholder="קוד מנהל חדש" />
       </div>
 
+      <div class="admin-section">
+        <h4 style="margin:0 0 8px;color:#0f172a;">🪄 עיצוב וחוויית משתמש</h4>
+        <label style="font-size:12px;font-weight:900;">כותרת משנה:</label>
+        <input id="cfgSiteSubtitle" class="admin-inp" placeholder="תיאור קצר שמופיע בראש האתר" />
+        <label style="font-size:12px;font-weight:900;">ערכת צבעים:</label>
+        <select id="cfgTheme" class="admin-inp"><option value="royal">כחול וזהב — מלכותי</option><option value="night">לילה — כחול כהה</option><option value="bright">צבעוני ובהיר</option></select>
+        <label style="font-size:12px;font-weight:900;">עוצמת אנימציות:</label>
+        <select id="cfgMotion" class="admin-inp"><option value="full">מלאות ומרשימות</option><option value="soft">עדינות</option><option value="off">ללא אנימציות תנועה</option></select>
+        <label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:900;"><input id="cfgShowHero" type="checkbox" /> הצגת אזור התלת־ממד הראשי</label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:900;"><input id="cfgCardEffects" type="checkbox" /> אפקטי מעבר וריחוף בכרטיסי המשחקים</label>
+      </div>
+
+      <div class="admin-section">
+        <h4 style="margin:0 0 8px;color:#0f172a;">🎮 הגדרות משחקים כלליות</h4>
+        <label style="font-size:12px;font-weight:900;">רמת קושי ברירת מחדל:</label>
+        <select id="cfgDifficulty" class="admin-inp"><option value="easy">קל — מתאים למתחילים</option><option value="normal">רגיל</option><option value="hard">מאתגר</option></select>
+        <label style="font-size:12px;font-weight:900;">הודעת פתיחה באתר:</label>
+        <input id="cfgWelcome" class="admin-inp" placeholder="הודעה קצרה שתופיע בכניסה (לא חובה)" />
+        <label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:900;"><input id="cfgMusicEnabled" type="checkbox" /> הפעלת מוזיקה באתר</label>
+      </div>
+
+      <div class="admin-section">
+        <h4 style="margin:0 0 8px;color:#0f172a;">🧰 תחזוקה וכלים</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="hdr-btn" onclick="exportSiteSettings()">⬇️ גיבוי הגדרות</button>
+          <button type="button" class="hdr-btn" onclick="document.getElementById('cfgImportFile').click()">⬆️ שחזור גיבוי</button>
+          <button type="button" class="hdr-btn" onclick="previewSiteSettings()">👁️ תצוגה מקדימה</button>
+          <button type="button" class="hdr-btn" onclick="resetSiteSettings()" style="color:#b91c1c;">↩️ איפוס הגדרות</button>
+          <input id="cfgImportFile" type="file" accept="application/json" style="display:none" onchange="importSiteSettings(this)" />
+        </div>
+        <p id="adminToolsStatus" style="font-size:11px;color:#64748b;margin:8px 0 0;">ההגדרות נשמרות בדפדפן שבו בוצע השינוי.</p>
+      </div>
+
       <button class="play-btn" onclick="saveAdminSettings()" style="width:100%;padding:11px;font-size:14px;background:#16a34a;color:#fff;">💾 שמור את כל הגדרות המנהל</button>
     </div>
   </div>
@@ -360,6 +415,7 @@
       document.getElementById('headerTitleText').textContent = cfg.siteTitle + ' 3D';
       document.getElementById('headerSubText').textContent = cfg.siteSubtitle;
       document.getElementById('trackName').textContent = cfg.mashiachName;
+      applyVisualSettings();
     }
 
     function verifySitePin() {
@@ -410,6 +466,14 @@
       document.getElementById('cfgSiteTitle').value = cfg.siteTitle;
       document.getElementById('cfgNewPin').value = cfg.adminPin || cfg.pin || '770';
       document.getElementById('cfgSitePin').value = cfg.sitePin || cfg.defaultPin || '770';
+      document.getElementById('cfgSiteSubtitle').value = cfg.siteSubtitle || cfg.subtitle || '';
+      document.getElementById('cfgTheme').value = cfg.theme || 'royal';
+      document.getElementById('cfgMotion').value = cfg.motion || 'full';
+      document.getElementById('cfgShowHero').checked = cfg.showHero !== false;
+      document.getElementById('cfgCardEffects').checked = cfg.cardEffects !== false;
+      document.getElementById('cfgDifficulty').value = cfg.difficulty || 'normal';
+      document.getElementById('cfgWelcome').value = cfg.welcomeMessage || '';
+      document.getElementById('cfgMusicEnabled').checked = cfg.enableMusic !== false;
       document.getElementById('uploadStatus').textContent = '';
 
       document.getElementById('adminGamesToggles').innerHTML = GAMES.map(g => `
@@ -431,6 +495,42 @@
       ChabadAudio.start(idx);
     }
 
+    function applyVisualSettings() {
+      const cfg = HY_CONFIG.get();
+      document.body.classList.toggle('hy-motion-soft', cfg.motion === 'soft');
+      document.body.classList.toggle('hy-motion-off', cfg.motion === 'off');
+      document.body.classList.toggle('hy-no-card-effects', cfg.cardEffects === false);
+      document.body.classList.toggle('hy-theme-night', cfg.theme === 'night');
+      document.body.classList.toggle('hy-theme-bright', cfg.theme === 'bright');
+      const hero = document.getElementById('hero3DContainer');
+      if (hero) hero.classList.toggle('hy-hidden', cfg.showHero === false);
+    }
+    function exportSiteSettings() {
+      const blob = new Blob([JSON.stringify(HY_CONFIG.get(), null, 2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hen-yakir-settings.json'; a.click(); URL.revokeObjectURL(a.href);
+      document.getElementById('adminToolsStatus').textContent = 'קובץ הגיבוי הורד למחשב.';
+    }
+    function importSiteSettings(input) {
+      const file = input.files && input.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { try { const imported = JSON.parse(reader.result); const current = HY_CONFIG.get(); HY_CONFIG.save({...current, ...imported}); applyConfigToUI(); applyVisualSettings(); renderPortal(); document.getElementById('adminToolsStatus').textContent = 'הגיבוי נטען בהצלחה. מומלץ לבדוק את ההגדרות.'; openAdminPanel(); } catch(e) { document.getElementById('adminToolsStatus').textContent = 'קובץ הגיבוי אינו תקין.'; } };
+      reader.readAsText(file); input.value = '';
+    }
+    function resetSiteSettings() {
+      if (!confirm('לאפס את כל הגדרות האתר לברירת המחדל?')) return;
+      localStorage.removeItem('hy_site_config'); applyConfigToUI(); applyVisualSettings(); renderPortal(); openAdminPanel();
+      document.getElementById('adminToolsStatus').textContent = 'ההגדרות אופסו. קבצי המוזיקה אינם נמחקים.';
+    }
+    function previewSiteSettings() {
+      const cfg = HY_CONFIG.get();
+      cfg.siteTitle = document.getElementById('cfgSiteTitle').value.trim() || cfg.siteTitle;
+      cfg.siteSubtitle = document.getElementById('cfgSiteSubtitle').value.trim() || cfg.siteSubtitle;
+      cfg.theme = document.getElementById('cfgTheme').value; cfg.motion = document.getElementById('cfgMotion').value;
+      cfg.showHero = document.getElementById('cfgShowHero').checked; cfg.cardEffects = document.getElementById('cfgCardEffects').checked;
+      HY_CONFIG.save(cfg); applyConfigToUI(); applyVisualSettings(); renderPortal();
+      document.getElementById('adminToolsStatus').textContent = 'התצוגה המקדימה פעילה. לחץ שמירה כדי להשאיר את השינויים.';
+    }
+
     function saveAdminSettings() {
       const cfg = HY_CONFIG.get();
       cfg.mashiachName = document.getElementById('cfgMashiachName').value.trim() || cfg.mashiachName;
@@ -446,6 +546,15 @@
         if (el) cfg.enabledGames[g.id] = el.checked;
       });
 
+      cfg.siteSubtitle = document.getElementById('cfgSiteSubtitle').value.trim() || cfg.siteSubtitle || cfg.subtitle;
+      cfg.subtitle = cfg.siteSubtitle;
+      cfg.theme = document.getElementById('cfgTheme').value;
+      cfg.motion = document.getElementById('cfgMotion').value;
+      cfg.showHero = document.getElementById('cfgShowHero').checked;
+      cfg.cardEffects = document.getElementById('cfgCardEffects').checked;
+      cfg.difficulty = document.getElementById('cfgDifficulty').value;
+      cfg.welcomeMessage = document.getElementById('cfgWelcome').value.trim();
+      cfg.enableMusic = document.getElementById('cfgMusicEnabled').checked;
       HY_CONFIG.save(cfg);
       applyConfigToUI();
       renderPortal();
@@ -587,8 +696,8 @@
       function anim() {
         requestAnimationFrame(anim);
         const t = Date.now() * 0.001;
-        mesh.rotation.y += 0.016;
-        if (extraAnim) extraAnim(t);
+        const motion = HY_CONFIG.get().motion || 'full';
+        if (motion !== 'off') { mesh.rotation.y += motion === 'soft' ? 0.006 : 0.016; if (extraAnim) extraAnim(t); }
         renderer.render(scene, camera);
       }
       anim();
@@ -718,23 +827,26 @@
       function animateAll() {
         requestAnimationFrame(animateAll);
         const t = Date.now() * 0.001;
+        const motion = HY_CONFIG.get().motion || 'full';
+        if (motion === 'off') { sRen.render(sScene, sCam); hRen.render(hScene, hCam); return; }
+        const motionScale = motion === 'soft' ? 0.4 : 1;
 
-        tefillin3D.rotation.y += 0.015;
+        tefillin3D.rotation.y += 0.015 * motionScale;
         tefillin3D.position.y = 1.8 + Math.sin(t * 2) * 0.25;
-        tank3D.rotation.y -= 0.012;
+        tank3D.rotation.y -= 0.012 * motionScale;
         if (tank3D.userData.wheels) tank3D.userData.wheels.forEach(w => w.rotation.x += 0.05);
         HY3D.animateCharacter(splashChar, t, 'wave');
         sRen.render(sScene, sCam);
 
         // הנפשת טנק המבצעים וגלגליו
-        heroTank.position.x += 0.085;
+        heroTank.position.x += 0.085 * motionScale;
         heroTank.position.y = 0.08 + Math.abs(Math.sin(t * 14)) * 0.04;
         if (heroTank.userData.wheels) heroTank.userData.wheels.forEach(w => w.rotation.x += 0.18);
         if (heroTank.position.x > 16) heroTank.position.x = -16;
 
         // הנפשת דמויות, עצים ועננים
         HY3D.animateCharacter(chabadnik, t, 'wave');
-        walker.position.x += 0.045;
+        walker.position.x += 0.045 * motionScale;
         if (walker.position.x > 12) walker.position.x = -12;
         HY3D.animateCharacter(walker, t, 'walk', t * 9);
 
@@ -742,12 +854,12 @@
           if (tr.userData.foliage) tr.userData.foliage.rotation.z = Math.sin(t * 1.6 + i) * 0.05;
         });
         clouds.forEach(cl => {
-          cl.position.x += 0.015;
+          cl.position.x += 0.015 * motionScale;
           if (cl.position.x > 20) cl.position.x = -20;
         });
 
         // תנועת מצלמה קולנועית עדינה
-        hCam.position.x = Math.sin(t * 0.35) * 1.8;
+        hCam.position.x = Math.sin(t * 0.35) * 1.8 * motionScale;
         hCam.lookAt(0, 2.2, 0);
 
         burstTimer += 0.016;
