@@ -329,8 +329,7 @@ window.ChabadAudio = (function() {
         <div style="display:inline-block;background:#facc15;color:#0f172a;font-weight:900;font-size:12px;padding:3px 14px;border-radius:99px;margin-bottom:8px;">
           יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד
         </div>
-        <h2 style="margin:4px 0 8px;color:#facc15;font-size:1.5rem;">${document.title || 'הבן יקיר'}</h2>
-        <p style="margin:0 0 18px;color:#e2e8f0;font-size:0.95rem;line-height:1.55;">
+     
        // === לוגו "הבן יקיר" בלשונית + מצב חלון גמיש (יציאה ממסך מלא משאירה את המשחק פתוח) ===
 (function initLogoAndFlexibleFullscreen() {
   const isInsideGames = window.location.pathname.includes('/games/');
