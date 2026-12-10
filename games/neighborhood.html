@@ -314,7 +314,7 @@
           </div>
           <div>
             <label for="preMatchMinutesInput" style="display:block;font-size:11.5px;font-weight:900;color:#4ade80;margin-bottom:4px;">
-              ⏱️ זמן משחק בדקות (מסתנכרן לשני!):
+              ⏱️ זמן משחק בדקות:
             </label>
             <div style="display:flex;gap:5px;">
               <input id="preMatchMinutesInput" type="number" min="1" max="30" value="3"
@@ -349,7 +349,7 @@
             <div>
               <div class="m-icon">🌍</div>
               <div class="m-title">2. מישהו מהעולם (אונליין חי)</div>
-              <div class="m-desc">התאמה אוטומטית מול שחקן מחובר בעולם — הזמן שקבעת מסתנכרן גם אצלו!</div>
+              <div class="m-desc">התאמה אוטומטית מול שחקן מחובר בעולם.</div>
             </div>
             <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#38bdf8;">🌐 חפש שחקן מהעולם</div>
           </div>
@@ -359,7 +359,7 @@
             <div>
               <div class="m-icon">🔑</div>
               <div class="m-title">3. חדר אישי עם זמן (1 נגד 1)</div>
-              <div class="m-desc">פתח חדר אישי עם קוד גישה והזמן שבחרת (<span class="chosenMinLabel">3</span> דק') או הצטרף לחבר!</div>
+              <div class="m-desc">מי שפותח את החדר קובע את הזמן. מי שמצטרף רק מזין קוד.</div>
             </div>
             <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#fde047;">⚙️ פתח / הצטרף לחדר אישי</div>
           </div>
@@ -369,7 +369,7 @@
             <div>
               <div class="m-icon">👥⚔️👥</div>
               <div class="m-title">4. זוג על זוג (2 נגד 2 קבוצתי)</div>
-              <div class="m-desc">בחר קבוצה ("יחי המלך" מול "צבאות השם"), התחבר עם שותפים וצברו ניקוד קבוצתי יחד!</div>
+              <div class="m-desc">בחר קבוצה ("יחי המלך" מול "צבאות השם"). מי שפותח את החדר קובע את הזמן, מי שמצטרף רק מזין קוד.</div>
             </div>
             <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#f472b6;">🔥 כנס לתחרות זוג על זוג</div>
           </div>
@@ -450,21 +450,21 @@
           </div>
         </div>
 
-        <!-- קוד החדר האישי + הזמן שקבעת שיסתנכרן אוטומטית לשחקן השני -->
+        <!-- פתיחת חדר: המארח קובע את הזמן -->
         <div style="background:#14532d;border:2px solid #4ade80;border-radius:14px;padding:10px 12px;margin-bottom:10px;">
-          <div style="font-size:11.5px;color:#bbf7d0;font-weight:800;">🔑 קוד החדר האישי שלך (הזמן שקבעת <strong id="syncTimeBanner">3 דקות</strong> יוחל אוטומטית גם אצל החבר!):</div>
+          <div style="font-size:12px;color:#bbf7d0;font-weight:900;">פתיחת חדר (<strong id="syncTimeBanner">3 דקות</strong>): שלח לחבר את הקוד</div>
           <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
-            <span id="modalPersonalCode" style="font-size:21px;font-weight:900;letter-spacing:2px;color:#ffffff;background:#052e16;padding:3px 14px;border-radius:10px;border:1.5px solid #4ade80;">----</span>
+            <span id="modalPersonalCode" style="font-size:21px;font-weight:900;letter-spacing:2px;color:#ffffff;background:#052e16;padding:3px 14px;border-radius:10px;border:1.5px solid #4ade80;direction:ltr;">----</span>
             <button class="btn-sm" style="background:#facc15;color:#0f172a;padding:6px 12px;" onclick="copyPersonalAccessCode()">📋 העתק קוד</button>
           </div>
         </div>
 
-        <!-- הצטרפות לחדר אישי של חבר לפי קוד -->
+        <!-- הצטרפות: קוד בלבד -->
         <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
-          <div style="font-size:12px;font-weight:900;color:#fde047;margin-bottom:5px;">הצטרפות לחדר אישי / חדר זוג על זוג לפי קוד:</div>
+          <div style="font-size:12px;font-weight:900;color:#fde047;margin-bottom:5px;">הצטרפות לחדר של חבר:</div>
           <div style="display:flex;gap:6px;">
-            <input id="joinPeerInput" type="text" placeholder="הזן קוד חדר (למשל: 770-4829)..." style="flex:1;padding:8px 10px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;text-transform:uppercase;" />
-            <button class="btn-sm" style="background:#22c55e;color:#052e16;padding:7px 14px;font-size:12.5px;" onclick="connectWithAccessCode()">🔗 התחבר לחדר</button>
+            <input id="joinPeerInput" type="text" placeholder="770-4829" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;" />
+            <button class="btn-sm" style="background:#22c55e;color:#052e16;padding:7px 14px;font-size:12.5px;" onclick="connectWithAccessCode()">🔗 התחבר</button>
           </div>
         </div>
 
@@ -1431,8 +1431,6 @@
         type: 'HELLO',
         name: myPlayerName,
         code: PERSONAL_ACCESS_CODE,
-        duration: getChosenDurationSec(),
-        roomMode: currentRoomMode,
         team: document.getElementById('teamSelect').value
       });
     }
@@ -1543,6 +1541,10 @@
   let oppTeam = 'TZIVOT';
   let reconnectTimer = null;
 
+  // ===== שרת TURN: הדבק כאן את כתובת ה-API מהחשבון שלך (למשל Metered) =====
+  // 'https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY'
+  const TURN_API_URL = '';
+
   const PEER_CONFIG = {
     debug: 0,
     config: {
@@ -1553,6 +1555,15 @@
       ]
     }
   };
+
+  // מוסיף את שרתי ה-TURN לאותו מערך ש-PeerJS קורא בכל חיבור חדש
+  const iceReady = !TURN_API_URL ? Promise.resolve() : Promise.race([
+    fetch(TURN_API_URL)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(list => { PEER_CONFIG.config.iceServers.push(...list); })
+      .catch(e => console.warn('TURN load failed', e)),
+    new Promise(res => setTimeout(res, 5000))
+  ]);
 
   const localBus = ('BroadcastChannel' in window) ? new BroadcastChannel('hy770_multiplayer_bus') : null;
 
@@ -1566,6 +1577,7 @@
     const listeners = { open: [], data: [], close: [] };
     const adapter = {
       open: true,
+      isBus: true,
       peer: remoteCode,
       on(ev, fn) { if (listeners[ev]) listeners[ev].push(fn); },
       send(payload) { if (adapter.open) postBusMessage({ kind: 'DATA', to: remoteCode, payload }); },
@@ -1590,25 +1602,15 @@
       if (peerConn && peerConn.open) return;
       const adapter = createBusConnection(env.from);
       peerConn = adapter;
-      const syncedDur = env.duration || getChosenDurationSec();
-      const syncedMode = env.roomMode || currentRoomMode;
-      bindRealPeerConnection(adapter, env.name || env.from, syncedDur, syncedMode);
-      postBusMessage({
-        kind: 'CONNECT_ACK',
-        to: env.from,
-        name: myPlayerName || PERSONAL_ACCESS_CODE,
-        duration: syncedDur,
-        roomMode: syncedMode
-      });
+      bindRealPeerConnection(adapter, env.name || env.from, true, getChosenDurationSec(), currentRoomMode);
+      postBusMessage({ kind: 'CONNECT_ACK', to: env.from, name: myPlayerName || PERSONAL_ACCESS_CODE });
       setTimeout(() => adapter._emitOpen(), 10);
     } else if (env.kind === 'CONNECT_ACK') {
       if (peerConn && peerConn.open && peerConn.peer === env.from) return;
       if (peerConn && peerConn.close && peerConn.peer !== env.from) { try { peerConn.close(); } catch (e) {} }
       const adapter = createBusConnection(env.from);
       peerConn = adapter;
-      const syncedDur = env.duration || getChosenDurationSec();
-      const syncedMode = env.roomMode || currentRoomMode;
-      bindRealPeerConnection(adapter, env.name || env.from, syncedDur, syncedMode);
+      bindRealPeerConnection(adapter, env.name || env.from, false);
       setTimeout(() => adapter._emitOpen(), 10);
     } else if (env.kind === 'DATA') {
       if (peerConn && peerConn.open && peerConn.peer === env.from && peerConn._emitData) peerConn._emitData(env.payload);
@@ -1657,7 +1659,14 @@
     mainPeer.on('connection', conn => {
       if (peerConn && peerConn.open) { conn.close(); return; }
       peerConn = conn;
-      bindRealPeerConnection(conn, conn.peer || 'שחקן שהתחבר', getChosenDurationSec(), currentRoomMode);
+      bindRealPeerConnection(conn, conn.peer || 'שחקן שהתחבר', true, getChosenDurationSec(), currentRoomMode);
+    });
+
+    mainPeer.on('error', err => {
+      if (err.type === 'peer-unavailable' && !(peerConn && peerConn.open)) {
+        const el = document.getElementById('p2pStatusLine');
+        if (el) el.textContent = '❌ החדר לא נמצא. בדוק את הקוד וודא שהמארח השאיר את המשחק פתוח.';
+      }
     });
 
     mainPeer.on('disconnected', () => {
@@ -1689,44 +1698,64 @@
     if (!myPlayerName) setTimeout(() => document.getElementById('playerNameInput').focus(), 100);
   }
 
-  function connectWithAccessCode() {
+  function waitForMainPeer(timeoutMs = 10000) {
+    return new Promise(resolve => {
+      const started = Date.now();
+      (function check() {
+        initRealPeerNetwork();
+        if (mainPeer && mainPeer.open) return resolve(true);
+        if (Date.now() - started > timeoutMs) return resolve(false);
+        setTimeout(check, 250);
+      })();
+    });
+  }
+
+  function normalizeRoomCode(raw) {
+    let digits = (raw || '').replace(/\D/g, '');
+    if (digits.length === 7 && digits.startsWith('770')) digits = digits.slice(3);
+    return digits.length === 4 ? '770-' + digits : null;
+  }
+
+  let dialAttempt = 0;
+
+  async function connectWithAccessCode() {
     const validName = ensurePlayerNameBeforeConnect();
     if (!validName) return;
 
-    initRealPeerNetwork();
-    const raw = (document.getElementById('joinPeerInput').value || '').trim().toUpperCase();
-    const targetCode = raw.startsWith('770-') ? raw : ('770-' + raw);
-    if (targetCode.length < 6) {
-      showToast('נא להזין קוד חדר אישי תקין (למשל: 770-4829)');
-      return;
-    }
-    if (targetCode === PERSONAL_ACCESS_CODE) {
-      showToast('זהו קוד החדר האישי שלך! הזן את הקוד של החבר.');
-      return;
-    }
+    const targetCode = normalizeRoomCode(document.getElementById('joinPeerInput').value);
+    if (!targetCode) { showToast('נא להזין קוד חדר בן 4 ספרות (למשל: 770-4829)'); return; }
+    if (targetCode === PERSONAL_ACCESS_CODE) { showToast('זהו הקוד שלך! הזן את הקוד של החבר.'); return; }
+    if (peerConn && peerConn.open) return;
 
-    const durSec = getChosenDurationSec();
-    document.getElementById('p2pStatusLine').innerHTML = `🔄 מתחבר בזמן אמת לחדר <strong>${targetCode}</strong>...`;
-    postBusMessage({ kind: 'CONNECT_REQ', to: targetCode, name: validName, duration: durSec, roomMode: currentRoomMode });
+    const attempt = ++dialAttempt;
+    const status = document.getElementById('p2pStatusLine');
+    status.textContent = `🔄 מתחבר לחדר ${targetCode}...`;
+    postBusMessage({ kind: 'CONNECT_REQ', to: targetCode, name: validName });
 
-    const startCloudDial = () => {
-      if (peerConn && peerConn.open) return;
-      if (!mainPeer || mainPeer.destroyed) return;
-      const conn = mainPeer.connect(targetCode, { reliable: true });
-      if (!peerConn || !peerConn.open) {
-        peerConn = conn;
-        bindRealPeerConnection(conn, targetCode, durSec, currentRoomMode);
+    await iceReady;
+    const ready = await waitForMainPeer();
+    if (attempt !== dialAttempt || (peerConn && peerConn.open)) return;
+    if (!ready) { status.textContent = '❌ אין חיבור לשרת האיתות. בדוק את האינטרנט ונסה שוב.'; return; }
+
+    if (peerConn) { try { peerConn.close(); } catch (e) {} }
+    const conn = mainPeer.connect(targetCode, { reliable: true });
+    peerConn = conn;
+    bindRealPeerConnection(conn, targetCode, false);
+
+    setTimeout(() => {
+      if (peerConn === conn && !conn.open) {
+        conn.close();
+        peerConn = null;
+        status.textContent = '❌ החיבור לא נפתח. בדוק את הקוד ונסה שוב, או החלף רשת.';
       }
-    };
-
-    if (mainPeer && mainPeer.open) startCloudDial();
-    else if (mainPeer) mainPeer.once('open', startCloudDial);
+    }, 20000);
   }
 
   async function findRealGlobalPlayer() {
     const validName = ensurePlayerNameBeforeConnect();
     if (!validName) return;
 
+    await iceReady;
     initRealPeerNetwork();
     const btn = document.getElementById('publicMatchBtn');
     const waitBox = document.getElementById('lobbyWaitStatus');
@@ -1761,8 +1790,9 @@
         lobbyPeer = probe;
         document.getElementById('p2pStatusLine').textContent = '🟢 ממתין בלובי העולמי לשחקן שיצטרף...';
         probe.on('connection', conn => {
+          if (peerConn && peerConn.open) { conn.close(); return; }
           peerConn = conn;
-          bindRealPeerConnection(conn, 'שחקן מהלובי', durSec, currentRoomMode);
+          bindRealPeerConnection(conn, 'שחקן מהלובי', true, durSec, currentRoomMode);
         });
         resolve('HOSTING');
       });
@@ -1773,11 +1803,11 @@
         probe.destroy();
         if (err.type === 'unavailable-id' && mainPeer && mainPeer.open) {
           const conn = mainPeer.connect(slotId, { reliable: true });
-          const timeout = setTimeout(() => { conn.close(); resolve('FULL'); }, 3500);
+          const timeout = setTimeout(() => { conn.close(); resolve('FULL'); }, 10000);
           conn.on('open', () => {
             clearTimeout(timeout);
             peerConn = conn;
-            bindRealPeerConnection(conn, 'שחקן מהעולם', durSec, currentRoomMode);
+            bindRealPeerConnection(conn, 'שחקן מהעולם', false);
             resolve('CONNECTED');
           });
           conn.on('error', () => { clearTimeout(timeout); resolve('FULL'); });
@@ -1794,37 +1824,49 @@
     updateNetworkReadyStatus(Boolean(mainPeer && mainPeer.open));
   }
 
-  function bindRealPeerConnection(conn, fallbackName, roomDurationSec = 180, mode = '1v1') {
-    conn.on('open', () => {
+  // המארח (isHost) קובע את הזמן; המצטרף מתחיל רק כשמגיע ה-HELLO של המארח
+  function bindRealPeerConnection(conn, fallbackName, isHost, durationSec = 180, mode = '1v1') {
+    let started = false;
+    let opened = false;
+
+    const closeLobbyUI = () => {
       document.getElementById('lobbyWaitStatus').style.display = 'none';
       document.getElementById('onlineModal').classList.remove('open');
       document.getElementById('startMenuModal').classList.remove('open');
-      const displayMine = myPlayerName || `שליח (${PERSONAL_ACCESS_CODE})`;
-      const myTeam = document.getElementById('teamSelect').value;
-      conn.send({
+    };
+
+    const onOpen = () => {
+      if (opened || conn !== peerConn) return;
+      opened = true;
+      const hello = {
         type: 'HELLO',
-        name: displayMine,
+        name: myPlayerName || `שליח (${PERSONAL_ACCESS_CODE})`,
         code: PERSONAL_ACCESS_CODE,
-        duration: roomDurationSec,
-        roomMode: mode,
-        team: myTeam
-      });
-      startRealCompetitiveMatch(fallbackName, roomDurationSec, mode);
-    });
+        team: document.getElementById('teamSelect').value
+      };
+      if (isHost) Object.assign(hello, { isHost: true, duration: durationSec, roomMode: mode });
+      conn.send(hello);
+      if (isHost) {
+        started = true;
+        closeLobbyUI();
+        startRealCompetitiveMatch(fallbackName, durationSec, mode);
+      }
+    };
+    conn.on('open', onOpen);
+    // בלובי העולמי החיבור כבר פתוח בשלב הזה
+    if (conn.open && !conn.isBus) onOpen();
 
     conn.on('data', data => {
-      if (!data || typeof data !== 'object') return;
+      if (!data || typeof data !== 'object' || conn !== peerConn) return;
       if (data.type === 'HELLO') {
         oppName = (data.name && data.name.trim()) ? data.name.trim() : (data.code || 'שחקן מחובר');
         oppTeam = data.team || 'TZIVOT';
-        if (data.roomMode) currentRoomMode = data.roomMode;
 
-        // סנכרון הזמן המדויק שנקבע לפני החיבור גם אצל השני!
-        if (data.duration && data.duration > 0) {
-          vsSecondsLeft = data.duration;
-          const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-          const s = String(vsSecondsLeft % 60).padStart(2, '0');
-          document.getElementById('vsTimer').textContent = `${m}:${s}`;
+        if (!isHost && !started && data.isHost && data.duration > 0) {
+          started = true;
+          closeLobbyUI();
+          startRealCompetitiveMatch(oppName, data.duration, data.roomMode || '1v1');
+          showToast(`🤝 התחברת ל-${oppName}! זמן המשחק: ${Math.round(data.duration / 60)} דקות`);
         }
 
         const myTeam = document.getElementById('teamSelect').value;
@@ -1834,7 +1876,6 @@
         document.getElementById('vsOppName').textContent = rolePrefix + oppName;
         updateRemote3DNameTag(rolePrefix + oppName, tagColor);
         updateVersusHUD();
-        showToast(`🤝 התחברת ל-${oppName}! זמן המשחק סונכרן (${Math.round(vsSecondsLeft / 60)} דקות)!`);
       } else if (data.type === 'POS_UPDATE') {
         if (data.name && data.name !== oppName) {
           oppName = data.name;
@@ -1858,6 +1899,9 @@
     });
 
     conn.on('close', () => {
+      if (conn !== peerConn) return;
+      // המארח מסיים שבריר לפני המצטרף: בסוף הזמן מציגים תוצאות ולא "נותק"
+      if (isOnlineMatch && vsSecondsLeft <= 3) { finishCompetitiveMatch(); return; }
       if (isOnlineMatch) {
         showToast(`⚠️ החיבור עם ${oppName} נותק.`);
         disconnectRemoteMatch();
