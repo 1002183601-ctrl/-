@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>הנחת?! מבצע תפילין 3D — עד השקיעה</title>
+<title>הנחת?! מבצע תפילין — עד השקיעה</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="chabad-audio.js"></script>
-<script src="engine3d.js"></script>
+<script src="engine.js"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; user-select: none; }
   body { margin: 0; background: #0f172a; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
@@ -32,7 +32,7 @@
     transition: transform 0.1s, border-color 0.15s;
   }
   .btn-sm:hover { border-color: #facc15; transform: translateY(-1px); }
-  .btn-sm.on { background: #15803d; border-color: #4ade80; }
+  .btn-sm.on { background: #1580; border-color: #4ade80; }
   .btn-sm.flyer-btn { background: #0369a1; border-color: #38bdf8; color: #e0f2fe; }
 
   #sceneWrap { position: relative; flex: 1; width: 100%; min-height: 360px; cursor: pointer; overflow: hidden; }
@@ -127,6 +127,7 @@
     </div>
     <div class="hud-group">
       <button class="btn-sm flyer-btn" id="flyerBtn" onclick="throwFlyers()">חלק עלונים (15 מטבעות)</button>
+      <button class="btn-sm" onclick="openShop()">🛒 חנות השדרוגים</button>
       <span id="trackName" class="pill" style="font-size:11px;color:#fde047;">משיח</span>
       <button id="musicBtn" class="btn-sm" onclick="ChabadAudio.toggle()">🔇 הפעל ניגון</button>
       <button class="btn-sm" onclick="ChabadAudio.nextTrack()">⏭ החלף ניגון</button>
@@ -136,28 +137,37 @@
   <div id="sceneWrap">
     <div id="labelsLayer"></div>
     <div id="toastBanner"></div>
-    <div class="upgrade-dock" id="upgradeDock"></div>
+
   </div>
 
   <div class="modal-bg open" id="startModal">
     <div class="modal-card">
-      <h2 style="margin:0 0 8px;color:#0f172a;">הנחת?! מבצע תפילין 3D — עד השקיעה!</h2>
+      <h2 style="margin:0 0 8px;color:#0f172a;">הנחת?! מבצע תפילין — עד השקיעה!</h2>
       <p style="font-size:13px;color:#334155;line-height:1.65;text-align:right;margin:0 0 14px;">
-        • <strong>מרוץ עד השקיעה:</strong> השמש שוקעת בהדרגה — הספיקו להניח תפילין לכולם לפני שקיעת החמה!<br>
-        • <strong>לחיצה אחת וישר לדוכן:</strong> לחץ על עובר אורח (בממהרים — לחץ לעצירה), והוא ייגש מיד לדוכן שם הפעיל יניח לו תפילין.<br>
-        • <strong>שני פעילים בדוכן:</strong> המשחק מתחיל עם <strong>2 פעילים</strong> שמניחים תפילין במקביל. אם שני הפעילים תפוסים — עובר האורח ימשיך ללכת!<br>
-        • <strong>קרקפתא (הילת זהב):</strong> בונוס מטבעות ענק + תוספת 15 שניות לפני השקיעה!
+        • <strong>המטרה:</strong> לעזור לעוברים והשבים להניח תפילין לפני השקיעה. מתחילים לאט, וכל שלב מלמד יכולת חדשה.<br>
+        • <strong>עובר אורח רגיל:</strong> לחיצה אחת שולחת אותו לדוכן. הפעיל הפנוי ייגש אליו ויניח לו תפילין.<br>
+        • <strong>אדם ממהר 🏃:</strong> צריך ללחוץ עליו 3 פעמים. הוא נעצר כבר בלחיצה הראשונה, נשאר במקום ומחכה עד הלחיצה השלישית. אם רכשת רחפן — מספיקות 2 לחיצות.<br>
+        • <strong>הפקח 🚨:</strong> בשלב מתקדם הוא מגיע לבדוק את הדוכן. לחצו עליו כדי לתת לו כיבוד או עלון (15 מטבעות); אם מתעלמים ממנו, הדוכן יושבת לזמן קצר.<br>
+        • <strong>טנק המבצעים:</strong> מוסיף מטבעות על כל הנחה. <strong>רחפן:</strong> עוזר לעצור ממהרים מהר יותר. <strong>דגלי משיח:</strong> מושכים תשומת לב ומאטים את העוברים ברחוב.<br>
+        • <strong>החנות:</strong> קונים שדרוגים לפני תחילת המשחק ובין השלבים בלבד — לא תוך כדי המשחק.
       </p>
+      <button class="act-btn" onclick="openShop()">🛒 לחנות השדרוגים</button>
       <button class="act-btn gold" onclick="startGame()">▶ התחל מבצע תפילין (שלב 1)</button>
     </div>
   </div>
 
   <div class="modal-bg" id="actionModal"><div class="modal-card" id="actionBody"></div></div>
+  <div class="modal-bg" id="shopModal"><div class="modal-card" style="max-width:650px;max-height:88vh;overflow:auto;text-align:right;">
+    <h2 style="margin:0 0 6px;color:#0f172a;text-align:center;">🛒 חנות המבצעים</h2>
+    <p style="margin:0 0 12px;text-align:center;color:#475569;">המטבעות שלך: <strong id="shopCoins">60</strong>. אפשר לקנות לפני המשחק ובין השלבים.</p>
+    <div id="shopItems" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;"></div>
+    <button class="act-btn gold" style="margin-top:12px;" onclick="closeShop()">סיום קנייה וחזרה</button>
+  </div></div>
 
 <script>
   const wrap = document.getElementById('sceneWrap');
   const labelsLayer = document.getElementById('labelsLayer');
-  const renderer = HY3D.createRenderer(wrap);
+  const renderer = HY.createRenderer(wrap);
   const scene = new THREE.Scene();
 
   const SKY_DAY = new THREE.Color(0x7dd3fc);
@@ -169,12 +179,12 @@
   const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 120);
   camera.position.set(0, 8.2, 16.5);
   camera.lookAt(0, 1.4, 0);
-  HY3D.bindResize(renderer, camera, wrap);
-  HY3D.addLights(scene);
+  HY.bindResize(renderer, camera, wrap);
+  HY.addLights(scene);
 
-  const particles = HY3D.createParticleSystem(scene);
+  const particles = HY.createParticleSystem(scene);
 
-  // ==================== שמש שוקעת בתלת-ממד באופק ====================
+  // ==================== שמש שוקעת בתלת־ממד באופק ====================
   const sunsetSun = new THREE.Mesh(
     new THREE.SphereGeometry(3.2, 24, 24),
     new THREE.MeshBasicMaterial({ color: 0xfef08a })
@@ -188,8 +198,8 @@
   );
   sunsetSun.add(sunHalo);
 
-  // ==================== סביבת רחוב תלת-ממדית ====================
-  const cobbleTex = HY3D.createCobbleTexture();
+  // ==================== סביבת רחוב תלת־ממדית ====================
+  const cobbleTex = HY.createCobbleTexture();
   cobbleTex.repeat.set(14, 4);
   const sidewalk = new THREE.Mesh(
     new THREE.BoxGeometry(58, 0.4, 15),
@@ -209,7 +219,7 @@
     scene.add(stripe);
   }
 
-  const main770 = HY3D.create770Building();
+  const main770 = HY.create770Building();
   main770.position.set(0, 0, -19.5);
   main770.scale.set(1.15, 1.15, 1.15);
   scene.add(main770);
@@ -227,7 +237,7 @@
 
   const streetTrees = [];
   [-11, -5.5, 11.5].forEach((tx, idx) => {
-    const tr = HY3D.createTree(0.95 + (idx % 2) * 0.15);
+    const tr = HY.createTree(0.95 + (idx % 2) * 0.15);
     tr.position.set(tx, 0, -6.2);
     scene.add(tr);
     streetTrees.push(tr);
@@ -235,7 +245,7 @@
 
   const clouds = [];
   [-14, -2, 10, 20].forEach((cx, i) => {
-    const cl = HY3D.createCloud();
+    const cl = HY.createCloud();
     cl.position.set(cx, 11 + (i % 2) * 1.5, -24 - i * 2);
     scene.add(cl);
     clouds.push(cl);
@@ -254,8 +264,8 @@
   baseTable1.castShadow = true;
   scene.add(baseTable1);
 
-  [5.2, 6.6, 8.0].forEach((tx) => {
-    const tef = HY3D.createTefillinBox();
+  [5.55, 7.65].forEach((tx) => {
+    const tef = HY.createTefillinBox();
     tef.position.set(tx, 1.15, 2.3);
     tef.scale.set(0.55, 0.55, 0.55);
     scene.add(tef);
@@ -268,8 +278,8 @@
   baseTable2.castShadow = true;
   booth2Group.add(baseTable2);
 
-  [-7.2, -5.8, -4.4].forEach((tx) => {
-    const tef = HY3D.createTefillinBox();
+  [-6.85, -4.75].forEach((tx) => {
+    const tef = HY.createTefillinBox();
     tef.position.set(tx, 1.15, 2.3);
     tef.scale.set(0.55, 0.55, 0.55);
     booth2Group.add(tef);
@@ -287,7 +297,7 @@
   ];
 
   ACTIVIST_SLOTS.forEach((slot, idx) => {
-    const mesh = HY3D.createCharacter({ isChabad: true });
+    const mesh = HY.createCharacter({ isChabad: true });
     mesh.position.set(slot.x, 0, slot.z);
     mesh.visible = slot.unlocked;
     scene.add(mesh);
@@ -339,7 +349,7 @@
     // שלט עליון דק בקצה הגג (y=4.55) — משאיר שדה ראייה פתוח ב-100% לדוכן ולאנשים!
     const topBanner = new THREE.Mesh(
       new THREE.BoxGeometry(4.6, 0.46, 0.1),
-      new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('מבצע תפילין — חב״ד', '#1e3a8a', '#facc15') })
+      new THREE.MeshStandardMaterial({ map: HY.createSignTexture('מבצע תפילין — חב״ד', '#1e3a8a', '#facc15') })
     );
     topBanner.position.set(centerX, 4.55, 2.98);
     grp.add(topBanner);
@@ -373,7 +383,7 @@
   sTable.position.set(2.2, 0.52, 2.3);
   const cake1 = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 14), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
   cake1.position.set(1.8, 1.18, 2.3);
-  const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.65, 12), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+  const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.65, 12), new THREE.MeshStandardMaterial({ color: 0x1580 }));
   bottle.position.set(2.6, 1.35, 2.3);
   snackMesh.add(sTable, cake1, bottle);
   snackMesh.visible = false;
@@ -384,7 +394,7 @@
   const dBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.32, 0.8), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5 }));
   const dSign = new THREE.Mesh(
     new THREE.BoxGeometry(2.3, 0.52, 0.08),
-    new THREE.MeshStandardMaterial({ map: HY3D.createSignTexture('הנחת תפילין?', '#1e3a8a', '#facc15') })
+    new THREE.MeshStandardMaterial({ map: HY.createSignTexture('הנחת תפילין?', '#1e3a8a', '#facc15') })
   );
   dSign.position.y = -0.55;
   droneMesh.add(dBody, dSign);
@@ -398,37 +408,51 @@
   upgradesGroup.add(droneMesh);
 
   // 5. טנק המבצעים
-  const tankMesh = HY3D.createMitzvahTank();
+  const tankMesh = HY.createMitzvahTank();
   tankMesh.position.set(-4, 0, -9.5);
   tankMesh.rotation.y = Math.PI / 2;
   tankMesh.scale.set(1.25, 1.25, 1.25);
   tankMesh.visible = false;
   upgradesGroup.add(tankMesh);
 
+  // דגלי משיח — שורת דגלים חגיגית שנפתחת כרכישה בחנות
+  const flagsMesh = new THREE.Group();
+  [-8.8, -3.0, 3.0, 9.0].forEach((x, i) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 4.2, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.45 }));
+    pole.position.set(x, 2.1, -1.2);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.9), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xfacc15 : 0x1d4ed8, side: THREE.DoubleSide, roughness: 0.55 }));
+    flag.position.set(x + 0.82, 3.55, -1.2);
+    flag.rotation.y = -0.12;
+    flagsMesh.add(pole, flag);
+  });
+  flagsMesh.visible = false;
+  upgradesGroup.add(flagsMesh);
+
   const STAGES = [
-    { num: 1, name: 'פינת הרחוב', target: 5, time: 95, spawnSec: 1.7, hurryChance: 0.25, karkaftaChance: 0.18, inspectorChance: 0.0 },
-    { num: 2, name: 'המרכז המסחרי', target: 8, time: 105, spawnSec: 1.5, hurryChance: 0.38, karkaftaChance: 0.20, inspectorChance: 0.15 },
-    { num: 3, name: 'כיכר העיר הסואנת', target: 11, time: 115, spawnSec: 1.35, hurryChance: 0.48, karkaftaChance: 0.24, inspectorChance: 0.20 },
-    { num: 4, name: 'ערב שבת לפני השקיעה!', target: 15, time: 125, spawnSec: 1.2, hurryChance: 0.55, karkaftaChance: 0.28, inspectorChance: 0.24 }
+    { num: 1, name: 'לומדים את הבסיס', target: 3, time: 125, spawnSec: 3.0, hurryChance: 0, karkaftaChance: 0, inspectorChance: 0 },
+    { num: 2, name: 'עוצרים את הממהרים', target: 5, time: 115, spawnSec: 2.5, hurryChance: 0.24, karkaftaChance: 0.08, inspectorChance: 0 },
+    { num: 3, name: 'הפקח מגיע לרחוב', target: 7, time: 115, spawnSec: 2.25, hurryChance: 0.30, karkaftaChance: 0.12, inspectorChance: 0.12 },
+    { num: 4, name: 'מבצע גדול לפני השקיעה', target: 10, time: 120, spawnSec: 2.0, hurryChance: 0.38, karkaftaChance: 0.16, inspectorChance: 0.16 }
   ];
 
   const UPGRADES = [
-    { id: 'booth', title: 'גגון דוכן', desc: 'מאט עוברים ושבים ליד הדוכן', cost: 50, owned: false },
-    { id: 'balloons', title: 'בלונים צבעוניים', desc: 'מושך תשומת לב ומאט ממהרים', cost: 75, owned: false },
-    { id: 'second_booth', title: 'דוכן תפילין שני', desc: 'פותח דוכן תפילין שני שלם בצד הרחוב עם עוד 2 פעילים (סה״כ 4)!', cost: 105, owned: false },
-    { id: 'snacks', title: 'שולחן כיבוד', desc: 'אנשים עוצרים לחכות ליד הדוכן ומפייס פקח', cost: 110, owned: false },
-    { id: 'flyers', title: 'חבילת עלונים', desc: 'פיזור עלונים חינם שעוצר עוברים ברחוב', cost: 90, owned: false },
-    { id: 'drone', title: 'רחפן מבצעים', desc: 'משכנע ממהרים (-1 לחיצה)', cost: 150, owned: false },
-    { id: 'tank', title: 'טנק המבצעים', desc: 'בונוס +40 מטבעות לכל הנחת תפילין!', cost: 220, owned: false }
+    { id: 'booth', title: 'גגון לדוכן', desc: 'מאט עוברים ושבים שמתקרבים לדוכן, כך קל יותר להזמין אותם.', cost: 85, owned: false },
+    { id: 'balloons', title: 'בלונים צבעוניים', desc: 'מושכים תשומת לב ומאטים מעט את הממהרים.', cost: 110, owned: false },
+    { id: 'second_booth', title: 'דוכן תפילין נוסף', desc: 'פותח דוכן שני עם שני פעילים נוספים — אפשר לטפל בארבעה אנשים במקביל.', cost: 180, owned: false },
+    { id: 'snacks', title: 'שולחן כיבוד', desc: 'עוברי אורח עוצרים לידו, והוא גם מפייס את הפקח בלי לשלם בכל פעם.', cost: 145, owned: false },
+    { id: 'flyers', title: 'חבילת עלונים', desc: 'מאפשרת לחלק עלונים בחינם; כל חלוקה עוצרת זמנית את העוברים ברחוב.', cost: 125, owned: false },
+    { id: 'drone', title: 'רחפן המבצעים', desc: 'מרחף מעל הרחוב ומסייע לעצור ממהרים: במקום 3 לחיצות צריך רק 2.', cost: 210, owned: false },
+    { id: 'flags', title: 'דגלי משיח', desc: 'דגלים חגיגיים לאורך הרחוב מושכים תשומת לב ומאטים את התנועה. מוסיפים גם 10 מטבעות לכל הנחה.', cost: 50, owned: false },
+    { id: 'tank', title: 'טנק המבצעים', desc: 'טנק מבצעים נוסע ברחוב ומסייע לפרסום המבצע. מקבלים 15 מטבעות בונוס על כל הנחת תפילין.', cost: 260, owned: false }
   ];
 
-  let stageIdx = 0, stageCount = 0, totalTefillin = 0, coins = 60, timeLeft = 95, stageMaxTime = 95;
+  let stageIdx = 0, stageCount = 0, totalTefillin = 0, coins = 120, timeLeft = 95, stageMaxTime = 95;
   let active = false, paused = false, standFrozenUntil = 0, flyerCooldown = 0;
   let pedestrians = [], spawnAccum = 0, secAccum = 0, lastFrameTime = performance.now();
 
   const SHIRT_COLORS = [0x0284c7, 0x16a34a, 0xd97706, 0x7e22ce, 0xe11d48];
   const NAMES = ['יוסי', 'דוד', 'אבי', 'משה', 'אליהו', 'דניאל', 'רועי', 'איתי', 'נועם'];
-  const WRAP_DURATION = 2.5; // שניות של הנחת תפילין ע"י הפעיל בדוכן
+  const WRAP_DURATION = 4.8; // שניות של הנחת תפילין ע"י הפעיל בדוכן
 
   function formatSunsetTime(sec) {
     const s = Math.max(0, Math.ceil(sec));
@@ -459,17 +483,19 @@
     return { freeCount: free.length, totalCount: unlocked.length };
   }
 
-  function renderUpgradeDock() {
-    document.getElementById('upgradeDock').innerHTML = UPGRADES.map(u => {
+  function renderShop() {
+    document.getElementById('shopCoins').textContent = coins;
+    document.getElementById('shopItems').innerHTML = UPGRADES.map(u => {
       const canBuy = !u.owned && coins >= u.cost;
-      return `
-        <div class="upg-item ${u.owned ? 'owned' : (canBuy ? '' : 'locked')}" onclick="buyUpgrade('${u.id}')" title="${u.desc}">
-          <span>${u.title}</span>
-          <span class="upg-cost">${u.owned ? 'פעיל ✓' : u.cost + ' מטבעות'}</span>
-        </div>
-      `;
+      return `<div style="border:2px solid ${u.owned ? '#16a34a' : '#cbd5e1'};border-radius:12px;padding:11px;background:${u.owned ? '#f0fdf4' : '#f8fafc'};">
+        <div style="font-weight:900;color:#0f172a;margin-bottom:5px;">${u.title}</div>
+        <div style="font-size:12px;color:#475569;line-height:1.5;min-height:54px;">${u.desc}</div>
+        <button class="act-btn ${u.owned ? 'green' : 'gold'}" style="margin:8px 0 0;padding:8px;" ${u.owned || !canBuy ? 'disabled' : ''} onclick="buyUpgrade('${u.id}')">${u.owned ? 'נרכש ✓' : `קנייה — ${u.cost} מטבעות`}</button>
+      </div>`;
     }).join('');
   }
+  function openShop() { if (active && !document.getElementById('actionModal').classList.contains('open')) { showToast('החנות פתוחה לפני תחילת המשחק ובין השלבים בלבד', true); return; } renderShop(); document.getElementById('shopModal').classList.add('open'); }
+  function closeShop() { document.getElementById('shopModal').classList.remove('open'); renderShop(); updateHUD(); }
 
   function buyUpgrade(id) {
     const u = UPGRADES.find(x => x.id === id);
@@ -489,6 +515,7 @@
     if (id === 'snacks') snackMesh.visible = true;
     if (id === 'drone') droneMesh.visible = true;
     if (id === 'tank') tankMesh.visible = true;
+    if (id === 'flags') flagsMesh.visible = true;
     if (id === 'second_booth') {
       booth2Group.visible = true;
       if (boothMesh.visible) booth2CanopyMesh.visible = true;
@@ -498,6 +525,7 @@
       activists[3].mesh.visible = true;
     }
     updateHUD();
+    if (document.getElementById('shopModal').classList.contains('open')) renderShop();
   }
 
   function throwFlyers() {
@@ -541,18 +569,18 @@
 
     let char;
     if (type === 'inspector') {
-      char = HY3D.createCharacter({ isChabad: false, shirtColor: 0x1e3a8a, pantsColor: 0x0f172a });
+      char = HY.createCharacter({ isChabad: false, shirtColor: 0x1e3a8a, pantsColor: 0x0f172a });
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 0.25, 16), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
       cap.position.y = 3.35;
       char.add(cap);
     } else if (type === 'karkafta') {
-      char = HY3D.createCharacter({ isChabad: false, shirtColor: 0xfacc15, pantsColor: 0x1e293b });
+      char = HY.createCharacter({ isChabad: false, shirtColor: 0xfacc15, pantsColor: 0x1e293b });
       const halo = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 10, 24), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04 }));
       halo.rotation.x = Math.PI / 2;
       halo.position.y = 3.55;
       char.add(halo);
     } else {
-      char = HY3D.createCharacter({
+      char = HY.createCharacter({
         isChabad: false,
         shirtColor: type === 'hurry' ? 0xea580c : SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)]
       });
@@ -626,7 +654,7 @@
     }
 
     if (d.type === 'inspector') {
-      d.tagEl.innerHTML = `פקח עירוני! (לחץ לפייס בכיבוד/עלון)`;
+      d.tagEl.innerHTML = `🚨 פקח! לחץ כדי לתת כיבוד או עלון`;
     } else if (d.type === 'karkafta') {
       d.tagEl.innerHTML = `✨ קרקפתא! ${d.name} — לחץ להנחה בדוכן!`;
     } else if (d.type === 'hurry') {
@@ -719,10 +747,10 @@
     // עצירת ממהרים (דורש מספר לחיצות)
     if (d.type === 'hurry' && d.clicksDone + 1 < d.clicksNeeded) {
       d.clicksDone++;
-      d.waitTimer = 3.2;
+      d.waitTimer = 999999; // נשאר במקום עד הלחיצה האחרונה — לא ממשיך ללכת לבד
       ChabadAudio.sfx('step');
       particles.burst(ped.position.clone().add(new THREE.Vector3(0, 2.2, 0)), [0xf97316, 0xfacc15], 12);
-      const phrases = ['"רק רגע אחד!"', '"זכות של תפילין שווה הכל!"'];
+      const phrases = ['"רק רגע אחד!"', '"יש לי עוד רגע!"'];
       showToast(`${d.name}: ${phrases[d.clicksDone - 1] || 'עוד לחיצה והוא ניגש לדוכן!'} (${d.clicksDone}/${d.clicksNeeded})`);
       updatePedTag(ped);
       return;
@@ -751,9 +779,10 @@
     }
 
     const isKarkafta = d.type === 'karkafta';
-    const tankBonus = UPGRADES.find(u => u.id === 'tank').owned ? 40 : 0;
-    const baseReward = isKarkafta ? 120 : (d.type === 'hurry' ? 65 : 45);
-    const totalReward = baseReward + tankBonus;
+    const tankBonus = UPGRADES.find(u => u.id === 'tank').owned ? 15 : 0;
+    const flagsBonus = UPGRADES.find(u => u.id === 'flags').owned ? 10 : 0;
+    const baseReward = isKarkafta ? 70 : (d.type === 'hurry' ? 35 : 25);
+    const totalReward = baseReward + tankBonus + flagsBonus;
 
     stageCount++;
     totalTefillin++;
@@ -796,6 +825,7 @@
           יעד השלב החדש: <strong>${nextSt.target} הנחות תפילין</strong>.<br>
           בונוס מעבר שלב: <strong>+50 מטבעות מבצעים!</strong>
         </p>
+        <button class="act-btn" onclick="openShop()">🛒 לחנות — אפשר לקנות שדרוגים</button>
         <button class="act-btn green" onclick="startNextStage()">▶ המשך לשלב ${nextSt.num}</button>
       `;
       document.getElementById('actionModal').classList.add('open');
@@ -821,9 +851,10 @@
     stageMaxTime = timeLeft;
     clearAllPedestrians();
     spawnPedestrian(-8, 'regular');
-    spawnPedestrian(-2.5, 'hurry');
-    spawnPedestrian(2.5, 'karkafta');
+    if (stageIdx >= 1) spawnPedestrian(-2.5, 'hurry');
+    if (stageIdx >= 2) spawnPedestrian(2.5, 'karkafta');
     document.getElementById('actionModal').classList.remove('open');
+    document.getElementById('shopModal').classList.remove('open');
     paused = false;
     updateHUD();
   }
@@ -871,7 +902,7 @@
       ? `עלונים (${flyerCooldown}ש')`
       : (hasPack ? 'חלק עלונים (חינם!)' : 'חלק עלונים (15 מטבעות)');
 
-    renderUpgradeDock();
+
   }
 
   function retryStage() {
@@ -880,7 +911,8 @@
     stageMaxTime = timeLeft;
     clearAllPedestrians();
     spawnPedestrian(-8, 'regular');
-    spawnPedestrian(-2, 'hurry');
+    if (stageIdx >= 1) spawnPedestrian(-2, 'hurry');
+    if (stageIdx >= 2) spawnPedestrian(2.5, 'karkafta');
     document.getElementById('actionModal').classList.remove('open');
     active = true;
     paused = false;
@@ -888,31 +920,30 @@
   }
 
   function startGame() {
-    stageIdx = 0; stageCount = 0; totalTefillin = 0; coins = 60;
+    stageIdx = 0; stageCount = 0; totalTefillin = 0;
     timeLeft = STAGES[0].time; stageMaxTime = timeLeft;
     active = true; paused = false;
     spawnAccum = 0; secAccum = 0;
-    UPGRADES.forEach(u => u.owned = false);
-    boothMesh.visible = false; booth2Group.visible = false; booth2CanopyMesh.visible = false;
-    balloonsMesh.visible = false; snackMesh.visible = false; droneMesh.visible = false; tankMesh.visible = false;
+    const has = id => UPGRADES.find(u => u.id === id).owned;
+    boothMesh.visible = has('booth');
+    booth2Group.visible = has('second_booth');
+    booth2CanopyMesh.visible = has('booth') && has('second_booth');
+    balloonsMesh.visible = has('balloons'); snackMesh.visible = has('snacks');
+    droneMesh.visible = has('drone'); tankMesh.visible = has('tank'); flagsMesh.visible = has('flags');
     activists.forEach((a, i) => {
-      a.unlocked = i < 2;
+      a.unlocked = i < 2 || has('second_booth');
       a.mesh.visible = a.unlocked;
       a.busyWith = null;
     });
     clearAllPedestrians();
     spawnPedestrian(-8.5, 'regular');
-    spawnPedestrian(-3.0, 'hurry');
-    spawnPedestrian(1.8, 'karkafta');
     document.getElementById('startModal').classList.remove('open');
     document.getElementById('actionModal').classList.remove('open');
     ChabadAudio.start(0);
     updateHUD();
   }
 
-  spawnPedestrian(-7, 'regular');
-  spawnPedestrian(-1, 'karkafta');
-  spawnPedestrian(4, 'hurry');
+  
   updateHUD();
 
   const projVec = new THREE.Vector3();
@@ -990,12 +1021,12 @@
       if (act.busyWith && act.busyWith.userData.state === 'wrapping') {
         // הפעיל פונה אל היהודי ומניח לו תפילין
         act.mesh.rotation.y = 0;
-        HY3D.animateCharacter(act.mesh, tSec * 2.2, 'wave');
+        HY.animateCharacter(act.mesh, tSec * 2.2, 'wave');
       } else if (Date.now() < act.celebrateUntil) {
-        HY3D.animateCharacter(act.mesh, tSec, 'celebrate');
+        HY.animateCharacter(act.mesh, tSec, 'celebrate');
       } else {
         act.mesh.rotation.y = 0;
-        HY3D.animateCharacter(act.mesh, tSec, 'wave');
+        HY.animateCharacter(act.mesh, tSec, 'wave');
       }
     });
 
@@ -1011,6 +1042,13 @@
       droneMesh.position.x = Math.sin(now * 0.0014) * 9;
       droneMesh.position.z = Math.cos(now * 0.0011) * 3;
       droneMesh.position.y = 5.6 + Math.sin(now * 0.004) * 0.25;
+    }
+    if (tankMesh.visible) {
+      tankMesh.position.x = -4 + Math.sin(now * 0.00045) * 1.15;
+      if (tankMesh.userData.wheels) tankMesh.userData.wheels.forEach(w => w.rotation.x += dt * 1.8);
+    }
+    if (flagsMesh.visible) {
+      flagsMesh.children.forEach((part, i) => { if (i % 2 === 1) part.rotation.y = Math.sin(tSec * 2.2 + i) * 0.16; });
     }
     if (balloonsMesh.visible) {
       balloonsMesh.position.y = Math.sin(now * 0.003) * 0.15;
@@ -1069,7 +1107,7 @@
             p.position.z += (dz / dist) * walkSpd * dt;
             p.rotation.y = Math.atan2(dx, dz);
             d.phase += 12 * dt;
-            HY3D.animateCharacter(p, tSec, 'walk', d.phase);
+            HY.animateCharacter(p, tSec, 'walk', d.phase);
           } else {
             // הגיע לדוכן — הפעיל מתחיל להניח לו תפילין!
             p.position.set(tx, 0, tz);
@@ -1084,7 +1122,7 @@
 
         if (d.state === 'wrapping') {
           d.wrapTimer += dt;
-          HY3D.animateCharacter(p, tSec, 'idle');
+          HY.animateCharacter(p, tSec, 'idle');
           updatePedTag(p);
           if (Math.random() < 3 * dt) {
             particles.burst(p.position.clone().add(new THREE.Vector3(0, 2.6, 0)), [0xfacc15, 0x38bdf8], 3);
@@ -1098,7 +1136,7 @@
         if (d.state === 'done_leaving') {
           p.position.x += 3.2 * dt;
           d.phase += 11 * dt;
-          HY3D.animateCharacter(p, tSec, 'walk', d.phase);
+          HY.animateCharacter(p, tSec, 'walk', d.phase);
           if (p.position.x > 14.5) removePedestrian(p);
           continue;
         }
@@ -1116,7 +1154,7 @@
             d.waitTimer = 0;
             updatePedTag(p);
           }
-          HY3D.animateCharacter(p, tSec, 'idle');
+          HY.animateCharacter(p, tSec, 'idle');
         } else {
           let speed = d.baseSpeed;
           if (active && d.type !== 'inspector') {
@@ -1125,7 +1163,7 @@
           }
           p.position.x += speed * dt;
           d.phase += 9.5 * dt;
-          HY3D.animateCharacter(p, tSec, 'walk', d.phase);
+          HY.animateCharacter(p, tSec, 'walk', d.phase);
         }
 
         if (active && d.type === 'inspector' && Math.abs(p.position.x - BOOTH_1_X) < 0.8 && !d.checkedStand) {
