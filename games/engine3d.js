@@ -3,13 +3,16 @@
   const DEFAULT_CFG = {
     siteTitle: 'הבן יקיר ',
     subtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
-    adminPin: '770',
-    pin: '770',
-    defaultPin: '770',
+    adminPin: '17701',
+    sitePin: '1212',
+    pin: '17701',
+    defaultPin: '1212',
     mashiachName: 'הרבי שליט״א מלך המשיח',
     yechiName: 'יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד',
     yechiText: 'יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד',
     enableMusic: true,
+    siteSubtitle: 'עולם המשחקים היהודי בתלת-ממד (WebGL 3D)',
+    theme: 'royal', motion: 'full', showHero: true, cardEffects: true, difficulty: 'normal', welcomeMessage: '',
     enabledGames: {}
   };
   if (!window.HY_CONFIG || typeof window.HY_CONFIG.get !== 'function') {
@@ -20,7 +23,13 @@
       get() {
         try {
           const saved = JSON.parse(localStorage.getItem('hy_site_config') || 'null');
-          return { ...DEFAULT_CFG, ...existing, ...(saved || {}) };
+          const merged = { ...DEFAULT_CFG, ...existing, ...(saved || {}) };
+          // עדכון קודי ברירת המחדל הישנים, בלי לדרוס קודים שהמנהל שינה בעצמו.
+          if (saved && saved.sitePin === '770') merged.sitePin = '1212';
+          if (saved && saved.defaultPin === '770') merged.defaultPin = '1212';
+          if (saved && saved.adminPin === '770') merged.adminPin = '17701';
+          if (saved && saved.pin === '770') merged.pin = '17701';
+          return merged;
         } catch (e) {
           return { ...DEFAULT_CFG, ...existing };
         }
