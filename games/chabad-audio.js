@@ -331,45 +331,105 @@ window.ChabadAudio = (function() {
         </div>
         <h2 style="margin:4px 0 8px;color:#facc15;font-size:1.5rem;">${document.title || 'הבן יקיר'}</h2>
         <p style="margin:0 0 18px;color:#e2e8f0;font-size:0.95rem;line-height:1.55;">
-          כדי לשחק במשחק יש לעבור למצב <strong>מסך מלא</strong>.<br>
-          לחץ על הכפתור למטה לפתיחת המשחק במסך מלא!
-        </p>
-        <button class="hy-gate-btn" id="hyEnterFsBtn">⛶ כניסה למסך מלא והתחלת משחק</button>
-      </div>
-    `;
-    document.body.appendChild(gate);
+       // === לוגו "הבן יקיר" בלשונית + מצב חלון גמיש (יציאה ממסך מלא משאירה את המשחק פתוח) ===
+(function initLogoAndFlexibleFullscreen() {
+  const isInsideGames = window.location.pathname.includes('/games/');
+  const logoPath = isInsideGames ? '../logo.png' : 'logo.png';
 
-    document.getElementById('hyEnterFsBtn').addEventListener('click', () => {
-      requestGameFullscreen();
-      setTimeout(syncGateVisibility, 120);
-    });
+  // 1. הגדרת הלוגו כאייקון של הכרטיסיה למעלה (Favicon)
+  function applyFavicon() {
+    if (!document.head) return;
+    document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
+    const link = document.createElement('link');
+    link.rel = 'icon';
+    link.type = 'image/png';
+    link.href = logoPath;
+    document.head.appendChild(link);
+  }
+  applyFavicon();
 
-    syncGateVisibility();
+  // 2. כפתור צף לחזרה למסך מלא (במקום חסימת המשחק ביציאה ממסך מלא)
+  const isGamePage = isInsideGames || window.self !== window.top;
+  if (!isGamePage) return;
+
+  function isInFullscreen() {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+      if (window.top && window.top.document && (window.top.document.fullscreenElement || window.top.document.webkitFullscreenElement)) return true;
+    } catch (e) {}
+    return false;
   }
 
-  function syncGateVisibility() {
-    const gate = document.getElementById('hyFullscreenGate');
-    if (!gate) return;
-    if (isInFullscreen()) {
-      gate.classList.add('hidden');
-    } else {
-      gate.classList.remove('hidden');
-    }
+  function requestGameFullscreen() {
+    try {
+      if (window.top && window.top !== window.self) {
+        const modal = window.top.document.getElementById('playerModal') || window.top.document.documentElement;
+        if (modal.requestFullscreen) return modal.requestFullscreen().catch(() => {});
+        if (modal.webkitRequestFullscreen) return modal.webkitRequestFullscreen();
+      }
+    } catch (e) {}
+    const root = document.documentElement;
+    if (root.requestFullscreen) return root.requestFullscreen().catch(() => {});
+    if (root.webkitRequestFullscreen) return root.webkitRequestFullscreen();
+  }
+
+  function mountFloatingFsButton() {
+    if (!document.body) return;
+
+    const oldGate = document.getElementById('hyFullscreenGate');
+    if (oldGate) oldGate.remove();
+
+    if (document.getElementById('hyFloatingFsBtn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'hyFloatingFsBtn';
+    btn.type = 'button';
+    btn.textContent = '⛶ מסך מלא';
+    btn.title = 'מעבר למסך מלא';
+    btn.style.cssText = [
+      'position:fixed',
+      'bottom:12px',
+      'left:12px',
+      'z-index:99999',
+      'background:rgba(15,23,42,0.9)',
+      'color:#facc15',
+      'border:2px solid #facc15',
+      'border-radius:999px',
+      'padding:6px 14px',
+      'font-size:12px',
+      'font-weight:900',
+      'cursor:pointer',
+      'box-shadow:0 4px 14px rgba(0,0,0,0.45)',
+      'font-family:"Segoe UI",Tahoma,Arial,sans-serif'
+    ].join(';');
+
+    btn.addEventListener('click', () => {
+      requestGameFullscreen();
+      setTimeout(syncFsButtonVisibility, 120);
+    });
+
+    document.body.appendChild(btn);
+    syncFsButtonVisibility();
+  }
+
+  function syncFsButtonVisibility() {
+    const btn = document.getElementById('hyFloatingFsBtn');
+    if (!btn) return;
+    btn.style.display = isInFullscreen() ? 'none' : 'inline-block';
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountGate);
+    document.addEventListener('DOMContentLoaded', mountFloatingFsButton);
   } else {
-    mountGate();
+    mountFloatingFsButton();
   }
 
-  document.addEventListener('fullscreenchange', syncGateVisibility);
-  document.addEventListener('webkitfullscreenchange', syncGateVisibility);
+  document.addEventListener('fullscreenchange', syncFsButtonVisibility);
+  document.addEventListener('webkitfullscreenchange', syncFsButtonVisibility);
   try {
     if (window.top && window.top !== window.self) {
-      window.top.document.addEventListener('fullscreenchange', syncGateVisibility);
-      window.top.document.addEventListener('webkitfullscreenchange', syncGateVisibility);
+      window.top.document.addEventListener('fullscreenchange', syncFsButtonVisibility);
+      window.top.document.addEventListener('webkitfullscreenchange', syncFsButtonVisibility);
     }
   } catch (e) {}
-  setInterval(syncGateVisibility, 500);
 })();
