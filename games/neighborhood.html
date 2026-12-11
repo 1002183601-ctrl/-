@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>מעגלי משיח — שכונת המלך קראון הייטס הענקית</title>
+<title>מעגלי משיח — שכונת המלך קראון הייטס</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="chabad-audio.js"></script>
@@ -24,2390 +24,1927 @@
     text-shadow: 0 2px 6px rgba(0,0,0,0.6);
   }
   .hud-stats { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
-  .stat-box {
-    background: rgba(30, 41, 59, 0.9); border: 1.5px solid #334155;
-    padding: 3px 9px; border-radius: 10px; text-align: center; line-height: 1.2;
+  .stat-pill {
+    background: rgba(30, 41, 59, 0.9); border: 1.5px solid rgba(250, 204, 21, 0.45);
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; color: #fef08a;
+    display: inline-flex; align-items: center; gap: 5px;
   }
-  .stat-lbl { font-size: 9.5px; color: #94a3b8; display: block; }
-  .stat-val { font-size: 12px; color: #facc15; font-weight: 900; }
-
-  .access-pill {
-    background: rgba(20, 83, 45, 0.92); border: 1.5px solid #4ade80;
-    padding: 3px 10px; border-radius: 10px; cursor: pointer; text-align: center; line-height: 1.2;
-  }
-  .access-pill:hover { background: #166534; }
-
   .btn-sm {
-    background: #1e293b; color: #fff; border: 1.5px solid #475569;
-    border-radius: 99px; padding: 4px 10px; font-weight: 900; font-size: 11.5px; cursor: pointer;
+    border: none; border-radius: 999px; padding: 5px 11px; font-weight: 900;
+    font-size: 11.5px; cursor: pointer; transition: transform 0.12s, filter 0.15s;
+    display: inline-flex; align-items: center; gap: 4px;
   }
-  .btn-sm:hover { border-color: #facc15; }
-  .btn-sm.on { background: #15803d; border-color: #4ade80; }
+  .btn-sm:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-sm:active { transform: scale(0.96); }
+  .btn-sm:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
-  #worldWrap { position: relative; flex: 1; width: 100%; min-height: 360px; overflow: hidden; }
-
-  /* סרגל תחרות אונליין / זוג על זוג / משחק זמן נגד השעון */
-  .versus-bar {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.96); border: 2.5px solid #ef4444;
-    border-radius: 16px; padding: 7px 16px; z-index: 24;
-    display: none; align-items: center; gap: 14px;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.65); white-space: nowrap;
+  #gameViewport {
+    position: relative; flex: 1; width: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 100%);
   }
-  .versus-bar.active { display: flex; }
-  .vs-timer {
-    background: #ef4444; color: #fff; font-size: 17px; font-weight: 900;
-    padding: 3px 13px; border-radius: 10px; font-variant-numeric: tabular-nums;
+  #world3DContainer { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* מפה חיה בפינה העליונה */
+  .minimap-panel {
+    position: absolute; top: 12px; left: 12px; z-index: 15;
+    background: rgba(15, 23, 42, 0.92); border: 2px solid #facc15;
+    border-radius: 16px; padding: 8px; width: 230px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+  }
+  .minimap-title {
+    font-size: 11.5px; font-weight: 900; color: #fde047;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+  }
+  #chMap {
+    width: 100%; height: 165px; border-radius: 10px;
+    background: #0b132b; border: 1px solid #334155; display: block;
+  }
+  #opponentRadarStatus {
+    margin-top: 5px; font-size: 11px; font-weight: 800; color: #38bdf8;
+    background: rgba(30, 41, 59, 0.85); padding: 4px 8px; border-radius: 8px;
+    text-align: center; line-height: 1.35;
   }
 
-  /* מפת קראון הייטס הענקית בפינה הימנית העליונה */
-  .minimap-card {
-    position: absolute; top: 12px; right: 12px;
-    background: rgba(248, 250, 252, 0.97); border: 3px solid #cbd5e1;
-    border-radius: 14px; padding: 5px; z-index: 20; text-align: center;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-  }
-  #chMap { display: block; border-radius: 9px; background: #e2e8f0; }
-  .minimap-dist { font-size: 11px; font-weight: 900; color: #0f172a; margin-top: 3px; }
-  .minimap-opp-loc { font-size: 10.5px; font-weight: 900; color: #b91c1c; margin-top: 2px; display: none; }
-
-  /* כרטיסייה צפה של המשימה הפעילה */
-  .mission-card {
-    position: absolute; top: 12px; left: 12px;
-    background: rgba(15, 23, 42, 0.94); border: 2.5px solid #facc15;
-    border-radius: 16px; padding: 10px 14px; max-width: 335px; width: calc(100% - 235px); min-width: 230px;
-    box-shadow: 0 10px 26px rgba(0,0,0,0.5); z-index: 20;
+  /* כרטיס משימה נוכחית בצד ימין */
+  .mission-panel {
+    position: absolute; top: 12px; right: 12px; z-index: 15;
+    background: rgba(15, 23, 42, 0.92); border: 2px solid #38bdf8;
+    border-radius: 16px; padding: 11px 13px; max-width: 285px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55);
   }
   .mission-badge {
-    display: inline-block; background: #facc15; color: #0f172a;
-    font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 99px; margin-bottom: 4px;
+    display: inline-block; background: #0284c7; color: #fff;
+    font-size: 10.5px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
   }
-  .mission-title { font-size: 15px; font-weight: 900; color: #fde047; margin-bottom: 3px; }
-  .mission-desc { font-size: 12.5px; color: #e2e8f0; line-height: 1.45; font-weight: 700; }
-  .mission-loc { margin-top: 5px; font-size: 12px; font-weight: 900; color: #38bdf8; }
+  .mission-title { font-size: 15px; font-weight: 900; color: #fef08a; margin: 5px 0 3px; }
+  .mission-desc { font-size: 12px; color: #e2e8f0; line-height: 1.4; }
+  .mission-loc {
+    display: inline-block; margin-top: 7px; font-size: 11.5px; color: #fde047; font-weight: 900;
+    background: rgba(250, 204, 21, 0.14); padding: 3px 8px; border-radius: 8px;
+  }
 
-  /* סרגל תנועה, מחסום טקטי ופעולה תחתון */
-  .controls-bar {
-    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.93); border: 2.5px solid #facc15; border-radius: 18px;
-    padding: 8px 14px; color: #fff; font-size: 12px; font-weight: 900;
-    display: flex; gap: 7px; align-items: center; flex-wrap: wrap; justify-content: center;
-    z-index: 20; max-width: 97%;
+  /* סרגל תחרות אונליין עליון צף */
+  .vs-hud-bar {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 16;
+    background: linear-gradient(90deg, #1e3a8a, #7f1d1d);
+    border: 2px solid #facc15; border-radius: 999px;
+    padding: 6px 18px; display: none; align-items: center; gap: 14px;
+    font-weight: 900; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  }
+  .vs-hud-bar.active { display: flex; }
+
+  /* סרגל פעולה תחתון + חיצים למגע */
+  .bottom-controls {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 15;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    width: 95%; max-width: 760px;
+  }
+  .action-space-btn {
+    background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+    color: #0f172a; border: 2px solid #fff; border-radius: 999px;
+    padding: 11px 24px; font-size: 14.5px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 25px rgba(234, 179, 8, 0.45);
+    transition: transform 0.14s;
+  }
+  .action-space-btn:hover { transform: scale(1.03); }
+
+  .dpad-cluster {
+    position: absolute; bottom: 14px; right: 14px; z-index: 15;
+    display: grid; grid-template-columns: repeat(3, 42px); gap: 4px;
   }
   .dpad-btn {
-    background: #facc15; color: #0f172a; border: 2px solid #0f172a;
-    border-radius: 10px; padding: 7px 12px; font-weight: 900; font-size: 12px;
-    cursor: pointer; touch-action: manipulation;
-  }
-  .dpad-btn:active { transform: translateY(2px); }
-  .block-btn {
-    background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
-    color: #fff; border: 2px solid #fed7aa;
-    border-radius: 10px; padding: 7px 12px; font-weight: 900; font-size: 12px;
-    cursor: pointer;
-  }
-  .block-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .action-now-btn {
-    background: #22c55e; color: #052e16; border: 2px solid #fff;
-    border-radius: 12px; padding: 8px 16px; font-weight: 900; font-size: 13px;
-    cursor: pointer; box-shadow: 0 0 18px rgba(34, 197, 94, 0.75);
-    animation: pulseAct 0.9s infinite alternate;
-  }
-  @keyframes pulseAct { from { transform: scale(1); } to { transform: scale(1.04); } }
-
-  /* עיגול אדום גדול לספירה לאחור 3 - 2 - 1 - GO */
-  #countdownOverlay {
-    position: absolute; inset: 0; background: rgba(9, 13, 22, 0.62);
-    z-index: 50; display: none; align-items: center; justify-content: center;
-    pointer-events: all;
-  }
-  #countdownOverlay.open { display: flex; }
-  .big-red-circle {
-    width: 215px; height: 215px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ff4d4d 0%, #dc2626 65%, #7f1d1d 100%);
-    border: 9px solid #ffffff;
-    box-shadow: 0 0 60px rgba(239, 68, 68, 0.95), inset 0 0 25px rgba(0, 0, 0, 0.35);
+    width: 42px; height: 42px; border-radius: 12px;
+    background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(250, 204, 21, 0.5);
+    color: #fef08a; font-size: 18px; font-weight: 900; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
-    font-size: 86px; font-weight: 900; color: #ffffff;
-    text-shadow: 0 5px 14px rgba(0, 0, 0, 0.65);
-    animation: popCircle 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .big-red-circle.go-state {
-    background: radial-gradient(circle at 35% 30%, #4ade80 0%, #16a34a 65%, #14532d 100%);
-    box-shadow: 0 0 65px rgba(34, 197, 94, 0.95);
-    font-size: 68px;
-  }
-  @keyframes popCircle {
-    0% { transform: scale(0.35); opacity: 0.2; }
-    70% { transform: scale(1.1); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-  }
+  .dpad-btn:active { background: #facc15; color: #0f172a; }
 
-  /* חלונות מודאליים */
+  /* התראות Toast */
+  #toastBox {
+    position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%); z-index: 999;
+    background: rgba(15, 23, 42, 0.95); border: 2px solid #facc15; color: #fef08a;
+    padding: 9px 20px; border-radius: 999px; font-weight: 900; font-size: 13.5px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #toastBox.show { opacity: 1; }
+
+  /* מודאלים */
   .modal-bg {
-    position: absolute; inset: 0; background: rgba(9, 13, 22, 0.88); z-index: 35;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(8px);
     display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .modal-bg.open { display: flex; }
   .modal-card {
-    background: rgba(15, 23, 42, 0.98); border: 3px solid #facc15; border-radius: 24px;
-    max-width: 680px; width: 100%; padding: 20px; text-align: center; color: #fff;
-    box-shadow: 0 18px 45px rgba(0,0,0,0.75); max-height: 92vh; overflow-y: auto;
+    background: #0f172a; border: 2.5px solid #facc15; border-radius: 22px;
+    padding: 20px; max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto;
+    text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.8);
   }
-  .mode-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0;
+  .campaign-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0;
   }
-  @media (max-width: 580px) { .mode-grid { grid-template-columns: 1fr; } }
-  .mode-card {
-    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-    border: 2px solid #475569; border-radius: 16px; padding: 12px;
-    text-align: right; cursor: pointer; transition: all 0.16s ease;
-    display: flex; flex-direction: column; justify-content: space-between;
+  .campaign-item {
+    background: #1e293b; border: 1.5px solid #38bdf8; border-radius: 12px;
+    padding: 9px; text-align: right; cursor: pointer; transition: all 0.15s;
   }
-  .mode-card:hover {
-    border-color: #facc15; transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(250, 204, 21, 0.22);
-  }
-  .mode-card .m-icon { font-size: 25px; margin-bottom: 3px; }
-  .mode-card .m-title { font-size: 14.5px; font-weight: 900; color: #facc15; margin-bottom: 3px; }
-  .mode-card .m-desc { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+  .campaign-item:hover { background: #0284c7; border-color: #facc15; transform: translateY(-2px); }
+  .campaign-item strong { display: block; color: #fef08a; font-size: 13px; }
+  .campaign-item span { font-size: 11px; color: #e2e8f0; }
 
-  .shop-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0;
+  .shop-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #1e293b; border: 1.5px solid #334155; border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 8px; text-align: right;
   }
-  @media (max-width: 540px) { .shop-grid { grid-template-columns: 1fr; } }
-  .shop-card {
-    background: #1e293b; border: 2px solid #475569; border-radius: 14px;
-    padding: 11px; text-align: right; display: flex; flex-direction: column; justify-content: space-between;
-  }
-  .shop-card.owned { border-color: #4ade80; background: #052e16; }
-
-  .mivtza-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; max-height: 240px; overflow-y: auto;
-  }
-  .mivtza-item {
-    background: #1e293b; border: 2px solid #475569; border-radius: 12px; padding: 8px 10px;
-    text-align: right; cursor: pointer; transition: border-color 0.15s, transform 0.1s;
-  }
-  .mivtza-item:hover { border-color: #facc15; transform: translateY(-2px); }
-  .mivtza-item.done { border-color: #4ade80; background: #14532d; }
-
-  .primary-btn {
-    width: 100%; background: #facc15; color: #0f172a; border: 2px solid #0f172a;
-    border-radius: 12px; padding: 11px; font-size: 14.5px; font-weight: 900; cursor: pointer;
-  }
-  .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .space-hint {
-    display: inline-block; margin-top: 7px; font-size: 11.5px; color: #fde047; font-weight: 800;
+  .shop-item.owned {
+    border-color: #22c55e;
+    background: rgba(20, 83, 45, 0.35);
   }
 
-  #toastBanner {
-    position: absolute; bottom: 78px; left: 50%; transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.96); color: #facc15; border: 2px solid #facc15;
-    padding: 7px 18px; border-radius: 99px; font-weight: 900; font-size: 13px;
-    z-index: 45; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap;
-    max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+  /* גלגל נטען להמתנה לאישור */
+  .hy-spinner {
+    width: 52px; height: 52px; margin: 10px auto 14px;
+    border: 5px solid rgba(250, 204, 21, 0.22);
+    border-top-color: #facc15;
+    border-radius: 50%;
+    animation: hySpin 0.8s linear infinite;
   }
-  #toastBanner.show { opacity: 1; }
+  @keyframes hySpin { to { transform: rotate(360deg); } }
+
+  /* כפתורי תפריט ראשי */
+  .menu-grid-btn {
+    width: 100%; padding: 11px 14px; border-radius: 13px;
+    border: 1.5px solid #334155; background: #1e293b; color: #fff;
+    font-size: 13.5px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; transition: all 0.15s;
+  }
+  .menu-grid-btn:hover { background: #1d4ed8; border-color: #facc15; transform: translateY(-1px); }
 </style>
 </head>
 <body>
+
+  <!-- סרגל עליון (ללא כפתור מסך מלא כחול) -->
   <div class="top-hud">
     <div class="yechi-banner-top">
-      <span>👑 יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד</span>
+      <button class="btn-sm" style="background:#facc15;color:#0f172a;font-size:12px;" onclick="openMainMenuModal()">🏠 תפריט ראשי</button>
+      <span>👑 מעגלי משיח: שכונת המלך (770)</span>
+      <span style="color:#38bdf8;font-size:11px;">| יחי אדוננו מלך המשיח לעולם ועד</span>
     </div>
 
     <div class="hud-stats">
-      <div class="stat-box">
-        <span class="stat-lbl">מיקום בשכונה:</span>
-        <span class="stat-val" id="hudStreet">רחבת 770 בית חיינו</span>
-      </div>
-      <div class="stat-box">
-        <span class="stat-lbl">מבצע פעיל:</span>
-        <span class="stat-val" id="hudActiveName">עשרת המבצעים</span>
-      </div>
-      <div class="stat-box">
-        <span class="stat-lbl">מטבעות שדרוג:</span>
-        <span class="stat-val" id="hudScore">600</span>
-      </div>
-      <div class="stat-box">
-        <span class="stat-lbl">מבצעים:</span>
-        <span class="stat-val" id="hudMitzvot">0/10</span>
-      </div>
-      <div class="access-pill" onclick="copyPersonalAccessCode()" title="לחץ להעתקת קוד החדר האישי שלך">
-        <span class="stat-lbl" style="color:#bbf7d0;">🔑 קוד חדר אישי:</span>
-        <span class="stat-val" id="hudPersonalCode" style="color:#ffffff;">טוען...</span>
-      </div>
-    </div>
+      <div class="stat-pill">🪙 צדקה: <span id="hudCoins">15</span></div>
+      <div class="stat-pill">⭐ נקודות גאולה: <span id="hudScore">0</span></div>
+      <div class="stat-pill">📜 מבצעים: <span id="hudMitzvot">0</span></div>
 
-    <div style="display:flex;gap:6px;align-items:center;">
-      <button class="btn-sm" style="background:#b45309;border-color:#fde047;" onclick="openUpgradeShopModal()">🛒 חנות שדרוגים</button>
-      <button class="btn-sm" style="background:#1e3a8a;border-color:#60a5fa;" onclick="openStartMenuModal()">🏠 תפריט ראשי</button>
-      <span id="trackName" style="color:#fde047;font-size:11px;">ניגון</span>
-      <button id="musicBtn" class="btn-sm" onclick="toggleAudioSafe()">🔇 ניגון</button>
-      <button class="btn-sm" onclick="nextAudioSafe()">⏭ החלף</button>
+      <button class="btn-sm" style="background:#ef4444;color:#fff;" onclick="openOnlineModal()">🌐 חיבור אונליין חי</button>
+      <button class="btn-sm" style="background:#facc15;color:#0f172a;" onclick="openShopModal()">🛒 חנות השליח</button>
+      <button class="btn-sm" style="background:#334155;color:#fef08a;border:1px solid #64748b;" onclick="cycleCameraMode()">🎥 מצלמה</button>
+      <button class="btn-sm" style="background:#22c55e;color:#052e16;" onclick="toggleMusic()">🎵 ניגון</button>
+      <button class="btn-sm" style="background:#334155;color:#fff;" onclick="nextMusic()">⏭️</button>
+      <button class="btn-sm" style="background:#475569;color:#fff;" onclick="openHelpModal()">📖 הוראות</button>
     </div>
   </div>
 
-  <div id="worldWrap">
-    <!-- עיגול אדום גדול לספירה לאחור 3 2 1 GO -->
-    <div id="countdownOverlay">
-      <div class="big-red-circle" id="countdownCircle">3</div>
+  <!-- אזור המשחק התלת-ממדי -->
+  <div id="gameViewport">
+    <div id="world3DContainer"></div>
+
+    <!-- מד תחרות אונליין -->
+    <div class="vs-hud-bar" id="vsHudBar">
+      <span id="vsMyLabel">אני: 0</span>
+      <span style="background:#facc15;color:#0f172a;padding:2px 10px;border-radius:999px;" id="vsTimerLabel">03:00</span>
+      <span id="vsOppLabel">יריב: 0</span>
     </div>
 
-    <!-- מד תחרות אונליין / זוג על זוג / משחק זמן נגד השעון -->
-    <div class="versus-bar" id="versusBar">
-      <div style="text-align:right;">
-        <div style="font-size:10.5px;color:#94a3b8;" id="vsMyNameLabel">אתה</div>
-        <div style="font-size:14px;color:#4ade80;font-weight:900;" id="vsMyScore">0 מבצעים (0 נק')</div>
+    <!-- מפת רחובות קראון הייטס -->
+    <div class="minimap-panel">
+      <div class="minimap-title">
+        <span>🗺️ מפת שכונת המלך</span>
+        <span id="currentStreetBadge" style="color:#38bdf8;">איסטרן פארקוויי</span>
       </div>
-      <div class="vs-timer" id="vsTimer">03:00</div>
-      <div id="vsOppWrap" style="text-align:left;">
-        <div style="font-size:10.5px;color:#fca5a5;" id="vsOppName">יריב מחובר</div>
-        <div style="font-size:14px;color:#facc15;font-weight:900;" id="vsOppScore">0 מבצעים (0 נק')</div>
-      </div>
-      <button class="btn-sm" style="background:#7f1d1d;border-color:#fca5a5;" onclick="disconnectRemoteMatch()">סיים</button>
+      <canvas id="chMap" width="214" height="165"></canvas>
+      <div id="opponentRadarStatus">מצב יחיד • לחץ "חיבור אונליין חי" למשחק עם חבר</div>
     </div>
 
-    <!-- כרטיס משימה נוכחית -->
-    <div class="mission-card">
-      <div class="mission-badge" id="missionBadge">המזכירות ב-770</div>
-      <div class="mission-title" id="missionTitle">כניסה ל-770 לקבלת משימה</div>
-      <div class="mission-desc" id="missionDesc">גש אל דלת הכניסה של 770 בית חיינו ולחץ על מקש רווח (Space) לקבלת המשימה הבאה!</div>
-      <div class="mission-loc" id="missionLoc">📍 יעד: דלת הכניסה של 770</div>
+    <!-- כרטיס המשימה הפעילה -->
+    <div class="mission-panel">
+      <span class="mission-badge" id="missionCampaignTag">מבצע תפילין</span>
+      <div class="mission-title" id="missionTitle">הנחת תפילין לעובר אורח</div>
+      <div class="mission-desc" id="missionDesc">גש לנקודה המוארת ברחוב ולחץ רווח (Space) כדי לזכות יהודי במצוות תפילין!</div>
+      <div class="mission-loc" id="missionLocationLabel">📍 יעד: פינת איסטרן פארקוויי וקינגסטון</div>
     </div>
 
-    <!-- מפת קראון הייטס הענקית בפינה הימנית העליונה -->
-    <div class="minimap-card">
-      <canvas id="chMap" width="196" height="184"></canvas>
-      <div class="minimap-dist" id="mapDist">מרחק ליעד: 5 מ'</div>
-      <div class="minimap-opp-loc" id="mapOppLoc"></div>
+    <!-- כפתור אינטראקציה מרכזי -->
+    <div class="bottom-controls">
+      <button class="action-space-btn" id="mainActionBtn" onclick="triggerContextAction()">
+        ✨ בצע פעולה / כנס ל-770 (רווח)
+      </button>
+      <button class="btn-sm" id="placeBlockerBtn" style="display:none;background:#f97316;color:#fff;padding:10px 14px;font-size:12.5px;" onclick="deployFriendlyBlocker()">
+        🚧 הצב מחסום אתגר (20 🪙)
+      </button>
     </div>
 
-    <div id="toastBanner"></div>
-
-    <div class="controls-bar">
-      <span>תנועה (חיצים / WASD) | אישור: <strong>רווח</strong></span>
-      <button class="dpad-btn" onpointerdown="keys.up=true" onpointerup="keys.up=false" onpointerleave="keys.up=false">קדימה ⬆</button>
-      <button class="dpad-btn" onpointerdown="keys.down=true" onpointerup="keys.down=false" onpointerleave="keys.down=false">אחורה ⬇</button>
-      <button class="dpad-btn" onpointerdown="keys.right=true" onpointerup="keys.right=false" onpointerleave="keys.right=false">ימין ➡</button>
-      <button class="dpad-btn" onpointerdown="keys.left=true" onpointerup="keys.left=false" onpointerleave="keys.left=false">שמאל ⬅</button>
-      <button class="block-btn" id="placeBlockBtn" onclick="placeTacticalBlocker()">🚧 הצב מחסום חסימה (<span id="blockerCountSpan">3</span>) [B]</button>
-      <button class="action-now-btn" id="fulfillBtn" style="display:none;" onclick="handleContextAction()">🚪 כנס ל-770 (רווח)</button>
+    <!-- חיצים למסך מגע -->
+    <div class="dpad-cluster">
+      <div></div>
+      <button class="dpad-btn" onpointerdown="touchDir('up',true)" onpointerup="touchDir('up',false)" onpointerleave="touchDir('up',false)">▲</button>
+      <div></div>
+      <button class="dpad-btn" onpointerdown="touchDir('right',true)" onpointerup="touchDir('right',false)" onpointerleave="touchDir('right',false)">▶</button>
+      <button class="dpad-btn" onpointerdown="touchDir('down',true)" onpointerup="touchDir('down',false)" onpointerleave="touchDir('down',false)">▼</button>
+      <button class="dpad-btn" onpointerdown="touchDir('left',true)" onpointerup="touchDir('left',false)" onpointerleave="touchDir('left',false)">◀</button>
     </div>
+  </div>
 
-    <!-- מסך פתיחה לבחירת מצב משחק (נקי וללא כפילויות) -->
-    <div class="modal-bg open" id="startMenuModal">
-      <div class="modal-card">
-        <span style="background:#facc15;color:#0f172a;padding:4px 16px;border-radius:99px;font-size:12px;font-weight:900;">
-          👑 יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד
+  <div id="toastBox"></div>
+
+  <!-- חלונית תפריט ראשי (עם כפתור סגירה/יציאה עליון, תחתון ו-Escape) -->
+  <div class="modal-bg" id="mainMenuModal" onclick="if(event.target===this) closeMainMenuModal()">
+    <div class="modal-card" style="max-width:450px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="background:#facc15;color:#0f172a;padding:3px 12px;border-radius:99px;font-size:11.5px;font-weight:900;">
+          👑 תפריט ראשי — מעגלי משיח
         </span>
-        <h2 style="margin:8px 0 4px;color:#facc15;font-size:21px;">מעגלי משיח — שכונת המלך קראון הייטס הענקית</h2>
+        <button onclick="closeMainMenuModal()" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:5px 12px;font-weight:900;font-size:12.5px;cursor:pointer;">
+          ✕ סגור תפריט
+        </button>
+      </div>
+      <h2 style="margin:4px 0 12px;color:#fef08a;">שכונת המלך — 770 קראון הייטס</h2>
 
-        <!-- הגדרת שם וזמן משחק במקום אחד ברור -->
-        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;background:#172554;border:2px solid #facc15;border-radius:14px;padding:10px 12px;text-align:right;margin-top:8px;">
-          <div>
-            <label for="startNameInput" style="display:block;font-size:11.5px;font-weight:900;color:#fde047;margin-bottom:4px;">
-              ✍️ שם השליח שלך (יופיע על המפה):
-            </label>
-            <input id="startNameInput" type="text" maxlength="18" placeholder="הזן את שמך (למשל: מנחם)..."
-              oninput="syncBothNameInputs(this.value)"
-              style="width:100%;padding:7px 10px;border-radius:9px;border:1.5px solid #facc15;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;" />
-          </div>
-          <div>
-            <label for="preMatchMinutesInput" style="display:block;font-size:11.5px;font-weight:900;color:#4ade80;margin-bottom:4px;">
-              ⏱️ משך המשחק (נקבע ע״י המארח):
-            </label>
-            <div style="display:flex;gap:5px;">
-              <input id="preMatchMinutesInput" type="number" min="1" max="30" value="3"
-                oninput="syncPreMatchTime(this.value)"
-                style="width:68px;padding:7px 8px;border-radius:9px;border:1.5px solid #4ade80;background:#0f172a;color:#facc15;font-weight:900;font-size:14px;text-align:center;" />
-              <span style="align-self:center;font-size:12px;color:#bbf7d0;font-weight:800;">דקות</span>
-            </div>
-          </div>
-        </div>
+      <button class="menu-grid-btn" style="background:#14532d;border-color:#4ade80;" onclick="closeMainMenuModal()">
+        <span>▶ המשך לשחק בשכונה</span>
+        <span style="color:#bbf7d0;font-size:11.5px;">חזרה למשחק</span>
+      </button>
+      <button class="menu-grid-btn" onclick="closeMainMenuModal(); openOnlineModal();">
+        <span>🌐 משחק אונליין מול חבר / מהעולם</span>
+        <span style="color:#38bdf8;font-size:11.5px;">עם אישור הצטרפות</span>
+      </button>
+      <button class="menu-grid-btn" onclick="closeMainMenuModal(); openSecretaryModal();">
+        <span>🏛️ מזכירות 770 — בחירת מבצע</span>
+        <span style="color:#fde047;font-size:11.5px;">עשרת המבצעים</span>
+      </button>
+      <button class="menu-grid-btn" onclick="closeMainMenuModal(); openShopModal();">
+        <span>🛒 חנות השליח ושדרוגים</span>
+        <span style="color:#facc15;font-size:11.5px;">8 שדרוגים</span>
+      </button>
+      <button class="menu-grid-btn" onclick="closeMainMenuModal(); openHelpModal();">
+        <span>📖 הוראות המשחק ומקשים</span>
+        <span style="color:#cbd5e1;font-size:11.5px;">מדריך</span>
+      </button>
 
-        <!-- כפתור חנות השדרוגים -->
-        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1.5px solid #f59e0b;border-radius:12px;padding:7px 12px;">
-          <span style="font-size:12px;color:#fde047;font-weight:900;">⚡ שדרוג מהירות, טווח GPS ומחסומים:</span>
-          <button class="btn-sm" style="background:#f59e0b;color:#0f172a;padding:6px 14px;font-size:12px;" onclick="openUpgradeShopModal()">
-            🛒 חנות שדרוגים (<span id="menuCoinsSpan">600</span> 🪙)
-          </button>
-        </div>
+      <button onclick="closeMainMenuModal()" class="btn-sm"
+        style="width:100%;justify-content:center;margin-top:8px;padding:10px;background:#ef4444;color:#fff;font-size:13.5px;">
+        ✕ יציאה מהתפריט וחזרה למשחק
+      </button>
+    </div>
+  </div>
 
-        <div class="mode-grid">
-          <!-- אופציה 1: משחק זמן -->
-          <div class="mode-card" onclick="startSoloTimedMatch(getChosenDurationSec())">
-            <div>
-              <div class="m-icon">⏱️</div>
-              <div class="m-title">1. משחק יחיד נגד השעון</div>
-              <div class="m-desc">השלם כמה שיותר מבצעים ברחובות השכונה לפני שנגמר הזמן.</div>
-            </div>
-            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#4ade80;">▶ התחל (<span class="chosenMinLabel">3</span> דקות)</div>
-          </div>
+  <!-- חלון המזכירות ב-770 לבחירת משימה מתוך עשרת המבצעים -->
+  <div class="modal-bg" id="secretaryModal" onclick="if(event.target===this) closeModal('secretaryModal')">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
+          🏛️ בית חיינו — 770 • מזכירות המבצעים
+        </span>
+        <button onclick="closeModal('secretaryModal')" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-weight:900;cursor:pointer;">✕</button>
+      </div>
+      <h2 style="margin:6px 0 4px;color:#fef08a;">בחר שליחות מתוך עשרת המבצעים</h2>
+      <p style="font-size:12px;color:#cbd5e1;margin:0 0 8px;">כל מבצע ימקם עבורך יעד חדש באחת מ-16 הנקודות ברחבי קראון הייטס:</p>
+      <div class="campaign-grid" id="campaignsList"></div>
+      <button class="btn-sm" style="background:#475569;color:#fff;padding:8px 20px;margin-top:6px;" onclick="closeModal('secretaryModal')">סגור</button>
+    </div>
+  </div>
 
-          <!-- אופציה 2: מישהו מהעולם -->
-          <div class="mode-card" onclick="startWorldMatchFromMenu()">
-            <div>
-              <div class="m-icon">🌍</div>
-              <div class="m-title">2. תחרות עולמית (אונליין)</div>
-              <div class="m-desc">חיבור אוטומטי מול שחקן מחובר בעולם בזמן אמת.</div>
-            </div>
-            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#38bdf8;">🌐 חפש יריב אונליין</div>
-          </div>
+  <!-- חלון חנות השליח -->
+  <div class="modal-bg" id="shopModal" onclick="if(event.target===this) closeModal('shopModal')">
+    <div class="modal-card" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="background:#14532d;border:1px solid #4ade80;color:#bbf7d0;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:900;">
+          🪙 היתרה שלך: <span id="shopCoinsDisplay">15</span> מטבעות צדקה
+        </span>
+        <button onclick="closeModal('shopModal')" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-weight:900;cursor:pointer;">✕</button>
+      </div>
+      <h2 style="margin:6px 0 4px;color:#facc15;">🛒 חנות השליח — שדרוגים וציוד לשכונה</h2>
+      <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;">אסוף מטבעות צדקה והשלם מבצעים כדי לרכוש שדרוגים קבועים:</p>
+      <div id="shopItemsContainer"></div>
+      <button class="btn-sm" style="background:#475569;color:#fff;padding:8px 22px;margin-top:8px;" onclick="closeModal('shopModal')">סגור חנות</button>
+    </div>
+  </div>
 
-          <!-- אופציה 3: חדר אישי -->
-          <div class="mode-card" onclick="openPrivateTimedRoomSetup('1v1')">
-            <div>
-              <div class="m-icon">🔑</div>
-              <div class="m-title">3. חדר אישי מול חבר (1 נגד 1)</div>
-              <div class="m-desc">שתף את הקוד שלך כמארח, או הזן קוד של חבר כדי להצטרף אליו.</div>
-            </div>
-            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#fde047;">⚙️ פתח / הצטרף לחדר</div>
-          </div>
+  <!-- חלון חיבור אונליין אמיתי -->
+  <div class="modal-bg" id="onlineModal" onclick="if(event.target===this) closeModal('onlineModal')">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="background:#ef4444;color:#fff;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:900;">
+          🌐 חיבור אונליין חי — עם בקשת הרשאה
+        </span>
+        <button onclick="closeModal('onlineModal')" style="background:#475569;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-weight:900;cursor:pointer;">✕</button>
+      </div>
+      <h2 style="margin:6px 0 4px;color:#facc15;">חיבור חי לשחקן נוסף בשכונת המלך</h2>
+      <div id="p2pStatusLine" style="font-size:12px;font-weight:900;color:#38bdf8;margin-bottom:8px;">
+        מתחבר לרשת המשחק...
+      </div>
 
-          <!-- אופציה 4: זוג על זוג -->
-          <div class="mode-card" onclick="openPrivateTimedRoomSetup('2v2')">
-            <div>
-              <div class="m-icon">👥⚔️👥</div>
-              <div class="m-title">4. זוג על זוג (2 נגד 2 קבוצתי)</div>
-              <div class="m-desc">בחר קבוצה ("יחי המלך" מול "צבאות השם") וצבור ניקוד קבוצתי.</div>
-            </div>
-            <div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#f472b6;">🔥 כנס למשחק קבוצתי</div>
-          </div>
+      <!-- הזנת שם השחקן -->
+      <div style="background:#172554;border:2px solid #facc15;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
+        <label for="playerNameInput" style="display:block;font-size:12.5px;font-weight:900;color:#fde047;margin-bottom:5px;">
+          ✍️ השם שלך (יוצג על המפה ומעל הדמות אצל השחקן השני):
+        </label>
+        <input id="playerNameInput" type="text" maxlength="18" placeholder="הזן את שמך כאן (למשל: מענדי / יוסי)..."
+          oninput="saveMyPlayerName(this.value)"
+          style="width:100%;padding:8px 12px;border-radius:10px;border:1.5px solid #facc15;background:#0f172a;color:#fff;font-weight:900;font-size:14px;" />
+      </div>
+
+      <!-- קוד גישה אישי -->
+      <div style="background:#14532d;border:2px solid #4ade80;border-radius:14px;padding:10px 12px;margin-bottom:10px;">
+        <div style="font-size:11.5px;color:#bbf7d0;font-weight:800;">🔑 קוד הגישה האישי שלך (שלח לחבר כדי שיבקש להצטרף אליך):</div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:5px;">
+          <span id="modalPersonalCode" style="font-size:21px;font-weight:900;letter-spacing:2px;color:#ffffff;background:#052e16;padding:3px 14px;border-radius:10px;border:1.5px solid #4ade80;">----</span>
+          <button class="btn-sm" style="background:#facc15;color:#0f172a;padding:6px 12px;" onclick="copyPersonalAccessCode()">📋 העתק קוד</button>
         </div>
       </div>
+
+      <!-- אפשרות 1: התחברות לקוד גישה אישי של חבר (שולח בקשת הרשאה) -->
+      <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
+        <div style="font-size:12px;font-weight:900;color:#fde047;margin-bottom:5px;">אפשרות 1: התחברות לחדר אישי של חבר (שולח בקשת הרשאה)</div>
+        <div style="display:flex;gap:6px;">
+          <input id="joinPeerInput" type="text" placeholder="הזן קוד גישה (למשל: 770-4829)..."
+            style="flex:1;padding:8px 10px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;text-transform:uppercase;" />
+          <button class="btn-sm" style="background:#22c55e;color:#052e16;padding:7px 14px;font-size:12.5px;" onclick="connectWithAccessCode()">🔗 שלח בקשה</button>
+        </div>
+      </div>
+
+      <!-- אפשרות 2: חיפוש כללי עם בקשת הרשאה -->
+      <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
+        <div style="font-size:12px;font-weight:900;color:#38bdf8;margin-bottom:5px;">אפשרות 2: חיפוש כללי (מבקש הרשאה משחקן זמין)</div>
+        <button class="btn-sm" style="width:100%;justify-content:center;background:#0284c7;color:#fff;padding:9px;font-size:13px;" onclick="findRealGlobalPlayer()">
+          🌍 חפש שחקן ובקש אישור למשחק (3 דקות)
+        </button>
+      </div>
+
+      <button class="btn-sm" style="background:#475569;color:#fff;padding:8px 20px;" onclick="closeModal('onlineModal')">סגור</button>
     </div>
+  </div>
 
-    <!-- חנות שדרוגים ועזרים -->
-    <div class="modal-bg" id="upgradeShopModal">
-      <div class="modal-card">
-        <span style="background:#f59e0b;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
-          🛒 חנות השדרוגים של שליחי המלך
-        </span>
-        <h2 style="margin:8px 0 4px;color:#facc15;">קנייה ושדרוג עזרים לשעת המשחק</h2>
-        <p style="margin:0;font-size:13px;color:#cbd5e1;">
-          יתרת המטבעות שלך: <strong style="color:#4ade80;font-size:16px;" id="shopCoinsDisplay">600</strong> 🪙 (מרוויחים עוד מטבעות בכל מבצע!)
-        </p>
+  <!-- חלונית גלגל נטען בזמן המתנה לאישור מהשחקן השני -->
+  <div class="modal-bg" id="waitingApprovalModal" style="z-index:130;">
+    <div class="modal-card" style="max-width:420px;border-color:#facc15;">
+      <div class="hy-spinner"></div>
+      <h3 style="margin:4px 0 6px;color:#facc15;" id="waitingApprovalTitle">⏳ ממתין לאישור מהשחקן...</h3>
+      <p style="font-size:13px;color:#cbd5e1;margin:0 0 16px;line-height:1.5;" id="waitingApprovalDesc">
+        נשלחה בקשת הרשאה לשחק יחד. עד שהשחקן השני יאשר — ההמתנה פעילה!
+      </p>
+      <button class="btn-sm" style="background:#ef4444;color:#fff;padding:9px 20px;font-size:13px;" onclick="cancelOutgoingJoinRequest()">
+        ✕ בטל בקשה
+      </button>
+    </div>
+  </div>
 
-        <div class="shop-grid" id="upgradeShopGrid"></div>
-
-        <button class="primary-btn" onclick="document.getElementById('upgradeShopModal').classList.remove('open')">
-          ✓ סיים וחזור
+  <!-- חלונית בקשת הרשאה נכנסת (מופיעה אצל השחקן שמבקשים לשחק איתו - גם בחיפוש כללי וגם בחדר אישי) -->
+  <div class="modal-bg" id="incomingRequestModal" style="z-index:140;">
+    <div class="modal-card" style="max-width:440px;border-color:#4ade80;">
+      <span id="reqSourceBadge" style="background:#22c55e;color:#052e16;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
+        🔑 בקשת משחק נכנסת
+      </span>
+      <h2 style="margin:10px 0 6px;color:#facc15;" id="incomingReqTitle">שחקן מבקש לשחק איתך!</h2>
+      <p style="font-size:13.5px;color:#e2e8f0;margin:0 0 16px;line-height:1.55;" id="incomingReqDesc"></p>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button onclick="respondToJoinRequest(true)" style="flex:1;background:#22c55e;color:#052e16;border:none;border-radius:12px;padding:12px;font-size:14.5px;font-weight:900;cursor:pointer;">
+          ✅ אשר והתחל משחק
+        </button>
+        <button onclick="respondToJoinRequest(false)" style="flex:1;background:#ef4444;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14.5px;font-weight:900;cursor:pointer;">
+          ❌ דחה
         </button>
       </div>
     </div>
+  </div>
 
-    <!-- חלון המזכירות ב-770 לבחירת משימה -->
-    <div class="modal-bg" id="mivtzoimModal">
-      <div class="modal-card">
-        <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
-          יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד
-        </span>
-        <h2 style="margin:8px 0 4px;color:#facc15;">המזכירות ב-770 — קבלת משימה חדשה</h2>
-        <p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.5;">
-          ברוך הבא לתוך <strong>770 בית חיינו</strong>! בחר משימה מתוך <strong>עשרת המבצעים</strong> או לחץ על <strong>מקש רווח</strong> ליציאה מיידית!
-        </p>
-        <div class="mivtza-grid" id="mivtzaListWrap"></div>
-        <button class="primary-btn" onclick="closeMivtzoimBoard()">▶ צא מ-770 לקיים את המשימה! [מקש רווח]</button>
+  <!-- חלונית סיכום תוצאות בסיום המשחק (מוצגת הן למנצח והן למפסיד!) -->
+  <div class="modal-bg" id="matchResultModal" style="z-index:150;">
+    <div class="modal-card" style="max-width:460px;">
+      <span id="resultBadge" style="background:#facc15;color:#0f172a;padding:4px 16px;border-radius:99px;font-size:12px;font-weight:900;">
+        ⏱️ המשחק הסתיים!
+      </span>
+      <h2 id="resultHeadline" style="margin:12px 0 6px;font-size:22px;color:#4ade80;">
+        🏆 כל הכבוד! ניצחת במשחק!
+      </h2>
+      <p id="resultSubtext" style="font-size:13.5px;color:#cbd5e1;margin:0 0 14px;line-height:1.5;"></p>
+
+      <div style="background:#1e293b;border:1.5px solid #334155;border-radius:14px;padding:12px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid #334155;">
+          <strong style="color:#38bdf8;" id="resMyName">אתה</strong>
+          <span style="color:#fef08a;font-weight:900;" id="resMyStats">0 נק׳ | 0 מבצעים</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;">
+          <strong style="color:#f87171;" id="resOppName">יריב</strong>
+          <span style="color:#fef08a;font-weight:900;" id="resOppStats">0 נק׳ | 0 מבצעים</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button onclick="closeMatchResultAndPlayAgain()" style="flex:1;background:#22c55e;color:#052e16;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:900;cursor:pointer;">
+          🔄 הזמן למשחק חוזר
+        </button>
+        <button onclick="closeModal('matchResultModal')" style="flex:1;background:#facc15;color:#0f172a;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:900;cursor:pointer;">
+          🏠 המשך בשכונה
+        </button>
       </div>
     </div>
+  </div>
 
-    <!-- חלון ביצוע המצווה בשטח -->
-    <div class="modal-bg" id="fulfillModal">
-      <div class="modal-card" id="fulfillBody"></div>
-    </div>
-
-    <!-- חלון חיבור מרחוק — מנוקה מכפילויות ומסודר לשלבים ברורים -->
-    <div class="modal-bg" id="onlineModal">
-      <div class="modal-card">
-        <span id="onlineModeBadge" style="background:#ef4444;color:#fff;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
-          🌐 חיבור מרחוק בזמן אמת
-        </span>
-        <h2 id="onlineModalTitle" style="margin:8px 0 4px;color:#facc15;">חדר תחרות אונליין</h2>
-        <div id="p2pStatusLine" style="font-size:12px;font-weight:900;color:#38bdf8;margin-bottom:8px;">
-          מתחבר לרשת העולמית...
-        </div>
-
-        <!-- שם השחקן + קבוצה (רק אם 2v2) -->
-        <div style="background:#172554;border:2px solid #facc15;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
-          <div style="display:grid;grid-template-columns:1fr;gap:8px;" id="onlineIdentityGrid">
-            <div>
-              <label for="playerNameInput" style="display:block;font-size:12px;font-weight:900;color:#fde047;margin-bottom:4px;">
-                ✍️ שם השליח שלך:
-              </label>
-              <input id="playerNameInput" type="text" maxlength="18" placeholder="הזן את שמך כאן..."
-                oninput="syncBothNameInputs(this.value)"
-                style="width:100%;padding:7px 10px;border-radius:9px;border:1.5px solid #facc15;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;" />
-            </div>
-            <div id="teamPickerWrap" style="display:none;">
-              <label for="teamSelect" style="display:block;font-size:12px;font-weight:900;color:#f472b6;margin-bottom:4px;">
-                👥 בחר קבוצה:
-              </label>
-              <select id="teamSelect" style="width:100%;padding:7px 8px;border-radius:9px;border:1.5px solid #f472b6;background:#0f172a;color:#fff;font-weight:900;font-size:12.5px;">
-                <option value="YECHI">👑 קבוצת יחי המלך</option>
-                <option value="TZIVOT">🛡️ קבוצת צבאות השם</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- אופציה א: פתיחת חדר (מארח) -->
-        <div style="background:#14532d;border:2px solid #4ade80;border-radius:14px;padding:10px 12px;margin-bottom:10px;">
-          <div style="font-size:12px;color:#bbf7d0;font-weight:800;">
-            🔑 הקוד שלך לאירוח חדר (זמן שקבעת: <strong id="syncTimeBanner">3 דקות</strong>):
-          </div>
-          <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;flex-wrap:wrap;">
-            <span id="modalPersonalCode" style="font-size:21px;font-weight:900;letter-spacing:2px;color:#ffffff;background:#052e16;padding:3px 14px;border-radius:10px;border:1.5px solid #4ade80;">----</span>
-            <button class="btn-sm" style="background:#facc15;color:#0f172a;padding:6px 12px;" onclick="copyPersonalAccessCode()">📋 העתק</button>
-          </div>
-        </div>
-
-        <!-- אופציה ב: הצטרפות לקוד של חבר -->
-        <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
-          <div style="font-size:12px;font-weight:900;color:#fde047;margin-bottom:5px;">🔗 הצטרפות לחדר של חבר (השעון יסתנכרן אליו אוטומטית):</div>
-          <div style="display:flex;gap:6px;">
-            <input id="joinPeerInput" type="text" placeholder="הזן קוד חדר (למשל: 770-4829)..."
-              onkeydown="if(event.key==='Enter') connectWithAccessCode();"
-              style="flex:1;padding:8px 10px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-weight:900;font-size:13.5px;text-transform:uppercase;" />
-            <button id="joinCodeBtn" class="btn-sm" style="background:#22c55e;color:#052e16;padding:7px 14px;font-size:12.5px;" onclick="connectWithAccessCode()">התחבר</button>
-          </div>
-        </div>
-
-        <!-- אופציה ג: התאמה אקראית מול העולם -->
-        <div style="background:#1e293b;border:1.5px solid #475569;border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:right;">
-          <button id="publicMatchBtn" class="primary-btn" style="background:#38bdf8;color:#0f172a;padding:9px;" onclick="findRealGlobalPlayer()">
-            🌍 חפש יריב פנוי בלובי העולמי
-          </button>
-          <div id="lobbyWaitStatus" style="display:none;margin-top:7px;font-size:12px;color:#fde047;font-weight:900;text-align:center;">
-            ⏳ ממתין לשחקן שיצטרף ללובי העולמי...
-            <button class="btn-sm" style="margin-right:6px;background:#7f1d1d;" onclick="cancelLobbySearch()">ביטול</button>
-          </div>
-        </div>
-
-        <button class="btn-sm" onclick="cancelLobbySearch();document.getElementById('onlineModal').classList.remove('open');openStartMenuModal();">חזרה לתפריט</button>
+  <!-- חלון הוראות -->
+  <div class="modal-bg" id="helpModal" onclick="if(event.target===this) closeModal('helpModal')">
+    <div class="modal-card" style="text-align:right;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="color:#facc15;margin:0;">📖 הוראות המשחק — מעגלי משיח</h2>
+        <button onclick="closeModal('helpModal')" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:4px 10px;font-weight:900;cursor:pointer;">✕</button>
+      </div>
+      <ul style="line-height:1.7;font-size:13px;color:#e2e8f0;padding-right:18px;">
+        <li><strong>תנועה בשכונה:</strong> השתמש בחיצי המקלדת (או WASD / כפתורי המגע) כדי להלך ברחובות קראון הייטס: איסטרן פארקוויי, שדרת קינגסטון ושדרת ברוקלין.</li>
+        <li><strong>ביצוע מצוות (מקש רווח / Space):</strong> התקרב לעמוד האור הזוהר של המשימה ולחץ <strong>רווח</strong> כדי להשלים את המבצע ולצבור נקודות גאולה ומטבעות צדקה.</li>
+        <li><strong>כניסה ל-770 בית חיינו:</strong> התקרב לפתח בניין 770 ולחץ <strong>רווח</strong> כדי להיכנס למזכירות ולבחור שליחות מתוך <strong>עשרת המבצעים</strong>.</li>
+        <li><strong>משחק אונליין עם אישור:</strong> לחץ על <strong>חיבור אונליין חי</strong>, הזן את שמך ובקש להצטרף לחדר אישי או לחיפוש כללי — השחקן השני יקבל בקשת אישור ומיד לאחר האישור תתחיל התחרות!</li>
+      </ul>
+      <div style="text-align:center;margin-top:12px;">
+        <button class="btn-sm" style="background:#facc15;color:#0f172a;padding:8px 24px;font-size:13px;" onclick="closeModal('helpModal')">הבנתי, יוצאים למבצעים!</button>
       </div>
     </div>
   </div>
 
 <script>
-  function toggleAudioSafe() {
-    if (!window.ChabadAudio) return;
-    if (typeof ChabadAudio.toggle === 'function') ChabadAudio.toggle();
-    else if (typeof ChabadAudio.toggleMusic === 'function') ChabadAudio.toggleMusic();
-  }
-  function nextAudioSafe() {
-    if (!window.ChabadAudio) return;
-    if (typeof ChabadAudio.nextTrack === 'function') ChabadAudio.nextTrack();
-    else if (typeof ChabadAudio.next === 'function') ChabadAudio.next();
-  }
-  function startAudioSafe() {
-    if (!window.ChabadAudio) return;
-    if (typeof ChabadAudio.isPlaying === 'function' && ChabadAudio.isPlaying()) return;
-    if (typeof ChabadAudio.start === 'function') ChabadAudio.start(1);
-    else if (typeof ChabadAudio.play === 'function') ChabadAudio.play();
-  }
-  function sfxSafe(kind) {
-    if (window.ChabadAudio && typeof ChabadAudio.sfx === 'function') ChabadAudio.sfx(kind);
-  }
+  // ==================== משתני מצב, כלכלה מאוזנת ושדרוגים ====================
+  let coins = 15; // התחלה מאוזנת של 15 מטבעות צדקה
+  let score = 0;
+  let completedCount = 0;
+  let cameraMode = 0;
 
-  const wrap = document.getElementById('worldWrap');
-  const renderer = (window.HY3D && HY3D.createRenderer)
-    ? HY3D.createRenderer(wrap)
-    : (() => {
-        const r = new THREE.WebGLRenderer({ antialias: true });
-        r.setSize(wrap.clientWidth, wrap.clientHeight);
-        wrap.appendChild(r.domElement);
-        return r;
-      })();
-
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x93c5fd);
-  scene.fog = new THREE.Fog(0x93c5fd, 120, 340);
-
-  const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 380);
-  if (window.HY3D && HY3D.bindResize) {
-    HY3D.bindResize(renderer, camera, wrap);
-  } else {
-    window.addEventListener('resize', () => {
-      renderer.setSize(wrap.clientWidth || window.innerWidth, wrap.clientHeight || 420);
-      camera.aspect = (wrap.clientWidth || window.innerWidth) / (wrap.clientHeight || 420);
-      camera.updateProjectionMatrix();
-    });
-  }
-
-  if (window.HY3D && HY3D.addLights) {
-    HY3D.addLights(scene);
-  } else {
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x475569, 0.85));
-    const sun = new THREE.DirectionalLight(0xfff7ed, 0.9);
-    sun.position.set(45, 70, 45);
-    scene.add(sun);
-  }
-
-  // ==================== טקסטורות ובניית קראון הייטס הענקית ====================
-  function makeBrickTex(palette) {
-    if (window.HY3D && HY3D.createBrickTexture) return HY3D.createBrickTexture(palette);
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 128;
-    const g = c.getContext('2d');
-    g.fillStyle = '#9ca3af'; g.fillRect(0, 0, 128, 128);
-    const cols = palette || ['#6b2718', '#5c2013', '#7a301e'];
-    for (let r = 0; r < 8; r++) {
-      for (let col = 0; col < 4; col++) {
-        g.fillStyle = cols[(r + col) % cols.length];
-        g.fillRect(col * 32 + (r % 2) * 16, r * 16 + 1, 30, 14);
-      }
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(3, 3);
-    return t;
-  }
-
-  function makeWinTex() {
-    if (window.HY3D && HY3D.createWindowTexture) return HY3D.createWindowTexture();
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 96;
-    const g = c.getContext('2d');
-    g.fillStyle = '#d6d3d1'; g.fillRect(0, 0, 64, 96);
-    g.fillStyle = '#1e293b'; g.fillRect(8, 8, 48, 80);
-    g.fillStyle = '#e7e5e4'; g.fillRect(30, 8, 4, 80); g.fillRect(8, 46, 48, 4);
-    return new THREE.CanvasTexture(c);
-  }
-
-  function makeSignTex(text, bg = '#1e3a8a', fg = '#facc15') {
-    if (window.HY3D && HY3D.createSignTexture) return HY3D.createSignTexture(text, bg, fg);
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 110;
-    const g = c.getContext('2d');
-    g.fillStyle = bg; g.fillRect(0, 0, 512, 110);
-    g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(6, 6, 500, 98);
-    g.fillStyle = fg; g.font = 'bold 25px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, 256, 55);
-    return new THREE.CanvasTexture(c);
-  }
-
-  function createNameTagSprite(nameText, bgColor = '#ef4444') {
-    const c = document.createElement('canvas');
-    c.width = 384; c.height = 96;
-    const g = c.getContext('2d');
-    g.fillStyle = bgColor;
-    g.beginPath();
-    if (g.roundRect) g.roundRect(16, 16, 352, 64, 24);
-    else g.rect(16, 16, 352, 64);
-    g.fill();
-    g.strokeStyle = '#ffffff';
-    g.lineWidth = 5;
-    g.stroke();
-    g.fillStyle = '#ffffff';
-    g.font = 'bold 34px Arial, Tahoma, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(nameText, 192, 50);
-    const tex = new THREE.CanvasTexture(c);
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
-    const sp = new THREE.Sprite(mat);
-    sp.scale.set(3.2, 0.8, 1);
-    return sp;
-  }
-
-  function buildCharacter(opts = {}) {
-    const isChabad = opts.isChabad !== false;
-    const isFemale = !!opts.isFemale;
-    const isChild = !!opts.isChild;
-    const skinMat = new THREE.MeshStandardMaterial({ color: opts.skin || 0xf5d0a9, roughness: 0.65 });
-    const suitColor = isChabad ? 0x111827 : (opts.shirtColor || 0x1d4ed8);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.6 });
-    const skirtMat = new THREE.MeshStandardMaterial({ color: opts.skirtColor || 0x3b0764, roughness: 0.7 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x29180e });
-
-    const root = new THREE.Group();
-    if (isChild) root.scale.set(0.74, 0.74, 0.74);
-
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.0, 0.44), bodyMat);
-    torso.position.y = 1.38;
-    root.add(torso);
-
-    if (isChabad && !isFemale) {
-      const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.46), whiteMat);
-      shirt.position.set(0, 1.54, 0.01);
-      root.add(shirt);
-    }
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), skinMat);
-    head.position.y = 2.22;
-    root.add(head);
-
-    if (isFemale) {
-      const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.65, 0.35), hairMat);
-      hairBack.position.set(0, 2.08, -0.14);
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.62, 0.92, 16), skirtMat);
-      skirt.position.y = 0.66;
-      root.add(hairBack, skirt);
-    } else if (isChabad) {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.05, 18), bodyMat);
-      brim.position.y = 2.48;
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.37, 0.34, 18), bodyMat);
-      crown.position.y = 2.66;
-      const beard = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), hairMat);
-      beard.scale.set(0.95, 1.25, 0.72);
-      beard.position.set(0, 1.98, 0.19);
-      root.add(brim, crown, beard);
-    } else {
-      const kippah = new THREE.Mesh(
-        new THREE.SphereGeometry(0.21, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: 0x1e3a8a })
-      );
-      kippah.position.set(0, 2.48, -0.04);
-      root.add(kippah);
-    }
-
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.85, 0.21), bodyMat);
-    armL.position.set(-0.52, 1.38, 0);
-    const armR = armL.clone();
-    armR.position.set(0.52, 1.38, 0);
-    const legH = isFemale ? 0.35 : 0.86;
-    const legY = isFemale ? 0.18 : 0.45;
-    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, legH, 0.24), isFemale ? skinMat : bodyMat);
-    legL.position.set(-0.2, legY, 0);
-    const legR = legL.clone();
-    legR.position.set(0.2, legY, 0);
-    root.add(armL, armR, legL, legR);
-    root.userData = { armL, armR, legL, legR, isFemale };
-    return root;
-  }
-
-  function animateChar(char, t, mode = 'idle', phase = 0) {
-    if (window.HY3D && HY3D.animateCharacter) {
-      HY3D.animateCharacter(char, t, mode, phase);
-      return;
-    }
-    const u = char && char.userData;
-    if (!u || !u.armL) return;
-    if (mode === 'walk') {
-      const s = Math.sin(phase) * 0.55;
-      u.armL.rotation.x = s; u.armR.rotation.x = -s;
-      u.legL.rotation.x = -s * 0.8; u.legR.rotation.x = s * 0.8;
-    } else if (mode === 'wave') {
-      u.armR.rotation.x = -2.4 + Math.sin(t * 7) * 0.35;
-    } else {
-      u.armL.rotation.x = 0; u.armR.rotation.x = 0;
-      u.legL.rotation.x = 0; u.legR.rotation.x = 0;
-    }
-  }
-
-  function build770() {
-    if (window.HY3D && HY3D.create770Building) return HY3D.create770Building();
-    const grp = new THREE.Group();
-    const brickMat = new THREE.MeshStandardMaterial({ map: makeBrickTex(['#782918', '#682112', '#85311e']), roughness: 0.85 });
-    const slateMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78 });
-    const winMat = new THREE.MeshStandardMaterial({ map: makeWinTex(), roughness: 0.35 });
-
-    const body = new THREE.Mesh(new THREE.BoxGeometry(11.8, 7.8, 5.4), brickMat);
-    body.position.set(0, 3.9, 0);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(12.0, 1.5, 5.5), slateMat);
-    roof.position.set(0, 8.4, -0.05);
-    grp.add(body, roof);
-
-    [-3.9, 0, 3.9].forEach((gx, idx) => {
-      const w = idx === 1 ? 3.2 : 3.9;
-      const h = idx === 1 ? 2.1 : 2.8;
-      const shape = new THREE.Shape();
-      shape.moveTo(-w / 2, 0); shape.lineTo(w / 2, 0); shape.lineTo(0, h); shape.closePath();
-      const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false }), brickMat);
-      mesh.position.set(gx, 7.75, 2.35);
-      grp.add(mesh);
-    });
-
-    const bay = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.08, 2.4, 6), slateMat);
-    bay.position.set(0, 4.95, 2.85);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.5, 0.4), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
-    door.position.set(0, 1.9, 2.75);
-    const banner = new THREE.Mesh(
-      new THREE.BoxGeometry(4.5, 0.58, 0.16),
-      new THREE.MeshStandardMaterial({ map: makeSignTex('יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד', '#fef3c7', '#7c2d12') })
-    );
-    banner.position.set(-3.8, 3.65, 2.86);
-    [-3.9, 3.9].forEach(ax => {
-      const w1 = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.95, 0.16), winMat);
-      w1.position.set(ax, 5.3, 2.72);
-      const w2 = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.05, 0.16), winMat);
-      w2.position.set(ax, 2.4, 2.72);
-      grp.add(w1, w2);
-    });
-    grp.add(bay, door, banner);
-    return grp;
-  }
-
-  // ==================== בניית רשת הרחובות הענקית של קראון הייטס ====================
-  const WORLD_BOUNDS = { minX: -195, maxX: 165, minZ: -115, maxZ: 135 };
-
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(520, 420),
-    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
-
-  const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.88 });
-  const grassMedianMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.88 });
-  const concreteWalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.82 });
-
-  const epNorthWalk = new THREE.Mesh(new THREE.BoxGeometry(420, 0.18, 12), concreteWalkMat);
-  epNorthWalk.position.set(-15, 0.09, -20);
-  const epServiceRoad = new THREE.Mesh(new THREE.BoxGeometry(420, 0.1, 7.5), asphaltMat);
-  epServiceRoad.position.set(-15, 0.05, -10.2);
-  const epMedian = new THREE.Mesh(new THREE.BoxGeometry(420, 0.2, 5.8), grassMedianMat);
-  epMedian.position.set(-15, 0.1, -3.5);
-  const epMainRoad = new THREE.Mesh(new THREE.BoxGeometry(420, 0.1, 15), asphaltMat);
-  epMainRoad.position.set(-15, 0.05, 6.8);
-  const epSouthWalk = new THREE.Mesh(new THREE.BoxGeometry(420, 0.18, 11), concreteWalkMat);
-  epSouthWalk.position.set(-15, 0.09, 19.5);
-  scene.add(epNorthWalk, epServiceRoad, epMedian, epMainRoad, epSouthWalk);
-
-  const CROSS_STREETS = [
-    { z: -62, name: 'רחוב יוניון (Union St)' },
-    { z: 52,  name: 'רחוב פרזידנט (President St)' },
-    { z: 88,  name: 'רחוב קראון (Crown St)' },
-    { z: 122, name: 'רחוב מונטגומרי (Montgomery St)' }
-  ];
-  CROSS_STREETS.forEach(cs => {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(420, 0.11, 11), asphaltMat);
-    r.position.set(-15, 0.055, cs.z);
-    const wN = new THREE.Mesh(new THREE.BoxGeometry(420, 0.18, 5.5), concreteWalkMat);
-    wN.position.set(-15, 0.09, cs.z - 8.2);
-    const wS = new THREE.Mesh(new THREE.BoxGeometry(420, 0.18, 5.5), concreteWalkMat);
-    wS.position.set(-15, 0.09, cs.z + 8.2);
-    scene.add(r, wN, wS);
-  });
-
-  const AVENUES = [
-    { x: -168, name: 'שדרת נוסטרנד (Nostrand Ave)' },
-    { x: -112, name: 'שדרת ניו יורק (New York Ave)' },
-    { x: -58,  name: 'שדרת ברוקלין (Brooklyn Ave)' },
-    { x: 28,   name: 'שדרת קינגסטון (Kingston Ave)' },
-    { x: 105,  name: 'שדרת אלבני (Albany Ave)' }
-  ];
-  AVENUES.forEach(av => {
-    const road = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.11, 300), asphaltMat);
-    road.position.set(av.x, 0.055, 10);
-    const walkW = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.18, 300), concreteWalkMat);
-    walkW.position.set(av.x - 10.5, 0.09, 10);
-    const walkE = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.18, 300), concreteWalkMat);
-    walkE.position.set(av.x + 10.5, 0.09, 10);
-    scene.add(road, walkW, walkE);
-  });
-
-  for (let x = -205; x <= 175; x += 13) {
-    if (AVENUES.some(av => Math.abs(x - av.x) < 11)) continue;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.36, 2.8, 8), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
-    trunk.position.set(x, 1.4, -3.5);
-    const leaves = new THREE.Mesh(new THREE.SphereGeometry(1.65, 10, 10), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-    leaves.position.set(x, 3.6, -3.5);
-    scene.add(trunk, leaves);
-  }
-
-  const clockPost = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 5.2, 12), new THREE.MeshStandardMaterial({ color: 0x14532d }));
-  clockPost.position.set(17, 2.6, -15);
-  const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.35, 20), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
-  clockFace.rotation.x = Math.PI / 2;
-  clockFace.position.set(17, 5.5, -15);
-  scene.add(clockPost, clockFace);
-
-  const b770 = build770();
-  b770.position.set(-18, 0.18, -30.5);
-  b770.scale.set(1.55, 1.55, 1.55);
-  scene.add(b770);
-  const DOOR_770_POS = { x: -18, z: -22.5 };
-
-  const brownBrick = makeBrickTex(['#5c2415', '#4a1c10', '#6b2c1b']);
-  const winTex = makeWinTex();
-  function addHouse(x, z, rotY = 0) {
-    const g = new THREE.Group();
-    const b = new THREE.Mesh(new THREE.BoxGeometry(9.2, 11.2, 7.6), new THREE.MeshStandardMaterial({ map: brownBrick }));
-    b.position.y = 5.6;
-    const w = new THREE.Mesh(new THREE.BoxGeometry(6.5, 7.5, 0.18), new THREE.MeshStandardMaterial({ map: winTex }));
-    w.position.set(0, 6.2, 3.82);
-    g.add(b, w);
-    g.position.set(x, 0.18, z);
-    g.rotation.y = rotY;
-    scene.add(g);
-  }
-
-  [-33, -43, -2, 9, -74, -85, -96, -130, -142, 48, 60, 72, 84].forEach(bx => addHouse(bx, -30.5, 0));
-  [-42, -31, -20, -9, 2, 13, -76, -88, -132, -145, 50, 64, 78].forEach(bx => addHouse(bx, 28.5, Math.PI));
-  [-42, -28, -14, 0, -76, -90, 50, 66, 82].forEach(bx => addHouse(bx, 68, 0));
-  [-42, -28, -14, 0, -76, -90, 50, 66, 82].forEach(bx => addHouse(bx, 104, Math.PI));
-
-  function addShop(x, z, title, bg, rotY) {
-    const g = new THREE.Group();
-    const b = new THREE.Mesh(new THREE.BoxGeometry(10.5, 9.2, 8.5), new THREE.MeshStandardMaterial({ map: brownBrick }));
-    b.position.y = 4.6;
-    const s = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.25, 0.22), new THREE.MeshStandardMaterial({ map: makeSignTex(title, bg, '#facc15') }));
-    s.position.set(0, 4.35, 4.34);
-    g.add(b, s);
-    g.position.set(x, 0.18, z);
-    g.rotation.y = rotY;
-    scene.add(g);
-  }
-  addShop(46, -24, 'ספריית קה״ת — תורה וספרים', '#1e3a8a', -Math.PI / 2);
-  addShop(46, -38, 'יודאיקה ותשמישי קדושה', '#14532d', -Math.PI / 2);
-  addShop(46, 26, 'מכולת כשרה למהדרין', '#14532d', -Math.PI / 2);
-  addShop(46, 40, 'מאפיית חלות לשבת קודש', '#78350f', -Math.PI / 2);
-  addShop(46, 68, 'פיצרייה כשרה — קינגסטון', '#991b1b', -Math.PI / 2);
-  addShop(46, 102, 'חנות ספרים ומתנות יהודיות', '#1e3a8a', -Math.PI / 2);
-  addShop(10, 32, 'מרכז החינוך וצבאות השם', '#312e81', Math.PI / 2);
-  addShop(10, 68, 'מרכז הקהילה וטהרת הבית', '#0369a1', Math.PI / 2);
-  addShop(-40, -45, 'מוזיאון הילדים היהודי (JCM)', '#0f766e', 0);
-  addShop(-94, -30, 'אהלי תורה — איסטרן פארקוויי', '#1e3a8a', 0);
-  addShop(88, -30, 'ישיבת תומכי תמימים המרכזית', '#78350f', 0);
-
-  // ==================== חנות שדרוגים ועזרים לשעת המשחק ====================
   const playerUpgrades = {
-    speedBoots: false,
-    turboCompass: false,
-    doublePoints: false,
-    blockersLeft: 3
+    swiftShoes1: false,    // נעלי שליח זריזות (רמה 1)
+    swiftShoes2: false,    // נעלי ספרינט (רמה 2)
+    turboCompass: false,   // מצפן מבצעים מוגדל
+    coinMagnet: false,     // מגנט קופת צדקה
+    mitzvahSpeaker: false, // רמקול ניגונים (+40% נקודות)
+    shlichusBag: false,    // תיק שליחות מהודר (+4 מטבעות צדקה למשימה)
+    blockerShield: false,  // מגן אמונה (חסינות ממחסומי יריב)
+    mitzvahTank: false     // טנק המבצעים המלכותי (כפול נקודות + הילת זהב)
   };
 
-  let upgradeCoins = 600;
-
-  const SHOP_CATALOG = [
+  const SHOP_ITEMS = [
     {
-      id: 'speedBoots',
-      icon: '👟',
-      title: 'נעלי ריצה מהירות בשכונה',
-      desc: 'מגבירות את מהירות ההליכה ב-+50% כדי להספיק הרבה יותר מבצעים!',
-      price: 250,
-      repeatable: false
+      key: 'swiftShoes1',
+      title: '👟 נעלי שליח זריזות (רמה 1)',
+      desc: 'מגביר את מהירות ההליכה ברחובות השכונה ב-30%',
+      price: 35
     },
     {
-      id: 'turboCompass',
-      icon: '🧭',
-      title: 'מצפן GPS טורבו מורחב',
-      desc: 'מגדיל כמעט פי 2 את טווח השלמת המבצע מרחוק ללא עיכובים.',
-      price: 200,
-      repeatable: false
+      key: 'turboCompass',
+      title: '🧭 מצפן מבצעים מוגדל',
+      desc: 'מגדיל משמעותית את טווח ההגעה והביצוע של מצוות ו-770',
+      price: 50
     },
     {
-      id: 'doublePoints',
-      icon: '👑',
-      title: 'כתר ניקוד כפול (x2)',
-      desc: 'מכפיל את הניקוד ומטבעות השדרוג על כל מבצע שתשלים!',
-      price: 350,
-      repeatable: false
+      key: 'coinMagnet',
+      title: '🧲 מגנט קופת צדקה',
+      desc: 'מושך אליך אוטומטית מטבעות צדקה מרדיוס רחב ברחוב',
+      price: 70
     },
     {
-      id: 'extraBlockers',
-      icon: '🚧',
-      title: 'חבילת +3 מחסומי חסימה',
-      desc: 'מוסיפה 3 מחסומי דרך שתוכל להציב ברחוב (מקש B) כדי לעכב יריבים!',
-      price: 150,
-      repeatable: true
+      key: 'swiftShoes2',
+      title: '⚡ נעלי ספרינט של שליח (רמה 2)',
+      desc: 'מהירות הליכה גבוהה במיוחד (+60%) בכל רחובות קראון הייטס',
+      price: 85
+    },
+    {
+      key: 'mitzvahSpeaker',
+      title: '📢 רמקול ניגונים לשליח',
+      desc: 'מעניק בונוס +40% נקודות גאולה בכל השלמת מבצע',
+      price: 95
+    },
+    {
+      key: 'blockerShield',
+      title: '🛡️ מגן אמונה (מעבר מחסומים)',
+      desc: 'מאפשר לעבור דרך מחסומי אתגר של היריב באונליין בלי להיעצר',
+      price: 110
+    },
+    {
+      key: 'shlichusBag',
+      title: '📚 תיק שליחות מהודר',
+      desc: 'מעניק בונוס +4 🪙 מטבעות צדקה נוספים בכל השלמת מבצע',
+      price: 120
+    },
+    {
+      key: 'mitzvahTank',
+      title: '🚐 טנק המבצעים המלכותי (שדרוג-על)',
+      desc: 'כפול נקודות גאולה (×2), מהירות שיא והילה מוזהבת סביב הדמות!',
+      price: 180
     }
   ];
 
-  function openUpgradeShopModal() {
-    document.getElementById('shopCoinsDisplay').textContent = upgradeCoins;
-    document.getElementById('menuCoinsSpan').textContent = upgradeCoins;
-    document.getElementById('hudScore').textContent = upgradeCoins;
-
-    const grid = document.getElementById('upgradeShopGrid');
-    grid.innerHTML = SHOP_CATALOG.map(item => {
-      const isOwned = !item.repeatable && !!playerUpgrades[item.id];
-      return `
-        <div class="shop-card ${isOwned ? 'owned' : ''}">
-          <div>
-            <div style="font-size:26px;">${item.icon}</div>
-            <div style="font-size:14px;font-weight:900;color:#facc15;margin:3px 0;">${item.title}</div>
-            <div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;margin-bottom:8px;">${item.desc}</div>
-          </div>
-          ${isOwned
-            ? `<div style="background:#16a34a;color:#fff;padding:6px;border-radius:9px;text-align:center;font-weight:900;font-size:12px;">✓ נרכש ופעיל!</div>`
-            : `<button class="primary-btn" style="padding:7px;font-size:12.5px;" onclick="buyUpgradeItem('${item.id}')">קנה עכשיו (${item.price} 🪙)</button>`
-          }
-        </div>
-      `;
-    }).join('');
-    document.getElementById('upgradeShopModal').classList.add('open');
-  }
-
-  function buyUpgradeItem(id) {
-    const item = SHOP_CATALOG.find(x => x.id === id);
-    if (!item) return;
-    if (upgradeCoins < item.price) {
-      showToast('אין מספיק מטבעות! השלם עוד מבצעים כדי לצבור מטבעות.');
-      return;
-    }
-    upgradeCoins -= item.price;
-    if (id === 'extraBlockers') {
-      playerUpgrades.blockersLeft += 3;
-      document.getElementById('blockerCountSpan').textContent = playerUpgrades.blockersLeft;
-    } else {
-      playerUpgrades[id] = true;
-    }
-    sfxSafe('win');
-    showToast(`🎉 רכשת בהצלחה: ${item.title}!`);
-    openUpgradeShopModal();
-  }
-
-  // ==================== מחסומי חסימה טקטיים בשכונה (מקש B) ====================
-  const activeBlockers = [];
-
-  function spawnBlockerMeshAt(x, z, colorHex = 0xf97316) {
-    const grp = new THREE.Group();
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(3.8, 1.35, 1.1),
-      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 })
-    );
-    base.position.y = 0.68;
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(3.85, 0.35, 1.15),
-      new THREE.MeshStandardMaterial({ color: 0xffffff })
-    );
-    stripe.position.y = 0.85;
-    const sign = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 0.65, 0.18),
-      new THREE.MeshStandardMaterial({ map: makeSignTex('מחסום מבצעים — 770', '#b91c1c', '#facc15') })
-    );
-    sign.position.y = 1.65;
-    grp.add(base, stripe, sign);
-    grp.position.set(x, 0.18, z);
-    scene.add(grp);
-    return grp;
-  }
-
-  function placeTacticalBlocker() {
-    if (isCountdownLocked) return;
-    if (playerUpgrades.blockersLeft <= 0) {
-      showToast('נגמרו לך המחסומים! ניתן לרכוש עוד בחנות השדרוגים 🛒');
-      return;
-    }
-    playerUpgrades.blockersLeft--;
-    document.getElementById('blockerCountSpan').textContent = playerUpgrades.blockersLeft;
-
-    const bx = player.position.x - Math.sin(player.rotation.y) * 2.2;
-    const bz = player.position.z - Math.cos(player.rotation.y) * 2.2;
-    const mesh = spawnBlockerMeshAt(bx, bz, 0xf97316);
-    const id = 'blk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-    activeBlockers.push({ id, x: bx, z: bz, mesh, expiresAt: performance.now() + 9000, isMine: true });
-
-    sfxSafe('step');
-    showToast('🚧 הצבת מחסום חסימה ברחוב ל-9 שניות!');
-
-    if (peerConn && peerConn.open) {
-      peerConn.send({ type: 'PLACE_BLOCKER', id, x: bx, z: bz, owner: myPlayerName || 'יריב' });
-    }
-  }
-
-  // ==================== 22 מיקומים דינמיים ועשרת המבצעים ====================
-  const DYNAMIC_SPOTS = [
-    { name: 'שעון פינת קינגסטון ואיסטרן פארקוויי', x: 18, z: -17 },
-    { name: 'חזית מאפיית החלות — קינגסטון', x: 38, z: 40 },
-    { name: 'חזית מוזיאון הילדים היהודי (JCM)', x: -40, z: -36 },
-    { name: 'ספסלי שדרת העצים — מזרח איסטרן פארקוויי', x: 65, z: -3.5 },
-    { name: 'חזית ספריית קה״ת — קינגסטון', x: 38, z: -24 },
-    { name: 'מערב רחבת 770 — הכנסת אורחים', x: -29, z: -19 },
-    { name: 'פינת קינגסטון ורחוב פרזידנט', x: 18, z: 52 },
-    { name: 'חזית המכולת הכשרה — קינגסטון', x: 38, z: 26 },
-    { name: 'מרכז החינוך וצבאות השם — קינגסטון', x: 18, z: 32 },
-    { name: 'פינת קינגסטון ורחוב קראון', x: 38, z: 88 },
-    { name: 'פינת שדרת ברוקלין ואיסטרן פארקוויי', x: -48, z: -17 },
-    { name: 'ספסלי השדרה — מול 770', x: -16, z: -3.5 },
-    { name: 'חנות היודאיקה — צפון קינגסטון', x: 38, z: -38 },
-    { name: 'פינת שדרת ניו יורק ואיסטרן פארקוויי', x: -102, z: -17 },
-    { name: 'אהלי תורה — איסטרן פארקוויי', x: -94, z: -20 },
-    { name: 'שדרת ברוקלין פינת רחוב פרזידנט', x: -58, z: 52 },
-    { name: 'שדרת ניו יורק פינת רחוב קראון', x: -112, z: 88 },
-    { name: 'פינת שדרת נוסטרנד ואיסטרן פארקוויי', x: -158, z: -17 },
-    { name: 'שדרת אלבני פינת איסטרן פארקוויי', x: 96, z: -17 },
-    { name: 'פיצרייה כשרה — דרום קינגסטון', x: 38, z: 68 },
-    { name: 'שדרת ברוקלין פינת רחוב מונטגומרי', x: -58, z: 122 },
-    { name: 'שדרת קינגסטון פינת רחוב יוניון', x: 28, z: -62 }
+  // עשרת המבצעים של הרבי (תגמולי כסף מאוזנים)
+  const TEN_CAMPAIGNS = [
+    { id: 'ahavat', name: 'מבצע אהבת ישראל', desc: 'קירוב לבבות ועזרה הדדית בשכונה', points: 110, reward: 10 },
+    { id: 'chinuch', name: 'מבצע חינוך', desc: 'חלוקת ספרוני יהדות לילדי השכונה', points: 100, reward: 8 },
+    { id: 'torah', name: 'מבצע תורה', desc: 'קביעת עיתים ללימוד חסידות ונגלה', points: 120, reward: 11 },
+    { id: 'tefillin', name: 'מבצע תפילין', desc: 'זיכוי יהודי בהנחת תפילין בפינת הרחוב', points: 140, reward: 14 },
+    { id: 'mezuzah', name: 'מבצע מזוזה', desc: 'בדיקה וקביעת מזוזה כשרה בפתח הבית', points: 130, reward: 12 },
+    { id: 'tzedakah', name: 'מבצע צדקה', desc: 'הצבת קופת צדקה וחלוקת מטבעות לנזקקים', points: 105, reward: 9 },
+    { id: 'sefarim', name: 'מבצע בית מלא ספרים', desc: 'הוספת ספרי קודש לבית יהודי', points: 115, reward: 10 },
+    { id: 'neshek', name: 'מבצע נרות שבת קודש', desc: 'חלוקת נרות שבת להארת הבית היהודי', points: 125, reward: 12 },
+    { id: 'kashrut', name: 'מבצע כשרות', desc: 'הכשרת מטבח והקפדה על כשרות מהודרת', points: 120, reward: 11 },
+    { id: 'tahara', name: 'מבצע טהרת המשפחה', desc: 'חיזוק יסודות הבית היהודי בקדושה', points: 130, reward: 13 }
   ];
 
-  const TEN_MIVTZOIM_BASE = [
-    {
-      id: 'tefillin', num: 1, name: 'מבצע תפילין',
-      descTemplate: 'גש אל דוכן התפילין ב{LOC} והנח תפילין ליהודי הממתין ליד הקופסה!',
-      actionTitle: 'הנחת תפילין בשכונת המלך',
-      actionPrompt: 'היהודי עומד ליד דוכן התפילין ומוכן לקיים את המצווה:',
-      actionBtn: '✡️ הנח תפילין של יד ושל ראש וברך יחד "שמע ישראל" [רווח]',
-      blessing: 'אשריך! זיכית יהודי בהנחת תפילין! כעת חזור לדלת של 770.',
-      people: [{ isChabad: false, shirtColor: 0x1d4ed8 }]
-    },
-    {
-      id: 'neshek', num: 2, name: 'מבצע נרות שבת קודש',
-      descTemplate: 'גש אל האישה והילדה ב{LOC} וחלק ערכת נרות שבת קודש!',
-      actionTitle: 'הדלקת וחלוקת נרות שבת קודש',
-      actionPrompt: 'האישה ובתה מקבלות ערכת נרות שבת קודש:',
-      actionBtn: '🕯️ הענק ערכת נרות שבת קודש וברך יחד על הנרות [רווח]',
-      blessing: 'יישר כוח! הארת את הבית באור של שבת קודש! חזור לדלת של 770.',
-      people: [
-        { isChabad: false, isFemale: true, skirtColor: 0x3b0764, shirtColor: 0x6b21a8 },
-        { isChabad: false, isFemale: true, isChild: true, skirtColor: 0x1e3a8a, shirtColor: 0xbe185d, dx: -1.1 }
-      ]
-    },
-    {
-      id: 'mezuzah', num: 3, name: 'מבצע מזוזה',
-      descTemplate: 'גש אל משקוף הדלת ב{LOC} וסייע לדייר לקבוע מזוזה כשרה!',
-      actionTitle: 'קביעת מזוזה כשרה במשקוף הדלת',
-      actionPrompt: 'הדייר עומד ליד הפתח עם בית המזוזה המהודר:',
-      actionBtn: '🚪 ברך "לקבוע מזוזה" וקבע באלכסון בצד ימין [רווח]',
-      blessing: 'מזל טוב! המזוזה שומרת על הבית! חזור לדלת של 770.',
-      people: [{ isChabad: false, shirtColor: 0xb45309 }]
-    },
-    {
-      id: 'tzedakah', num: 4, name: 'מבצע צדקה',
-      descTemplate: 'גש אל קופת הצדקה הכחולה ב{LOC} ותן מטבע לצדקה עם תושב השכונה!',
-      actionTitle: 'נתינת צדקה בקופת הצדקה של 770',
-      actionPrompt: 'תושב השכונה עומד ליד קופת הצדקה הכחולה:',
-      actionBtn: '🪙 הכנס מטבעות לקופת הצדקה וחלק קופות לבית [רווח]',
-      blessing: 'גדולה צדקה שמקרבת את הגאולה! חזור לדלת של 770.',
-      people: [{ isChabad: false, shirtColor: 0x15803d }]
-    },
-    {
-      id: 'torah', num: 5, name: 'מבצע תורה',
-      descTemplate: 'גש אל הסטנדר ב{LOC} ולמד שיעור חת״ת בחברותא!',
-      actionTitle: 'לימוד תורה וחסידות בחברותא',
-      actionPrompt: 'החברותא ממתין לך ליד הסטנדר עם ספר התניא פתוח:',
-      actionBtn: '📖 למד יחד שיעור חומש, תניא ודבר מלכות [רווח]',
-      blessing: 'אשריך! לימוד התורה מאיר את העולם! חזור לדלת של 770.',
-      people: [{ isChabad: true }]
-    },
-    {
-      id: 'ahavat', num: 6, name: 'מבצע אהבת ישראל',
-      descTemplate: 'גש אל האורח שהגיע עם מזוודה ב{LOC} וקבל את פניו באהבת ישראל!',
-      actionTitle: 'קבלת אורחים באהבת ישראל',
-      actionPrompt: 'אורח חדש עומד עם המזוודה שלו ומחפש אירוח להתוועדות:',
-      actionBtn: '🤝 ברך אותו לשלום והזמן אותו לסעודה ב-770 [רווח]',
-      blessing: 'אהבת ישראל היא כלל גדול בתורה! חזור לדלת של 770.',
-      people: [{ isChabad: false, shirtColor: 0x0369a1 }]
-    },
-    {
-      id: 'sefarim', num: 7, name: 'מבצע בית מלא ספרים',
-      descTemplate: 'גש אל ארון ספרי הקודש ב{LOC} והבא חומש, סידור ותהילים למשפחה!',
-      actionTitle: 'הקמת בית מלא ספרים יהודיים',
-      actionPrompt: 'בני המשפחה עומדים ליד ארון הספרים החדש:',
-      actionBtn: '📚 סדר חומש, סידור, תהילים ותניא במדפים [רווח]',
-      blessing: 'בית מלא ספרי קודש משרה ברכה! חזור לדלת של 770.',
-      people: [
-        { isChabad: false, shirtColor: 0xbe123c },
-        { isChabad: false, isFemale: true, skirtColor: 0x1e293b, shirtColor: 0x1d4ed8, dx: -1.1 }
-      ]
-    },
-    {
-      id: 'kashrut', num: 8, name: 'מבצע כשרות',
-      descTemplate: 'גש אל דוכן החלות והמזון הכשר ב{LOC} והסבר על כשרות למהדרין!',
-      actionTitle: 'חיזוק כשרות המזון למהדרין',
-      actionPrompt: 'הקונה בודקת את חותמת הכשרות על המוצרים בדוכן:',
-      actionBtn: '🥗 הצג את חותמת הכשרות המהודרת וסייע בקנייה [רווח]',
-      blessing: 'מאכלים כשרים מוסיפים קדושה! חזור לדלת של 770.',
-      people: [{ isChabad: false, isFemale: true, skirtColor: 0x14532d, shirtColor: 0x15803d }]
-    },
-    {
-      id: 'chinuch', num: 9, name: 'מבצע חינוך',
-      descTemplate: 'גש אל ילדי צבאות השם ב{LOC} והכרז איתם את י״ב הפסוקים!',
-      actionTitle: 'אמירת י״ב הפסוקים עם ילדי ישראל',
-      actionPrompt: 'ילד וילדה עומדים ליד לוח י״ב הפסוקים:',
-      actionBtn: '👧 הכרז יחד "תורה ציווה לנו משה" ויחי המלך! [רווח]',
-      blessing: 'מפי עוללים ויונקים ייסדת עוז! חזור לדלת של 770.',
-      people: [
-        { isChabad: false, isChild: true, shirtColor: 0xc2410c },
-        { isChabad: false, isFemale: true, isChild: true, skirtColor: 0x3b0764, shirtColor: 0xbe185d, dx: -1.0 }
-      ]
-    },
-    {
-      id: 'tahara', num: 10, name: 'מבצע טהרת המשפחה',
-      descTemplate: 'גש אל מעמד ההדרכה ב{LOC} ומסור חוברת הדרכה מהודרת!',
-      actionTitle: 'חיזוק טהרת וקדושת הבית היהודי',
-      actionPrompt: 'נציגת הקהילה עומדת ליד מעמד ההדרכה המהודר:',
-      actionBtn: '💎 מסור את ערכת ההדרכה המהודרת למשפחות השכונה [רווח]',
-      blessing: 'אשריך! השלמת את כל עשרת המבצעים! חזור לדלת של 770.',
-      people: [{ isChabad: false, isFemale: true, skirtColor: 0x1e3a8a, shirtColor: 0x0369a1 }]
-    }
+  // 16 נקודות משימה משתנות ברחובות קראון הייטס
+  const MISSION_SPOTS = [
+    { name: 'פינת איסטרן פארקוויי וקינגסטון', street: 'איסטרן פארקוויי', x: -16, z: -10 },
+    { name: 'חזית ספריית חב"ד (766)', street: 'איסטרן פארקוויי', x: 14, z: -14 },
+    { name: 'שדרת קינגסטון — חנות הספרים קה"ת', street: 'שדרת קינגסטון', x: -24, z: 6 },
+    { name: 'שדרת קינגסטון — מרכז השליחות', street: 'שדרת קינגסטון', x: -24, z: 24 },
+    { name: 'שדרת קינגסטון — מאפיית השכונה', street: 'שדרת קינגסטון', x: -24, z: -26 },
+    { name: 'שדרת ברוקלין — פינת פרזידנט', street: 'שדרת ברוקלין', x: 24, z: 8 },
+    { name: 'שדרת ברוקלין — פינת יוניון', street: 'שדרת ברוקלין', x: 24, z: -24 },
+    { name: 'שדרת ברוקלין — גן המלך', street: 'שדרת ברוקלין', x: 24, z: 28 },
+    { name: 'רחוב פרזידנט — מרכז השכונה', street: 'רחוב פרזידנט', x: 0, z: 18 },
+    { name: 'רחוב פרזידנט — פינת קינגסטון', street: 'רחוב פרזידנט', x: -14, z: 18 },
+    { name: 'רחוב פרזידנט — פינת ברוקלין', street: 'רחוב פרזידנט', x: 14, z: 18 },
+    { name: 'רחוב יוניון — שדרת האילנות', street: 'רחוב יוניון', x: -12, z: -30 },
+    { name: 'רחוב יוניון — בית הכנסת השכונתי', street: 'רחוב יוניון', x: 12, z: -30 },
+    { name: 'כיכר המבצעים — איסטרן פארקוויי מערב', street: 'איסטרן פארקוויי', x: -34, z: -4 },
+    { name: 'כיכר המבצעים — איסטרן פארקוויי מזרח', street: 'איסטרן פארקוויי', x: 34, z: -4 },
+    { name: 'שדרת המלך — דרום השכונה', street: 'שדרת המלך', x: 0, z: 34 }
   ];
 
-  let TEN_MIVTZOIM = [];
-  function randomizeMissionLocations() {
-    const shuffled = [...DYNAMIC_SPOTS].sort(() => Math.random() - 0.5);
-    TEN_MIVTZOIM = TEN_MIVTZOIM_BASE.map((m, i) => {
-      const spot = shuffled[i % shuffled.length];
-      return { ...m, locationName: spot.name, x: spot.x, z: spot.z, desc: m.descTemplate.replace('{LOC}', spot.name) };
-    });
-  }
-  randomizeMissionLocations();
+  let activeCampaign = TEN_CAMPAIGNS[3];
+  let activeSpotIndex = 0;
 
-  // ==================== דמות השחקן + דמות היריב + חיבור מצלמה ====================
-  const player = buildCharacter({ isChabad: true });
-  player.position.set(-18, 0.18, -18.5);
-  scene.add(player);
+  // ==================== חיבור אונליין בלחיצה אחת + בקשת הרשאה + גלגל נטען ====================
+  const PERSONAL_CODE_KEY = 'HY_NEIGHBORHOOD_CODE_V2';
+  const PLAYER_NAME_KEY = 'HY_NEIGHBORHOOD_NAME_V1';
 
-  if (window.HY3D && HY3D.setCameraFollowTarget) {
-    HY3D.setCameraFollowTarget(() => ({
-      pos: player.position,
-      yaw: player.rotation.y,
-      eyeHeight: 2.35,
-      insideForward: 0.45
-    }));
+  let PERSONAL_ACCESS_CODE = sessionStorage.getItem(PERSONAL_CODE_KEY);
+  if (!PERSONAL_ACCESS_CODE || !PERSONAL_ACCESS_CODE.startsWith('770-')) {
+    PERSONAL_ACCESS_CODE = '770-' + Math.floor(1000 + Math.random() * 9000);
+    sessionStorage.setItem(PERSONAL_CODE_KEY, PERSONAL_ACCESS_CODE);
   }
 
-  const remotePlayerMesh = buildCharacter({ isChabad: true });
-  remotePlayerMesh.visible = false;
-  let remoteNameSprite = createNameTagSprite('יריב מחובר', '#ef4444');
-  remoteNameSprite.position.set(0, 3.45, 0);
-  remotePlayerMesh.add(remoteNameSprite);
-  scene.add(remotePlayerMesh);
-  let remoteWalkPhase = 0;
-
-  function updateRemote3DNameTag(newName, bgColor = '#ef4444') {
-    remotePlayerMesh.remove(remoteNameSprite);
-    remoteNameSprite = createNameTagSprite(newName, bgColor);
-    remoteNameSprite.position.set(0, 3.45, 0);
-    remotePlayerMesh.add(remoteNameSprite);
-  }
-
-  const targetMarker = new THREE.Group();
-  const targetRing = new THREE.Mesh(
-    new THREE.RingGeometry(1.6, 2.4, 32),
-    new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
-  );
-  targetRing.rotation.x = -Math.PI / 2;
-  targetRing.position.y = 0.22;
-  const targetBeam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.55, 1.35, 14, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
-  );
-  targetBeam.position.y = 7;
-  targetMarker.add(targetRing, targetBeam);
-  scene.add(targetMarker);
-
-  let activeSceneGroup = new THREE.Group();
-  scene.add(activeSceneGroup);
-
-  // ==================== עיגול אדום גדול לספירה לאחור 3 2 1 GO ====================
-  let isCountdownLocked = false;
-
-  function playBigRedCountdown(onComplete) {
-    isCountdownLocked = true;
-    const overlay = document.getElementById('countdownOverlay');
-    const circle = document.getElementById('countdownCircle');
-    overlay.classList.add('open');
-
-    const steps = ['3', '2', '1', 'GO!'];
-    let idx = 0;
-
-    function showStep() {
-      const txt = steps[idx];
-      circle.textContent = txt;
-      circle.classList.toggle('go-state', txt === 'GO!');
-      circle.style.animation = 'none';
-      void circle.offsetWidth;
-      circle.style.animation = 'popCircle 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
-      sfxSafe(txt === 'GO!' ? 'win' : 'step');
-
-      idx++;
-      if (idx < steps.length) {
-        setTimeout(showStep, 850);
-      } else {
-        setTimeout(() => {
-          overlay.classList.remove('open');
-          isCountdownLocked = false;
-          if (typeof onComplete === 'function') onComplete();
-        }, 650);
-      }
-    }
-    showStep();
-  }
-
-  // ==================== מצב משחק + שליטה במקש רווח ו-B ====================
-  let gameMode = 'AT_770_DOOR';
-  let currentMivtzaIdx = 0;
-  let completedMap = {};
-  let score = 0;
-  let totalMitzvotCompleted = 0;
-  let walkPhase = 0;
-  let lastTime = performance.now();
-  const keys = { up: false, down: false, left: false, right: false };
-
-  window.addEventListener('keydown', e => {
-    if (isCountdownLocked) return;
-    if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) return;
-
-    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
-    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-
-    if (e.key === 'b' || e.key === 'B' || e.key === 'נ') {
-      placeTacticalBlocker();
-    }
-
-    if (e.code === 'Space' || e.key === ' ') {
-      e.preventDefault();
-      if (document.getElementById('startMenuModal').classList.contains('open')) return;
-      if (document.getElementById('upgradeShopModal').classList.contains('open')) return;
-      if (document.getElementById('onlineModal').classList.contains('open')) return;
-      if (document.getElementById('mivtzoimModal').classList.contains('open')) { closeMivtzoimBoard(); return; }
-      if (document.getElementById('fulfillModal').classList.contains('open')) { completeCurrentMivtza(); return; }
-      if (document.getElementById('fulfillBtn').style.display !== 'none') handleContextAction();
-    }
-  });
-
-  window.addEventListener('keyup', e => {
-    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
-    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
-  });
-
-  window.addEventListener('blur', () => {
-    keys.up = keys.down = keys.left = keys.right = false;
-  });
-
-  function showToast(msg) {
-    const el = document.getElementById('toastBanner');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 3400);
-  }
-
-  function clearActiveMissionScene() {
-    while (activeSceneGroup.children.length > 0) activeSceneGroup.remove(activeSceneGroup.children[0]);
-  }
-
-  function setReturnTo770DoorState() {
-    gameMode = 'AT_770_DOOR';
-    clearActiveMissionScene();
-    targetMarker.position.set(DOOR_770_POS.x, 0, DOOR_770_POS.z);
-    document.getElementById('hudActiveName').textContent = 'עשרת המבצעים';
-    document.getElementById('missionBadge').textContent = 'המזכירות ב-770';
-    document.getElementById('missionTitle').textContent = 'כניסה ל-770 לקבלת משימה';
-    document.getElementById('missionDesc').textContent = 'גש אל דלת הכניסה של 770 ולחץ על מקש רווח (Space) לקבלת המשימה הבאה!';
-    document.getElementById('missionLoc').textContent = '📍 יעד: דלת הכניסה של 770';
-    document.getElementById('fulfillBtn').textContent = '🚪 כנס ל-770 לקבלת משימה [רווח]';
-  }
-
-  function startMivtzaMission(idx) {
-    currentMivtzaIdx = idx;
-    gameMode = 'ON_MISSION';
-    const m = TEN_MIVTZOIM[idx];
-    clearActiveMissionScene();
-    targetMarker.position.set(m.x, 0, m.z);
-
-    if (window.HY3D && HY3D.createMitzvahSceneProps) {
-      const props = HY3D.createMitzvahSceneProps(m.id);
-      props.position.set(m.x, 0.18, m.z);
-      activeSceneGroup.add(props);
-    } else {
-      const table = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.95, 0.9), new THREE.MeshStandardMaterial({ color: 0x5c2d16 }));
-      table.position.set(m.x + 0.9, 0.48, m.z + 0.35);
-      activeSceneGroup.add(table);
-    }
-
-    m.people.forEach(pCfg => {
-      const npc = buildCharacter(pCfg);
-      npc.position.set(m.x + (pCfg.dx || 0), 0.18, m.z + (pCfg.dz || 0));
-      activeSceneGroup.add(npc);
-    });
-
-    document.getElementById('hudActiveName').textContent = m.name;
-    document.getElementById('missionBadge').textContent = `מבצע ${m.num} מתוך 10`;
-    document.getElementById('missionTitle').textContent = m.name;
-    document.getElementById('missionDesc').textContent = m.desc;
-    document.getElementById('missionLoc').textContent = `📍 יעד בשכונה: ${m.locationName}`;
-    document.getElementById('fulfillBtn').textContent = `✨ קיים את ${m.name} [רווח]`;
-  }
-
-  function openMivtzoimBoard() {
-    startAudioSafe();
-    const listWrap = document.getElementById('mivtzaListWrap');
-    listWrap.innerHTML = TEN_MIVTZOIM.map((m, i) => {
-      const done = !!completedMap[m.id];
-      return `
-        <div class="mivtza-item ${done ? 'done' : ''}" onclick="selectMivtzaFromBoard(${i})">
-          <div style="font-size:12.5px;font-weight:900;color:${done ? '#4ade80' : '#facc15'};">${done ? '✓ ' : `${m.num}. `}${m.name}</div>
-          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">📍 ${m.locationName}</div>
-        </div>
-      `;
-    }).join('');
-    document.getElementById('mivtzoimModal').classList.add('open');
-  }
-
-  function selectMivtzaFromBoard(i) {
-    startMivtzaMission(i);
-    document.getElementById('mivtzoimModal').classList.remove('open');
-    showToast(`יצאת מ-770 לביצוע ${TEN_MIVTZOIM[i].name}!`);
-  }
-
-  function closeMivtzoimBoard() {
-    const uncompleted = TEN_MIVTZOIM.map((item, idx) => ({ item, idx })).filter(x => !completedMap[x.item.id]);
-    const pick = uncompleted.length > 0 ? uncompleted[Math.floor(Math.random() * uncompleted.length)].idx : Math.floor(Math.random() * TEN_MIVTZOIM.length);
-    startMivtzaMission(pick);
-    document.getElementById('mivtzoimModal').classList.remove('open');
-    showToast(`יצאת מ-770 לביצוע ${TEN_MIVTZOIM[pick].name}!`);
-  }
-
-  function handleContextAction() {
-    if (isCountdownLocked) return;
-    if (gameMode === 'AT_770_DOOR') {
-      sfxSafe('step');
-      openMivtzoimBoard();
-    } else {
-      const m = TEN_MIVTZOIM[currentMivtzaIdx];
-      document.getElementById('fulfillBody').innerHTML = `
-        <span style="background:#22c55e;color:#052e16;padding:3px 14px;border-radius:99px;font-size:11.5px;font-weight:900;">
-          הגעת אל זירת המצווה ב${m.locationName}!
-        </span>
-        <h2 style="margin:8px 0 6px;color:#facc15;">${m.actionTitle}</h2>
-        <p style="font-size:13.5px;color:#e2e8f0;line-height:1.55;margin-bottom:14px;">${m.actionPrompt}</p>
-        <button class="primary-btn" style="background:#22c55e;color:#052e16;" onclick="completeCurrentMivtza()">
-          ${m.actionBtn}
-        </button>
-        <span class="space-hint">לחץ על מקש רווח (Space) לאישור מיידי!</span>
-      `;
-      document.getElementById('fulfillModal').classList.add('open');
-    }
-  }
-
-  function completeCurrentMivtza() {
-    const m = TEN_MIVTZOIM[currentMivtzaIdx];
-    completedMap[m.id] = true;
-    totalMitzvotCompleted++;
-    const ptsEarned = playerUpgrades.doublePoints ? 400 : 200;
-    score += ptsEarned;
-    upgradeCoins += ptsEarned;
-
-    const doneCount = Object.keys(completedMap).length;
-    document.getElementById('hudMitzvot').textContent = `${doneCount}/10`;
-    document.getElementById('hudScore').textContent = upgradeCoins;
-
-    sfxSafe('win');
-    document.getElementById('fulfillModal').classList.remove('open');
-    showToast(`${m.blessing} (+${ptsEarned} נקודות ומטבעות!)`);
-
-    if (doneCount >= 10) {
-      completedMap = {};
-      randomizeMissionLocations();
-      showToast('👑 השלמת סבב שלם של 10 המבצעים! סבב חדש נפתח!');
-    }
-
-    syncOnlineCompetitiveProgress(m.name);
-    setReturnTo770DoorState();
-  }
-
-  // ==================== סנכרון זמן לפני החיבור + מצבי משחק (כולל זוג על זוג) ====================
-  const PEER_NS = 'HY770-V2-';
-  function generatePersonalCode() {
-    return '770-' + Math.floor(1000 + Math.random() * 9000);
-  }
-  let PERSONAL_ACCESS_CODE = (() => {
-    let saved = sessionStorage.getItem('hy770_personal_code');
-    if (!saved || !/^770-\d{4}$/.test(saved)) {
-      saved = generatePersonalCode();
-      sessionStorage.setItem('hy770_personal_code', saved);
-    }
-    return saved;
-  })();
-
-  function toCloudPeerId(displayCode) {
-    return PEER_NS + displayCode;
-  }
-  function fromCloudPeerId(peerId) {
-    return String(peerId || '').replace(PEER_NS, '');
-  }
-
-  function refreshDisplayedPersonalCode() {
-    document.getElementById('hudPersonalCode').textContent = PERSONAL_ACCESS_CODE;
-    document.getElementById('modalPersonalCode').textContent = PERSONAL_ACCESS_CODE;
-  }
-
-  let myPlayerName = localStorage.getItem('hy770_player_name') || '';
-  let preMatchMinutes = 3;
-  let currentRoomMode = '1v1';
-  document.getElementById('startNameInput').value = myPlayerName;
-  document.getElementById('playerNameInput').value = myPlayerName;
-  refreshDisplayedPersonalCode();
-
-  function syncPreMatchTime(val) {
-    const mins = Math.max(1, Math.min(30, parseInt(val, 10) || 3));
-    preMatchMinutes = mins;
-    document.querySelectorAll('.chosenMinLabel').forEach(el => el.textContent = mins);
-    const syncBanner = document.getElementById('syncTimeBanner');
-    if (syncBanner) syncBanner.textContent = `${mins} דקות`;
-  }
-
-  function getChosenDurationSec() {
-    return preMatchMinutes * 60;
-  }
-
-  function syncBothNameInputs(val) {
-    myPlayerName = (val || '').trim();
-    document.getElementById('startNameInput').value = val;
-    document.getElementById('playerNameInput').value = val;
-    localStorage.setItem('hy770_player_name', myPlayerName);
-    document.getElementById('vsMyNameLabel').textContent = myPlayerName || 'אתה';
-    if (peerConn && peerConn.open && myPlayerName) {
-      peerConn.send({
-        type: 'HELLO',
-        name: myPlayerName,
-        code: PERSONAL_ACCESS_CODE,
-        duration: isRoomHost ? getChosenDurationSec() : 0,
-        roomMode: currentRoomMode,
-        team: document.getElementById('teamSelect').value
-      });
-    }
-  }
-
-  function openStartMenuModal() {
-    document.getElementById('menuCoinsSpan').textContent = upgradeCoins;
-    document.getElementById('startMenuModal').classList.add('open');
-  }
-
-  function startSoloTimedMatch(seconds = 180) {
-    startAudioSafe();
-    disconnectRemoteMatch();
-    document.getElementById('startMenuModal').classList.remove('open');
-
-    totalMitzvotCompleted = 0;
-    score = 0;
-    completedMap = {};
-    randomizeMissionLocations();
-    player.position.set(-18, 0.18, -18.5);
-    setReturnTo770DoorState();
-
-    document.getElementById('hudMitzvot').textContent = '0/10';
-    document.getElementById('vsMyNameLabel').textContent = myPlayerName || 'השליח';
-    document.getElementById('vsOppWrap').style.display = 'none';
-    document.getElementById('versusBar').classList.add('active');
-
-    vsSecondsLeft = seconds;
-    const m0 = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-    const s0 = String(vsSecondsLeft % 60).padStart(2, '0');
-    document.getElementById('vsTimer').textContent = `${m0}:${s0}`;
-    updateVersusHUD();
-
-    playBigRedCountdown(() => {
-      openMivtzoimBoard();
-      clearInterval(vsTimerInterval);
-      vsTimerInterval = setInterval(() => {
-        vsSecondsLeft--;
-        const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-        const s = String(vsSecondsLeft % 60).padStart(2, '0');
-        document.getElementById('vsTimer').textContent = `${m}:${s}`;
-        if (vsSecondsLeft <= 0) {
-          clearInterval(vsTimerInterval);
-          document.getElementById('versusBar').classList.remove('active');
-          sfxSafe('win');
-          document.getElementById('fulfillBody').innerHTML = `
-            <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:12px;font-weight:900;">
-              ⏱️ תם הזמן — תוצאות מרוץ המבצעים!
-            </span>
-            <h2 style="margin:10px 0 6px;color:#4ade80;">🏆 כל הכבוד! השלמת ${totalMitzvotCompleted} מבצעים (${score} נקודות)!</h2>
-            <p style="font-size:13.5px;color:#cbd5e1;">צברת ${upgradeCoins} מטבעות שדרוג! תוכל לשדרג ציוד בחנות לפני המשחק הבא.</p>
-            <div style="display:flex;gap:8px;margin-top:12px;">
-              <button class="primary-btn" style="background:#f59e0b;" onclick="document.getElementById('fulfillModal').classList.remove('open');openUpgradeShopModal();">
-                🛒 חנות שדרוגים
-              </button>
-              <button class="primary-btn" onclick="document.getElementById('fulfillModal').classList.remove('open');openStartMenuModal();">
-                🏠 תפריט ראשי
-              </button>
-            </div>
-          `;
-          document.getElementById('fulfillModal').classList.add('open');
-        }
-      }, 1000);
-    });
-  }
-
-  function startWorldMatchFromMenu() {
-    startAudioSafe();
-    currentRoomMode = '1v1';
-    document.getElementById('startMenuModal').classList.remove('open');
-    openOnlineLobby('1v1');
-    if (myPlayerName) findRealGlobalPlayer();
-  }
-
-  function openPrivateTimedRoomSetup(mode = '1v1') {
-    startAudioSafe();
-    currentRoomMode = mode;
-    document.getElementById('startMenuModal').classList.remove('open');
-    openOnlineLobby(mode);
-  }
-
-  // ==================== חיבור אונליין מתוקן (STUN + TURN + טיפול שגיאות + סנכרון שעון מארח) ====================
-  function ensurePlayerNameBeforeConnect() {
-    const input = document.getElementById('playerNameInput');
-    const val = (input.value || '').trim();
-    if (!val) {
-      input.focus();
-      input.style.borderColor = '#ef4444';
-      showToast('✍️ נא להזין את שמך תחילה כדי שהשחקן השני יראה אותך על המפה!');
-      return null;
-    }
-    input.style.borderColor = '#facc15';
-    syncBothNameInputs(val);
-    return val;
-  }
-
-  let mainPeer = null;
-  let lobbyPeer = null;
+  let myPlayerName = localStorage.getItem(PLAYER_NAME_KEY) || '';
+  let gameWs = null;
+  let wsReconnectTimer = null;
+  let peerInstance = null;
   let peerConn = null;
+  let activeRemoteBusCode = null;
+
+  let isConnectingLock = false;
+  let pendingOutgoingTimer = null;
+  let pendingIncomingRequest = null;
+
   let isOnlineMatch = false;
-  let isRoomHost = false;
-  let isSearchingGlobalLobby = false;
-  let dialTimeoutHandle = null;
+  let matchEndedHandled = false;
+  let opponentState = {
+    connected: false,
+    name: 'שחקן אורח',
+    x: 6,
+    z: 6,
+    rotY: 0,
+    score: 0,
+    mitzvot: 0,
+    street: 'איסטרן פארקוויי'
+  };
   let vsSecondsLeft = 180;
   let vsTimerInterval = null;
-  let posSyncInterval = null;
-  let oppMitzvot = 0;
-  let oppScore = 0;
-  let oppName = 'שחקן מחובר';
-  let oppTeam = 'TZIVOT';
-  let reconnectTimer = null;
 
-  const PEER_CONFIG = {
-    debug: 1,
-    pingInterval: 5000,
-    config: {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' },
-        {
-          urls: 'turn:openrelay.metered.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turns:openrelay.metered.ca:443?transport=tcp',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        }
-      ]
+  const BUS_CHANNEL_NAME = 'HY_NEIGHBORHOOD_LIVE_BUS_V2';
+  let liveBus = null;
+  try {
+    if ('BroadcastChannel' in window) {
+      liveBus = new BroadcastChannel(BUS_CHANNEL_NAME);
+      liveBus.onmessage = (ev) => handleIncomingBusMessage(ev.data);
     }
-  };
+  } catch (e) {}
 
-  const localBus = ('BroadcastChannel' in window) ? new BroadcastChannel('hy770_multiplayer_bus_v2') : null;
-
-  function postBusMessage(packet) {
-    const envelope = Object.assign({}, packet, { from: PERSONAL_ACCESS_CODE, ts: Date.now() });
-    if (localBus) { try { localBus.postMessage(envelope); } catch (e) {} }
-    try { localStorage.setItem('hy770_bus_msg_v2', JSON.stringify(envelope)); } catch (e) {}
-  }
-
-  function createBusConnection(remoteCode) {
-    const listeners = { open: [], data: [], close: [], error: [] };
-    const adapter = {
-      open: true,
-      peer: remoteCode,
-      isLocalBus: true,
-      on(ev, fn) { if (listeners[ev]) listeners[ev].push(fn); },
-      send(payload) { if (adapter.open) postBusMessage({ kind: 'DATA', to: remoteCode, payload }); },
-      close() {
-        if (!adapter.open) return;
-        adapter.open = false;
-        postBusMessage({ kind: 'CLOSE', to: remoteCode });
-        listeners.close.forEach(fn => fn());
-      },
-      _emitOpen() { listeners.open.forEach(fn => fn()); },
-      _emitData(payload) { listeners.data.forEach(fn => fn(payload)); },
-      _emitClose() { if (adapter.open) { adapter.open = false; listeners.close.forEach(fn => fn()); } }
-    };
-    return adapter;
-  }
-
-  function handleIncomingBusEnvelope(env) {
-    if (!env || env.from === PERSONAL_ACCESS_CODE) return;
-    if (env.to === 'LOBBY_ALL' && !isSearchingGlobalLobby) return;
-    if (env.to && env.to !== PERSONAL_ACCESS_CODE && env.to !== 'LOBBY_ALL') return;
-
-    if (env.kind === 'CONNECT_REQ') {
-      if (peerConn && peerConn.open) return;
-      isRoomHost = true;
-      isSearchingGlobalLobby = false;
-      const adapter = createBusConnection(env.from);
-      peerConn = adapter;
-      const hostDuration = getChosenDurationSec();
-      const hostMode = currentRoomMode;
-      bindRealPeerConnection(adapter, env.name || env.from, hostDuration, hostMode);
-      postBusMessage({
-        kind: 'CONNECT_ACK',
-        to: env.from,
-        name: myPlayerName || PERSONAL_ACCESS_CODE,
-        duration: hostDuration,
-        roomMode: hostMode
-      });
-    } else if (env.kind === 'CONNECT_ACK') {
-      if (peerConn && peerConn.open && peerConn.peer === env.from) return;
-      clearTimeout(dialTimeoutHandle);
-      if (peerConn && peerConn.close && peerConn.peer !== env.from) { try { peerConn.close(); } catch (e) {} }
-      isRoomHost = false;
-      isSearchingGlobalLobby = false;
-      const adapter = createBusConnection(env.from);
-      peerConn = adapter;
-      const syncedDur = env.duration || getChosenDurationSec();
-      const syncedMode = env.roomMode || currentRoomMode;
-      bindRealPeerConnection(adapter, env.name || env.from, syncedDur, syncedMode);
-    } else if (env.kind === 'DATA') {
-      if (peerConn && peerConn.open && peerConn.peer === env.from && peerConn._emitData) peerConn._emitData(env.payload);
-    } else if (env.kind === 'CLOSE') {
-      if (peerConn && peerConn.peer === env.from && peerConn._emitClose) peerConn._emitClose();
-    }
-  }
-
-  if (localBus) localBus.onmessage = e => handleIncomingBusEnvelope(e.data);
-  window.addEventListener('storage', e => {
-    if (e.key === 'hy770_bus_msg_v2' && e.newValue) {
-      try { handleIncomingBusEnvelope(JSON.parse(e.newValue)); } catch (err) {}
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === BUS_CHANNEL_NAME && ev.newValue) {
+      try { handleIncomingBusMessage(JSON.parse(ev.newValue)); } catch (e) {}
     }
   });
 
+  function postBusMessage(packet) {
+    const payload = Object.assign({}, packet, {
+      senderCode: PERSONAL_ACCESS_CODE,
+      ts: Date.now()
+    });
+    if (liveBus) {
+      try { liveBus.postMessage(payload); } catch (e) {}
+    }
+    try {
+      localStorage.setItem(BUS_CHANNEL_NAME, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function sendWsPacket(obj) {
+    if (gameWs && gameWs.readyState === WebSocket.OPEN) {
+      try {
+        gameWs.send(JSON.stringify(obj));
+        return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  function sendRelayToOpponent(payload) {
+    postBusMessage(Object.assign({}, payload, { targetCode: activeRemoteBusCode || 'PUBLIC' }));
+    sendWsPacket({ type: 'RELAY', payload });
+    if (peerConn && peerConn.open) {
+      try { peerConn.send(payload); } catch (e) {}
+    }
+  }
+
+  function saveMyPlayerName(val) {
+    myPlayerName = (val || '').trim();
+    localStorage.setItem(PLAYER_NAME_KEY, myPlayerName);
+    sendWsPacket({ type: 'REGISTER', code: PERSONAL_ACCESS_CODE, name: myPlayerName });
+  }
+
+  function ensurePlayerNameBeforeConnect() {
+    const inp = document.getElementById('playerNameInput');
+    const name = (inp ? inp.value : myPlayerName).trim();
+    if (!name) {
+      showToast('✍️ נא להזין את שמך תחילה כדי שהשחקן השני יראה מי מבקש לשחק!');
+      if (inp) {
+        inp.style.borderColor = '#ef4444';
+        inp.focus();
+      }
+      return null;
+    }
+    if (inp) inp.style.borderColor = '#facc15';
+    saveMyPlayerName(name);
+    return name;
+  }
+
   function copyPersonalAccessCode() {
-    if (navigator.clipboard) navigator.clipboard.writeText(PERSONAL_ACCESS_CODE).catch(() => {});
-    showToast(`📋 קוד החדר האישי הועתק: ${PERSONAL_ACCESS_CODE}`);
+    navigator.clipboard?.writeText(PERSONAL_ACCESS_CODE).catch(() => {});
+    showToast(`📋 הקוד ${PERSONAL_ACCESS_CODE} הועתק! שלח אותו לחבר.`);
   }
 
-  function updateNetworkReadyStatus(cloudConnected, customMsg = null) {
-    const el = document.getElementById('p2pStatusLine');
-    if (!el) return;
-    if (customMsg) {
-      el.innerHTML = customMsg;
-      return;
-    }
-    el.innerHTML = cloudConnected
-      ? `🟢 מחובר לרשת העולמית! קוד החדר שלך: <strong>${PERSONAL_ACCESS_CODE}</strong>`
-      : `🟡 מתחבר לשרת העולמי... (קוד מקומי: <strong>${PERSONAL_ACCESS_CODE}</strong>)`;
-  }
+  // אתחול מיידי של הרשת (WebSocket + PeerJS) כך שחיבור יעבוד בלחיצה אחת!
+  function initNetworkOnce() {
+    document.getElementById('modalPersonalCode').textContent = PERSONAL_ACCESS_CODE;
+    const nameInp = document.getElementById('playerNameInput');
+    if (nameInp && myPlayerName) nameInp.value = myPlayerName;
 
-  function waitForMainPeerOpen(timeoutMs = 7000) {
-    return new Promise(resolve => {
-      if (mainPeer && mainPeer.open) { resolve(true); return; }
-      initRealPeerNetwork();
-      if (!mainPeer) { resolve(false); return; }
-      let done = false;
-      const timer = setTimeout(() => {
-        if (!done) { done = true; resolve(Boolean(mainPeer && mainPeer.open)); }
-      }, timeoutMs);
-      mainPeer.once('open', () => {
-        if (!done) { done = true; clearTimeout(timer); resolve(true); }
-      });
-    });
-  }
-
-  function initRealPeerNetwork() {
-    if (mainPeer && !mainPeer.destroyed) {
-      if (mainPeer.disconnected) { try { mainPeer.reconnect(); } catch (e) {} }
-      return;
-    }
-    if (typeof Peer === 'undefined') {
-      updateNetworkReadyStatus(false, '⚠️ ספריית הרשת לא נטענה — בדוק חיבור אינטרנט.');
-      return;
+    // 1. WebSocket לשרת האתר (אם זמין)
+    if (!gameWs || (gameWs.readyState !== WebSocket.OPEN && gameWs.readyState !== WebSocket.CONNECTING)) {
+      try {
+        const wsUrl = (location.protocol === 'https:' || location.protocol === 'http:')
+          ? `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`
+          : 'wss://haben-yakir.onrender.com';
+        gameWs = new WebSocket(wsUrl);
+        gameWs.onopen = () => {
+          clearTimeout(wsReconnectTimer);
+          sendWsPacket({ type: 'REGISTER', code: PERSONAL_ACCESS_CODE, name: myPlayerName });
+          updateStatusLine('🟢 מחובר לרשת העולמית! מוכן לשליחת וקבלת בקשות משחק');
+        };
+        gameWs.onmessage = (ev) => {
+          let msg;
+          try { msg = JSON.parse(ev.data); } catch { return; }
+          if (!msg || typeof msg !== 'object') return;
+          handleIncomingServerMessage(msg);
+        };
+        gameWs.onclose = () => {
+          clearTimeout(wsReconnectTimer);
+          wsReconnectTimer = setTimeout(initNetworkOnce, 2500);
+        };
+        gameWs.onerror = () => {};
+      } catch (e) {}
     }
 
-    updateNetworkReadyStatus(false);
-    mainPeer = new Peer(toCloudPeerId(PERSONAL_ACCESS_CODE), PEER_CONFIG);
-
-    mainPeer.on('open', () => {
-      clearTimeout(reconnectTimer);
-      refreshDisplayedPersonalCode();
-      updateNetworkReadyStatus(true);
-    });
-
-    mainPeer.on('connection', conn => {
-      if (peerConn && peerConn.open) {
-        try { conn.close(); } catch (e) {}
-        return;
-      }
-      isRoomHost = true;
-      peerConn = conn;
-      bindRealPeerConnection(conn, fromCloudPeerId(conn.peer) || 'שחקן שהתחבר', getChosenDurationSec(), currentRoomMode);
-    });
-
-    mainPeer.on('error', err => {
-      const type = err && err.type;
-      if (type === 'unavailable-id') {
-        PERSONAL_ACCESS_CODE = generatePersonalCode();
-        sessionStorage.setItem('hy770_personal_code', PERSONAL_ACCESS_CODE);
-        refreshDisplayedPersonalCode();
-        try { mainPeer.destroy(); } catch (e) {}
-        mainPeer = null;
-        setTimeout(initRealPeerNetwork, 350);
-      } else if (type === 'peer-unavailable') {
-        clearTimeout(dialTimeoutHandle);
-        if (peerConn && !peerConn.open) {
-          try { peerConn.close(); } catch (e) {}
-          peerConn = null;
-        }
-        const joinBtn = document.getElementById('joinCodeBtn');
-        if (joinBtn) joinBtn.disabled = false;
-        updateNetworkReadyStatus(true, '❌ לא נמצא חדר פעיל עם הקוד שהזנת. ודא שהחבר פתח את המשחק ומחובר.');
-        showToast('❌ הקוד לא נמצא ברשת — בדוק מול החבר.');
-      } else if (type === 'network' || type === 'server-error' || type === 'socket-error') {
-        updateNetworkReadyStatus(false, '⚠️ הפרעה זמנית בחיבור לשרת — מנסה להתחבר מחדש...');
-        clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(() => {
-          if (mainPeer && !mainPeer.destroyed && mainPeer.disconnected) {
-            try { mainPeer.reconnect(); } catch (e) {}
-          } else if (!mainPeer || mainPeer.destroyed) {
-            mainPeer = null;
-            initRealPeerNetwork();
+    // 2. PeerJS WebRTC
+    if ((!peerInstance || peerInstance.destroyed) && typeof Peer !== 'undefined') {
+      const peerId = 'hy-' + PERSONAL_ACCESS_CODE.toLowerCase();
+      try {
+        peerInstance = new Peer(peerId, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
           }
-        }, 2000);
-      }
-    });
+        });
+        peerInstance.on('open', () => {
+          updateStatusLine('🟢 מחובר לרשת! קוד החדר שלך: ' + PERSONAL_ACCESS_CODE);
+        });
+        peerInstance.on('connection', (conn) => {
+          bindPeerConn(conn);
+        });
+        peerInstance.on('disconnected', () => {
+          try { peerInstance.reconnect(); } catch (e) {}
+        });
+        peerInstance.on('error', () => {
+          updateStatusLine('🟢 ערוץ החיבור מוכן (קוד: ' + PERSONAL_ACCESS_CODE + ')');
+        });
+      } catch (e) {}
+    } else {
+      updateStatusLine('🟢 ערוץ החיבור מוכן (קוד: ' + PERSONAL_ACCESS_CODE + ')');
+    }
+  }
 
-    mainPeer.on('disconnected', () => {
-      updateNetworkReadyStatus(false);
-      clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => {
-        if (mainPeer && !mainPeer.destroyed && mainPeer.disconnected) {
-          try { mainPeer.reconnect(); } catch (e) {}
+  function updateStatusLine(html) {
+    const el = document.getElementById('p2pStatusLine');
+    if (el) el.innerHTML = html;
+  }
+
+  // המתנה אוטומטית לפתיחת ערוץ רשת לפני שליחה — מונע צורך ללחוץ פעמיים!
+  function ensureNetworkReady(timeoutMs = 2200) {
+    initNetworkOnce();
+    return new Promise((resolve) => {
+      const isWsOpen = gameWs && gameWs.readyState === WebSocket.OPEN;
+      const isPeerOpen = peerInstance && peerInstance.open;
+      if (isWsOpen || isPeerOpen) return resolve(true);
+      const start = Date.now();
+      const iv = setInterval(() => {
+        const wsOk = gameWs && gameWs.readyState === WebSocket.OPEN;
+        const peerOk = peerInstance && peerInstance.open;
+        if (wsOk || peerOk || Date.now() - start >= timeoutMs) {
+          clearInterval(iv);
+          resolve(true);
         }
-      }, 1800);
-    });
-
-    mainPeer.on('close', () => {
-      mainPeer = null;
-      clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(initRealPeerNetwork, 2000);
+      }, 80);
     });
   }
 
-  initRealPeerNetwork();
-
-  function openOnlineLobby(mode = '1v1') {
-    currentRoomMode = mode;
-    initRealPeerNetwork();
-    document.getElementById('syncTimeBanner').textContent = `${preMatchMinutes} דקות`;
-    const is2v2 = mode === '2v2';
-    document.getElementById('teamPickerWrap').style.display = is2v2 ? 'block' : 'none';
-    document.getElementById('onlineIdentityGrid').style.gridTemplateColumns = is2v2 ? '1.3fr 1fr' : '1fr';
-    document.getElementById('onlineModalTitle').textContent = is2v2
-      ? '👥⚔️👥 חדר זוג על זוג (2 נגד 2)'
-      : '🔑 חדר תחרות מרחוק';
-    document.getElementById('onlineModal').classList.add('open');
-    if (!myPlayerName) setTimeout(() => document.getElementById('playerNameInput').focus(), 100);
+  function showWaitingApprovalSpinner(targetLabel, isPublicSearch) {
+    document.getElementById('waitingApprovalTitle').textContent =
+      isPublicSearch ? '🔍 מחפש וממתין לאישור שחקן...' : `⏳ ממתין לאישור של ${targetLabel}...`;
+    document.getElementById('waitingApprovalDesc').textContent =
+      isPublicSearch
+        ? 'נשלחה בקשת משחק ללובי הכללי. ברגע ששחקן יאשר — תיכנסו יחד למשחק!'
+        : `נשלחה בקשת הרשאה לחדר (${targetLabel}). עד שהשחקן יאשר — ההמתנה פעילה.`;
+    document.getElementById('waitingApprovalModal').classList.add('open');
   }
 
+  function hideWaitingApprovalSpinner() {
+    document.getElementById('waitingApprovalModal').classList.remove('open');
+    clearTimeout(pendingOutgoingTimer);
+    isConnectingLock = false;
+  }
+
+  function cancelOutgoingJoinRequest() {
+    sendWsPacket({ type: 'CANCEL_PUBLIC' });
+    sendWsPacket({ type: 'CANCEL_JOIN_REQ' });
+    postBusMessage({ type: 'CANCEL_JOIN_REQ' });
+    hideWaitingApprovalSpinner();
+    showToast('הבקשה בוטלה.');
+  }
+
+  // התחברות בלחיצה אחת לחדר אישי (שולח בקשת הרשאה + גלגל נטען)
   async function connectWithAccessCode() {
+    if (isConnectingLock) return;
     const validName = ensurePlayerNameBeforeConnect();
     if (!validName) return;
 
-    const raw = (document.getElementById('joinPeerInput').value || '').replace(/\s+/g, '').toUpperCase();
-    const digitsOnly = raw.replace(/^770-?/i, '');
-    const targetCode = '770-' + digitsOnly;
-
-    if (!/^770-\d{4}$/.test(targetCode)) {
-      showToast('נא להזין קוד תקין בן 4 ספרות (למשל: 770-4829)');
+    const raw = (document.getElementById('joinPeerInput').value || '').trim().toUpperCase();
+    const targetCode = raw.startsWith('770-') ? raw : ('770-' + raw);
+    if (targetCode.length < 6) {
+      showToast('נא להזין קוד גישה תקין (למשל: 770-4829)');
       return;
     }
     if (targetCode === PERSONAL_ACCESS_CODE) {
-      showToast('זהו הקוד שלך! הזן את הקוד מהמכשיר של החבר.');
+      showToast('זהו הקוד האישי שלך! הזן קוד של חבר.');
       return;
     }
 
-    if (peerConn && !peerConn.open) {
-      try { peerConn.close(); } catch (e) {}
-      peerConn = null;
-    }
+    isConnectingLock = true;
+    closeModal('onlineModal');
+    showWaitingApprovalSpinner(targetCode, false);
 
-    isRoomHost = false;
-    const joinBtn = document.getElementById('joinCodeBtn');
-    if (joinBtn) joinBtn.disabled = true;
-    updateNetworkReadyStatus(false, `🔄 מתחבר לחדר <strong>${targetCode}</strong>...`);
+    await ensureNetworkReady();
 
-    postBusMessage({
-      kind: 'CONNECT_REQ',
-      to: targetCode,
+    // שליחת בקשת הרשאה בכל הערוצים במקביל:
+    // 1) WebSocket Server (פרוטוקול בקשת הרשאה + פרוטוקול Relay תואם)
+    sendWsPacket({
+      type: 'JOIN_REQUEST',
+      source: 'PRIVATE',
+      targetCode,
+      fromCode: PERSONAL_ACCESS_CODE,
+      fromName: validName
+    });
+    sendWsPacket({
+      type: 'CONNECT_REQ',
+      targetCode,
       name: validName,
-      duration: getChosenDurationSec(),
-      roomMode: currentRoomMode
+      requireApproval: true
     });
 
-    const isReady = await waitForMainPeerOpen(7000);
-    if (peerConn && peerConn.open) {
-      if (joinBtn) joinBtn.disabled = false;
-      return;
-    }
-    if (!isReady || !mainPeer || mainPeer.destroyed) {
-      if (joinBtn) joinBtn.disabled = false;
-      updateNetworkReadyStatus(false, '❌ לא ניתן להגיע לשרת ההתחברות — בדוק אינטרנט ונסה שוב.');
-      return;
+    // 2) BroadcastChannel / localStorage בין חלונות
+    postBusMessage({
+      type: 'REQ_APPROVAL',
+      source: 'PRIVATE',
+      targetCode,
+      fromName: validName
+    });
+
+    // 3) PeerJS WebRTC P2P
+    if (peerInstance && !peerInstance.destroyed) {
+      const targetPeerId = 'hy-' + targetCode.toLowerCase();
+      const conn = peerInstance.connect(targetPeerId, { reliable: true });
+      bindPeerConn(conn, {
+        sendApprovalRequestOnOpen: true,
+        source: 'PRIVATE',
+        fromName: validName
+      });
     }
 
-    const conn = mainPeer.connect(toCloudPeerId(targetCode), { reliable: true, serialization: 'json' });
-    peerConn = conn;
-
-    clearTimeout(dialTimeoutHandle);
-    dialTimeoutHandle = setTimeout(() => {
-      if (peerConn === conn && !conn.open) {
-        try { conn.close(); } catch (e) {}
-        peerConn = null;
-        if (joinBtn) joinBtn.disabled = false;
-        updateNetworkReadyStatus(true, `❌ החיבור ל-<strong>${targetCode}</strong> פג זמן. ודא שהחבר פתוח ומחובר לאינטרנט.`);
-        showToast('❌ לא התקבלה תגובה מהחדר — נסה שוב.');
+    pendingOutgoingTimer = setTimeout(() => {
+      if (isConnectingLock) {
+        hideWaitingApprovalSpinner();
+        showToast('⌛ פג זמן ההמתנה לאישור מהשחקן (בדוק שהקוד מחובר).');
       }
-    }, 10000);
-
-    bindRealPeerConnection(conn, targetCode, getChosenDurationSec(), currentRoomMode);
+    }, 30000);
   }
 
+  // חיפוש כללי עם בקשת הרשאה + גלגל נטען עד שהשחקן השני מאשר
   async function findRealGlobalPlayer() {
+    if (isConnectingLock) return;
     const validName = ensurePlayerNameBeforeConnect();
     if (!validName) return;
 
-    const btn = document.getElementById('publicMatchBtn');
-    const waitBox = document.getElementById('lobbyWaitStatus');
-    btn.disabled = true;
-    waitBox.style.display = 'block';
-    isSearchingGlobalLobby = true;
+    isConnectingLock = true;
+    closeModal('onlineModal');
+    showWaitingApprovalSpinner('שחקן מהעולם', true);
 
-    const durSec = getChosenDurationSec();
-    postBusMessage({ kind: 'CONNECT_REQ', to: 'LOBBY_ALL', name: validName, duration: durSec, roomMode: currentRoomMode });
+    await ensureNetworkReady();
 
-    const isReady = await waitForMainPeerOpen(7000);
-    if (peerConn && peerConn.open) {
-      btn.disabled = false;
-      return;
-    }
-    if (!isReady) {
-      btn.disabled = false;
-      waitBox.style.display = 'none';
-      isSearchingGlobalLobby = false;
-      updateNetworkReadyStatus(false, '❌ אין חיבור לשרת הלובי העולמי כרגע.');
-      return;
-    }
+    // 1) WebSocket Server
+    sendWsPacket({
+      type: 'FIND_PUBLIC_WITH_APPROVAL',
+      fromCode: PERSONAL_ACCESS_CODE,
+      fromName: validName
+    });
+    sendWsPacket({
+      type: 'FIND_PUBLIC',
+      name: validName,
+      requireApproval: true
+    });
 
-    for (let slot = 1; slot <= 5; slot++) {
-      if (!isSearchingGlobalLobby) {
-        btn.disabled = false;
-        return;
+    // 2) BroadcastChannel / localStorage ללובי פתוח
+    postBusMessage({
+      type: 'REQ_APPROVAL',
+      source: 'PUBLIC',
+      targetCode: 'PUBLIC',
+      fromName: validName
+    });
+
+    pendingOutgoingTimer = setTimeout(() => {
+      if (isConnectingLock) {
+        cancelOutgoingJoinRequest();
+        showToast('⌛ לא נמצא שחקן שאישר כרגע, נסה שוב.');
       }
-      const slotId = `${PEER_NS}GLOBAL-SLOT-${slot}`;
-      const res = await tryConnectOrHostSlot(slotId, durSec);
-      if (res === 'CONNECTED' || res === 'HOSTING') {
-        btn.disabled = false;
-        return;
-      }
-    }
-    btn.disabled = false;
-    waitBox.style.display = 'none';
-    isSearchingGlobalLobby = false;
-    showToast('כל חדרי הלובי מלאים כרגע — התחבר עם קוד חדר אישי!');
+    }, 35000);
   }
 
-  function tryConnectOrHostSlot(slotId, durSec) {
-    return new Promise(resolve => {
-      if (typeof Peer === 'undefined') { resolve('FULL'); return; }
-      const probe = new Peer(slotId, PEER_CONFIG);
-      let settled = false;
+  // פתיחת חלונית בקשת הרשאה אצל השחקן המקבל (גם בחיפוש כללי וגם בחדר אישי)
+  function openIncomingJoinRequestModal(req) {
+    if (isOnlineMatch) return; // כבר במשחק פעיל
+    pendingIncomingRequest = req;
+    const isPublic = req.source === 'PUBLIC';
+    document.getElementById('reqSourceBadge').textContent =
+      isPublic ? '🌍 חיפוש כללי — בקשת משחק' : '🔑 חדר אישי — בקשת הצטרפות';
+    document.getElementById('incomingReqTitle').textContent =
+      `${req.fromName || 'שחקן'} מבקש לשחק איתך!`;
+    document.getElementById('incomingReqDesc').innerHTML =
+      `סוג חיבור: <strong>${isPublic ? 'חיפוש כללי בלובי' : 'כניסה לחדר האישי שלך'}</strong><br>` +
+      `משך תחרות המבצעים: <strong>3 דקות</strong> • לחץ אישור כדי להתחיל יחד!`;
+    document.getElementById('incomingRequestModal').classList.add('open');
+    if (window.ChabadAudio && typeof ChabadAudio.playTone === 'function') {
+      try { ChabadAudio.playTone(660, 0.14); } catch (e) {}
+    }
+  }
 
-      const probeTimeout = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          try { probe.destroy(); } catch (e) {}
-          resolve('FULL');
-        }
-      }, 6000);
+  function respondToJoinRequest(approved) {
+    document.getElementById('incomingRequestModal').classList.remove('open');
+    if (!pendingIncomingRequest) return;
+    const req = pendingIncomingRequest;
+    pendingIncomingRequest = null;
 
-      probe.on('open', () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(probeTimeout);
-        lobbyPeer = probe;
-        isRoomHost = true;
-        updateNetworkReadyStatus(true, '🟢 ממתין בלובי העולמי לשחקן שיצטרף...');
-        probe.on('connection', conn => {
-          if (peerConn && peerConn.open) {
-            try { conn.close(); } catch (e) {}
-            return;
-          }
-          isSearchingGlobalLobby = false;
-          isRoomHost = true;
-          peerConn = conn;
-          bindRealPeerConnection(conn, 'שחקן מהעולם', durSec, currentRoomMode);
+    const myDisplayName = myPlayerName || `שליח (${PERSONAL_ACCESS_CODE})`;
+
+    if (!approved) {
+      // שליחת דחייה למבקש בכל הערוצים הרלוונטיים
+      sendWsPacket({
+        type: 'JOIN_DECLINED',
+        targetCode: req.fromCode,
+        fromName: myDisplayName
+      });
+      sendWsPacket({ type: 'RELAY', payload: { type: 'APPROVAL_DENIED', fromName: myDisplayName } });
+      if (req.viaBus) {
+        postBusMessage({ type: 'APPROVAL_DENIED', targetCode: req.fromCode, fromName: myDisplayName });
+      }
+      if (req.peerConn && req.peerConn.open) {
+        try { req.peerConn.send({ type: 'APPROVAL_DENIED', fromName: myDisplayName }); } catch (e) {}
+      }
+      showToast('❌ דחית את בקשת המשחק.');
+      return;
+    }
+
+    // אישור הבקשה! שליחת אישור למבקש והתחלת המשחק לשניהם
+    sendWsPacket({
+      type: 'JOIN_APPROVED',
+      targetCode: req.fromCode,
+      hostCode: PERSONAL_ACCESS_CODE,
+      hostName: myDisplayName
+    });
+    sendWsPacket({
+      type: 'RELAY',
+      payload: {
+        type: 'APPROVAL_GRANTED',
+        hostCode: PERSONAL_ACCESS_CODE,
+        hostName: myDisplayName,
+        x: playerPos.x,
+        z: playerPos.z,
+        score
+      }
+    });
+
+    if (req.viaBus) {
+      activeRemoteBusCode = req.fromCode;
+      postBusMessage({
+        type: 'APPROVAL_GRANTED',
+        targetCode: req.fromCode,
+        hostName: myDisplayName,
+        x: playerPos.x,
+        z: playerPos.z,
+        score
+      });
+    }
+
+    if (req.peerConn && req.peerConn.open) {
+      peerConn = req.peerConn;
+      try {
+        req.peerConn.send({
+          type: 'APPROVAL_GRANTED',
+          hostName: myDisplayName,
+          x: playerPos.x,
+          z: playerPos.z,
+          score
         });
-        resolve('HOSTING');
-      });
-
-      probe.on('error', err => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(probeTimeout);
-        try { probe.destroy(); } catch (e) {}
-
-        if (err && err.type === 'unavailable-id' && mainPeer && mainPeer.open) {
-          isRoomHost = false;
-          const conn = mainPeer.connect(slotId, { reliable: true, serialization: 'json' });
-          let dialSettled = false;
-          const timeout = setTimeout(() => {
-            if (!dialSettled) {
-              dialSettled = true;
-              try { conn.close(); } catch (e) {}
-              resolve('FULL');
-            }
-          }, 4500);
-
-          conn.on('open', () => {
-            if (dialSettled) return;
-            dialSettled = true;
-            clearTimeout(timeout);
-            isSearchingGlobalLobby = false;
-            peerConn = conn;
-            bindRealPeerConnection(conn, 'שחקן מהעולם', durSec, currentRoomMode);
-            resolve('CONNECTED');
-          });
-          conn.on('error', () => {
-            if (!dialSettled) {
-              dialSettled = true;
-              clearTimeout(timeout);
-              resolve('FULL');
-            }
-          });
-        } else {
-          resolve('FULL');
-        }
-      });
-    });
-  }
-
-  function cancelLobbySearch() {
-    isSearchingGlobalLobby = false;
-    if (lobbyPeer && !isOnlineMatch) {
-      try { lobbyPeer.destroy(); } catch (e) {}
-      lobbyPeer = null;
+      } catch (e) {}
     }
-    document.getElementById('lobbyWaitStatus').style.display = 'none';
-    const btn = document.getElementById('publicMatchBtn');
-    if (btn) btn.disabled = false;
-    updateNetworkReadyStatus(Boolean(mainPeer && mainPeer.open));
+
+    activateOnlineMatch(req.fromName || 'חבר מהשכונה', 5, -5, 0);
   }
 
-  function bindRealPeerConnection(conn, fallbackName, roomDurationSec = 180, mode = '1v1') {
-    if (!conn || conn._boundHY770) return;
-    conn._boundHY770 = true;
-
-    let openedHandled = false;
-    const handleOpen = () => {
-      if (openedHandled) return;
-      openedHandled = true;
-      clearTimeout(dialTimeoutHandle);
-      const joinBtn = document.getElementById('joinCodeBtn');
-      if (joinBtn) joinBtn.disabled = false;
-
-      document.getElementById('lobbyWaitStatus').style.display = 'none';
-      document.getElementById('onlineModal').classList.remove('open');
-      document.getElementById('startMenuModal').classList.remove('open');
-
-      const displayMine = myPlayerName || `שליח (${PERSONAL_ACCESS_CODE})`;
-      const myTeam = document.getElementById('teamSelect').value;
-      conn.send({
-        type: 'HELLO',
-        name: displayMine,
-        code: PERSONAL_ACCESS_CODE,
-        duration: isRoomHost ? roomDurationSec : 0,
-        roomMode: mode,
-        team: myTeam
+  // טיפול בהודעות WebSocket מהשרת
+  function handleIncomingServerMessage(msg) {
+    if (msg.type === 'INCOMING_JOIN_REQUEST') {
+      openIncomingJoinRequestModal({
+        source: msg.source || 'PRIVATE',
+        fromCode: msg.fromCode,
+        fromName: msg.fromName || 'שחקן',
+        viaWs: true
       });
-      startRealCompetitiveMatch(fallbackName, roomDurationSec, mode);
-    };
-
-    conn.on('open', handleOpen);
-
-    conn.on('data', data => {
-      if (!data || typeof data !== 'object') return;
-      if (data.type === 'HELLO') {
-        oppName = (data.name && data.name.trim()) ? data.name.trim() : (data.code || 'שחקן מחובר');
-        oppTeam = data.team || 'TZIVOT';
-
-        if (!isRoomHost) {
-          if (data.roomMode) currentRoomMode = data.roomMode;
-          if (data.duration && data.duration > 0) {
-            vsSecondsLeft = data.duration;
-            const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-            const s = String(vsSecondsLeft % 60).padStart(2, '0');
-            document.getElementById('vsTimer').textContent = `${m}:${s}`;
+    } else if (msg.type === 'JOIN_DECLINED') {
+      hideWaitingApprovalSpinner();
+      showToast(`❌ ${msg.fromName || 'השחקן'} דחה את בקשת ההצטרפות.`);
+    } else if (msg.type === 'JOIN_APPROVED') {
+      hideWaitingApprovalSpinner();
+      activateOnlineMatch(msg.hostName || 'חבר מהשכונה', 5, -5, 0);
+    } else if (msg.type === 'PEER_NOT_FOUND') {
+      hideWaitingApprovalSpinner();
+      showToast(`⚠️ הקוד ${msg.targetCode} לא מחובר כרגע.`);
+    } else if (msg.type === 'CONNECTED') {
+      // אם השרת חיבר ברמת Socket (CONNECT_REQ/FIND_PUBLIC), המבקש שולח מיד בקשת הרשאה דרך RELAY!
+      if (isConnectingLock) {
+        sendWsPacket({
+          type: 'RELAY',
+          payload: {
+            type: 'REQ_APPROVAL',
+            source: 'PRIVATE',
+            fromCode: PERSONAL_ACCESS_CODE,
+            fromName: myPlayerName || PERSONAL_ACCESS_CODE
           }
-        }
-
-        const myTeam = document.getElementById('teamSelect').value;
-        const sameTeam2v2 = currentRoomMode === '2v2' && oppTeam === myTeam;
-        const tagColor = sameTeam2v2 ? '#16a34a' : '#ef4444';
-        const rolePrefix = currentRoomMode === '2v2' ? (sameTeam2v2 ? '🤝 שותף: ' : '⚔️ יריב: ') : '';
-        document.getElementById('vsOppName').textContent = rolePrefix + oppName;
-        updateRemote3DNameTag(rolePrefix + oppName, tagColor);
-        updateVersusHUD();
-        showToast(`🤝 מחובר ל-${oppName} (${Math.max(1, Math.round(vsSecondsLeft / 60))} דקות)!`);
-      } else if (data.type === 'POS_UPDATE') {
-        if (data.name && data.name !== oppName) {
-          oppName = data.name;
-          updateRemote3DNameTag(oppName);
-        }
-        remotePlayerMesh.visible = true;
-        remotePlayerMesh.position.set(data.x, 0.18, data.z);
-        remotePlayerMesh.rotation.y = data.ry || 0;
-        remoteWalkPhase += 0.35;
-        animateChar(remotePlayerMesh, performance.now() * 0.001, data.moving ? 'walk' : 'idle', remoteWalkPhase);
-      } else if (data.type === 'SCORE_UPDATE') {
-        oppMitzvot = data.mitzvot;
-        oppScore = data.score;
-        updateVersusHUD();
-        if (data.lastMivtza) showToast(`⚡ ${oppName} השלים עכשיו: ${data.lastMivtza}!`);
-      } else if (data.type === 'PLACE_BLOCKER') {
-        const mesh = spawnBlockerMeshAt(data.x, data.z, 0xef4444);
-        activeBlockers.push({ id: data.id, x: data.x, z: data.z, mesh, expiresAt: performance.now() + 9000, isMine: false });
-        showToast(`🚧 ${data.owner || oppName} הציב מחסום חסימה בשכונה!`);
+        });
       }
-    });
-
-    conn.on('error', () => {
-      clearTimeout(dialTimeoutHandle);
-      const joinBtn = document.getElementById('joinCodeBtn');
-      if (joinBtn) joinBtn.disabled = false;
-      if (!isOnlineMatch) {
-        updateNetworkReadyStatus(true, '❌ החיבור נכשל — בדוק את הקוד או את חיבור הרשת.');
+    } else if (msg.type === 'RELAY' && msg.payload) {
+      handleOpponentPacket(msg.payload, { viaWs: true });
+    } else if (msg.type === 'PEER_CLOSED') {
+      if (isOnlineMatch && !matchEndedHandled) {
+        showToast(`⚠️ ${opponentState.name} התנתק מהמשחק.`);
+        cleanupOnlineState();
       }
-    });
-
-    conn.on('close', () => {
-      clearTimeout(dialTimeoutHandle);
-      const joinBtn = document.getElementById('joinCodeBtn');
-      if (joinBtn) joinBtn.disabled = false;
-      if (isOnlineMatch) {
-        showToast(`⚠️ החיבור עם ${oppName} נותק.`);
-        disconnectRemoteMatch();
-      }
-    });
-
-    if (conn.open) {
-      setTimeout(handleOpen, 15);
     }
   }
 
-  function startRealCompetitiveMatch(initialOppName, durationSec = 180, mode = '1v1') {
-    isOnlineMatch = true;
-    currentRoomMode = mode;
-    oppName = initialOppName;
-    oppMitzvot = 0;
-    oppScore = 0;
-    totalMitzvotCompleted = 0;
-    score = 0;
-    completedMap = {};
-    randomizeMissionLocations();
+  // טיפול בהודעות BroadcastChannel / localStorage
+  function handleIncomingBusMessage(msg) {
+    if (!msg || msg.senderCode === PERSONAL_ACCESS_CODE) return;
+    if (msg.targetCode && msg.targetCode !== PERSONAL_ACCESS_CODE && msg.targetCode !== 'PUBLIC') return;
 
-    player.position.set(-18, 0.18, -18.5);
-    remotePlayerMesh.visible = true;
-    remotePlayerMesh.position.set(-16, 0.18, -18.5);
-    updateRemote3DNameTag(oppName);
-    setReturnTo770DoorState();
+    if (msg.type === 'REQ_APPROVAL') {
+      openIncomingJoinRequestModal({
+        source: msg.source || 'PRIVATE',
+        fromCode: msg.senderCode,
+        fromName: msg.fromName || 'שחקן',
+        viaBus: true
+      });
+    } else if (msg.type === 'APPROVAL_DENIED') {
+      if (isConnectingLock) {
+        hideWaitingApprovalSpinner();
+        showToast(`❌ ${msg.fromName || 'השחקן'} דחה את בקשת המשחק.`);
+      }
+    } else if (msg.type === 'APPROVAL_GRANTED') {
+      if (isConnectingLock) {
+        activeRemoteBusCode = msg.senderCode;
+        hideWaitingApprovalSpinner();
+        activateOnlineMatch(msg.hostName || 'חבר מהשכונה', msg.x || 5, msg.z || -5, msg.score || 0);
+      }
+    } else if (msg.type === 'CANCEL_JOIN_REQ') {
+      if (pendingIncomingRequest && pendingIncomingRequest.fromCode === msg.senderCode) {
+        document.getElementById('incomingRequestModal').classList.remove('open');
+        pendingIncomingRequest = null;
+      }
+    } else {
+      handleOpponentPacket(msg, { viaBus: true });
+    }
+  }
 
-    document.getElementById('hudMitzvot').textContent = '0/10';
-    const myTeamLabel = mode === '2v2'
-      ? (document.getElementById('teamSelect').value === 'YECHI' ? '👑 יחי המלך: ' : '🛡️ צבאות השם: ')
-      : '';
-    document.getElementById('vsMyNameLabel').textContent = myTeamLabel + (myPlayerName || 'אתה');
-    document.getElementById('vsOppName').textContent = oppName;
-    document.getElementById('vsOppWrap').style.display = 'block';
-    document.getElementById('versusBar').classList.add('active');
-    document.getElementById('mapOppLoc').style.display = 'block';
-
-    vsSecondsLeft = durationSec;
-    const m0 = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-    const s0 = String(vsSecondsLeft % 60).padStart(2, '0');
-    document.getElementById('vsTimer').textContent = `${m0}:${s0}`;
-    updateVersusHUD();
-
-    clearInterval(vsTimerInterval);
-    clearInterval(posSyncInterval);
-
-    playBigRedCountdown(() => {
-      posSyncInterval = setInterval(() => {
-        if (peerConn && peerConn.open) {
-          const moving = keys.up || keys.down || keys.left || keys.right;
-          peerConn.send({
-            type: 'POS_UPDATE',
-            name: myPlayerName || PERSONAL_ACCESS_CODE,
-            x: player.position.x,
-            z: player.position.z,
-            ry: player.rotation.y,
-            moving
-          });
-        }
-      }, 90);
-
-      vsTimerInterval = setInterval(() => {
-        vsSecondsLeft--;
-        const m = String(Math.floor(vsSecondsLeft / 60)).padStart(2, '0');
-        const s = String(vsSecondsLeft % 60).padStart(2, '0');
-        document.getElementById('vsTimer').textContent = `${m}:${s}`;
-        if (vsSecondsLeft <= 0) finishCompetitiveMatch();
-      }, 1000);
+  // חיבור PeerJS WebRTC P2P
+  function bindPeerConn(conn, opts = {}) {
+    conn.on('open', () => {
+      if (opts.sendApprovalRequestOnOpen) {
+        conn.send({
+          type: 'REQ_APPROVAL',
+          source: opts.source || 'PRIVATE',
+          fromCode: PERSONAL_ACCESS_CODE,
+          fromName: opts.fromName || myPlayerName || PERSONAL_ACCESS_CODE
+        });
+      }
+    });
+    conn.on('data', (data) => {
+      if (!data || typeof data !== 'object') return;
+      handleOpponentPacket(data, { peerConn: conn });
+    });
+    conn.on('close', () => {
+      if (isOnlineMatch && !matchEndedHandled && peerConn === conn) {
+        showToast(`⚠️ החיבור עם ${opponentState.name} נותק.`);
+        cleanupOnlineState();
+      }
     });
   }
 
-  function syncOnlineCompetitiveProgress(mivtzaName) {
-    updateVersusHUD();
-    if (!isOnlineMatch) return;
-    if (peerConn && peerConn.open) {
-      peerConn.send({
-        type: 'SCORE_UPDATE',
-        mitzvot: totalMitzvotCompleted,
-        score: score,
-        lastMivtza: mivtzaName
+  // טיפול אחיד בכל חבילת נתונים מהיריב (אישור, תנועה, מחסום, וסיום משחק!)
+  function handleOpponentPacket(data, meta = {}) {
+    if (data.type === 'REQ_APPROVAL') {
+      openIncomingJoinRequestModal({
+        source: data.source || 'PRIVATE',
+        fromCode: data.fromCode || 'REMOTE',
+        fromName: data.fromName || 'שחקן',
+        peerConn: meta.peerConn,
+        viaWs: meta.viaWs
+      });
+    } else if (data.type === 'APPROVAL_DENIED') {
+      if (isConnectingLock) {
+        hideWaitingApprovalSpinner();
+        showToast(`❌ ${data.fromName || 'השחקן'} דחה את בקשת ההצטרפות.`);
+      }
+    } else if (data.type === 'APPROVAL_GRANTED') {
+      if (isConnectingLock) {
+        if (meta.peerConn) peerConn = meta.peerConn;
+        hideWaitingApprovalSpinner();
+        activateOnlineMatch(data.hostName || 'חבר מהשכונה', data.x || 5, data.z || -5, data.score || 0);
+      }
+    } else if (data.type === 'STATE_SYNC') {
+      if (!isOnlineMatch) return;
+      opponentState.name = data.name || opponentState.name;
+      opponentState.x = data.x;
+      opponentState.z = data.z;
+      opponentState.rotY = data.rotY || 0;
+      opponentState.score = data.score || 0;
+      opponentState.mitzvot = data.mitzvot || 0;
+      opponentState.street = getStreetNameAt(data.x, data.z);
+      updateOpponentNameTag(opponentState.name);
+    } else if (data.type === 'PLACE_BLOCKER') {
+      spawnBlockerMesh(data.x, data.z);
+      showToast(`🚧 ${data.owner || 'היריב'} הציב מחסום אתגר ברחוב!`);
+    } else if (data.type === 'MATCH_ENDED') {
+      // היריב סיים את השעון — מציגים גם אצלנו מיד את מסך הסיום (ניצחון או הפסד)!
+      if (typeof data.finalScore === 'number') opponentState.score = data.finalScore;
+      if (typeof data.finalMitzvot === 'number') opponentState.mitzvot = data.finalMitzvot;
+      if (data.senderName) opponentState.name = data.senderName;
+      finishOnlineMatch(false);
+    }
+  }
+
+  function activateOnlineMatch(oppName, ox, oz, oppScore) {
+    isOnlineMatch = true;
+    matchEndedHandled = false;
+    opponentState.connected = true;
+    opponentState.name = oppName;
+    opponentState.x = ox;
+    opponentState.z = oz;
+    opponentState.score = oppScore;
+    opponentState.mitzvot = 0;
+    opponentState.street = getStreetNameAt(ox, oz);
+
+    if (opponentMesh) {
+      opponentMesh.visible = true;
+      opponentMesh.position.set(ox, 0, oz);
+    }
+    updateOpponentNameTag(oppName);
+
+    document.getElementById('vsHudBar').classList.add('active');
+    document.getElementById('placeBlockerBtn').style.display = 'inline-flex';
+    closeModal('onlineModal');
+    hideWaitingApprovalSpinner();
+    showToast(`🎉 אושר! התחברת אל ${oppName} — תחרות 3 הדקות החלה!`);
+
+    clearInterval(vsTimerInterval);
+    vsSecondsLeft = 180;
+    vsTimerInterval = setInterval(() => {
+      if (!isOnlineMatch) return;
+      vsSecondsLeft--;
+      const m = String(Math.floor(Math.max(0, vsSecondsLeft) / 60)).padStart(2, '0');
+      const s = String(Math.max(0, vsSecondsLeft) % 60).padStart(2, '0');
+      document.getElementById('vsTimerLabel').textContent = `${m}:${s}`;
+      document.getElementById('vsMyLabel').textContent = `${myPlayerName || 'אני'}: ${score}`;
+      document.getElementById('vsOppLabel').textContent = `${opponentState.name}: ${opponentState.score}`;
+
+      if (vsSecondsLeft <= 0) {
+        finishOnlineMatch(true);
+      }
+    }, 1000);
+  }
+
+  // סיום המשחק ושליחת תוצאות לשני הצדדים — גם המנצח וגם המפסיד מקבלים חלונית ברורה!
+  function finishOnlineMatch(notifyOpponent) {
+    if (matchEndedHandled) return;
+    matchEndedHandled = true;
+
+    const myFinalName = myPlayerName || 'אתה';
+    const oppFinalName = opponentState.name || 'היריב';
+    const myFinalScore = score;
+    const myFinalMitzvot = completedCount;
+    const oppFinalScore = opponentState.score;
+    const oppFinalMitzvot = opponentState.mitzvot;
+
+    if (notifyOpponent) {
+      sendRelayToOpponent({
+        type: 'MATCH_ENDED',
+        senderName: myFinalName,
+        finalScore: myFinalScore,
+        finalMitzvot: myFinalMitzvot
       });
     }
-  }
 
-  function updateVersusHUD() {
-    const myTeam = document.getElementById('teamSelect').value;
-    const isCoopPair = currentRoomMode === '2v2' && oppTeam === myTeam;
-    if (isCoopPair) {
-      const pairMitzvot = totalMitzvotCompleted + oppMitzvot;
-      const pairScore = score + oppScore;
-      document.getElementById('vsMyScore').textContent = `ניקוד הזוג: ${pairMitzvot} מבצעים (${pairScore} נק')`;
-      document.getElementById('vsOppScore').textContent = `שותף: ${oppMitzvot} מבצעים`;
+    cleanupOnlineState();
+
+    const isTie = myFinalScore === oppFinalScore;
+    const didWin = myFinalScore > oppFinalScore;
+
+    const badgeEl = document.getElementById('resultBadge');
+    const headEl = document.getElementById('resultHeadline');
+    const subEl = document.getElementById('resultSubtext');
+
+    if (isTie) {
+      badgeEl.style.background = '#38bdf8';
+      badgeEl.style.color = '#0f172a';
+      badgeEl.textContent = '🤝 תם הזמן — תיקו מכובד!';
+      headEl.style.color = '#38bdf8';
+      headEl.textContent = '🤝 המשחק הסתיים בתיקו!';
+      subEl.textContent = `שניכם צברתם ${myFinalScore} נקודות גאולה בשכונת המלך!`;
+    } else if (didWin) {
+      badgeEl.style.background = '#22c55e';
+      badgeEl.style.color = '#052e16';
+      badgeEl.textContent = '🥇 מקום ראשון — ניצחון!';
+      headEl.style.color = '#4ade80';
+      headEl.textContent = `🏆 כל הכבוד ${myFinalName}! ניצחת במשחק!`;
+      subEl.textContent = `גברת על ${oppFinalName} בתחרות המבצעים בשכונת המלך!`;
     } else {
-      document.getElementById('vsMyScore').textContent = `${totalMitzvotCompleted} מבצעים (${score} נק')`;
-      document.getElementById('vsOppScore').textContent = `${oppMitzvot} מבצעים (${oppScore} נק')`;
+      badgeEl.style.background = '#ef4444';
+      badgeEl.style.color = '#fff';
+      badgeEl.textContent = '⏱️ תם הזמן — סיום תחרות';
+      headEl.style.color = '#f87171';
+      headEl.textContent = `🥈 הפעם הפסדת ל-${oppFinalName}!`;
+      subEl.textContent = `יישר כוח על המבצעים שפעלת! תוכל לשדרג ציוד בחנות ולהזמין למשחק חוזר.`;
     }
+
+    document.getElementById('resMyName').textContent = `${myFinalName} (אתה)`;
+    document.getElementById('resMyStats').textContent = `${myFinalScore} נק׳ | ${myFinalMitzvot} מבצעים`;
+    document.getElementById('resOppName').textContent = oppFinalName;
+    document.getElementById('resOppStats').textContent = `${oppFinalScore} נק׳ | ${oppFinalMitzvot} מבצעים`;
+
+    document.getElementById('matchResultModal').classList.add('open');
   }
 
-  function disconnectRemoteMatch() {
+  function cleanupOnlineState() {
     isOnlineMatch = false;
-    isRoomHost = false;
-    isSearchingGlobalLobby = false;
-    clearTimeout(dialTimeoutHandle);
+    opponentState.connected = false;
+    activeRemoteBusCode = null;
     clearInterval(vsTimerInterval);
-    clearInterval(posSyncInterval);
-    remotePlayerMesh.visible = false;
-    document.getElementById('versusBar').classList.remove('active');
-    document.getElementById('mapOppLoc').style.display = 'none';
+    vsTimerInterval = null;
+    if (opponentMesh) opponentMesh.visible = false;
+    document.getElementById('vsHudBar').classList.remove('active');
+    document.getElementById('placeBlockerBtn').style.display = 'none';
+    document.getElementById('opponentRadarStatus').textContent = 'מצב יחיד • לחץ "חיבור אונליין חי" למשחק עם חבר';
+    sendWsPacket({ type: 'DISCONNECT_MATCH' });
     if (peerConn) {
       try { peerConn.close(); } catch (e) {}
       peerConn = null;
     }
-    if (lobbyPeer) {
-      try { lobbyPeer.destroy(); } catch (e) {}
-      lobbyPeer = null;
-    }
   }
 
-  function finishCompetitiveMatch() {
-    const finalOpp = oppName;
-    disconnectRemoteMatch();
-    const won = totalMitzvotCompleted >= oppMitzvot;
-    sfxSafe('win');
-    document.getElementById('fulfillBody').innerHTML = `
-      <span style="background:#facc15;color:#0f172a;padding:3px 14px;border-radius:99px;font-size:12px;font-weight:900;">
-        ⏱️ תם הזמן — תוצאות תחרות המבצעים החיה!
-      </span>
-      <h2 style="margin:10px 0 6px;color:${won ? '#4ade80' : '#facc15'};">
-        ${won ? '🏆 ניצחת בתחרות המבצעים בשכונת המלך!' : '👏 כל הכבוד! השלמת מבצעים יקרים בשכונת המלך!'}
-      </h2>
-      <p style="font-size:14px;color:#e2e8f0;line-height:1.6;">
-        ${myPlayerName || 'אתה'}: <strong>${totalMitzvotCompleted} מבצעים (${score} נקודות)</strong><br>
-        ${finalOpp}: <strong>${oppMitzvot} מבצעים (${oppScore} נקודות)</strong>
-      </p>
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <button class="primary-btn" style="background:#f59e0b;" onclick="document.getElementById('fulfillModal').classList.remove('open');openUpgradeShopModal();">
-          🛒 חנות שדרוגים
-        </button>
-        <button class="primary-btn" onclick="document.getElementById('fulfillModal').classList.remove('open');openStartMenuModal();">
-          🏠 תפריט ראשי
-        </button>
-      </div>
-    `;
-    document.getElementById('fulfillModal').classList.add('open');
+  function closeMatchResultAndPlayAgain() {
+    closeModal('matchResultModal');
+    openOnlineModal();
   }
 
-  // ==================== מפת קראון הייטס הענקית (GPS דינמי + שמות שדרות ורחובות) ====================
+  function syncMyLiveState() {
+    if (!isOnlineMatch) return;
+    sendRelayToOpponent({
+      type: 'STATE_SYNC',
+      name: myPlayerName || 'שליח 770',
+      x: Number(playerPos.x.toFixed(2)),
+      z: Number(playerPos.z.toFixed(2)),
+      rotY: Number(playerMesh ? playerMesh.rotation.y.toFixed(2) : 0),
+      score,
+      mitzvot: completedCount
+    });
+  }
+
+  // ==================== מפת רחובות קראון הייטס (2D Radar) ====================
   const mapCanvas = document.getElementById('chMap');
   const mapCtx = mapCanvas.getContext('2d');
 
   function getStreetNameAt(x, z) {
-    if (Math.hypot(x - DOOR_770_POS.x, z - DOOR_770_POS.z) < 13) return 'רחבת 770 בית חיינו';
-    const nearAv = AVENUES.find(a => Math.abs(x - a.x) < 14);
-    const nearCross = CROSS_STREETS.find(c => Math.abs(z - c.z) < 13);
-    if (nearAv && Math.abs(z) < 22) return `${nearAv.name} פינת איסטרן פארקוויי`;
-    if (nearAv && nearCross) return `${nearAv.name} פינת ${nearCross.name}`;
-    if (nearAv) return nearAv.name;
-    if (nearCross) return nearCross.name;
-    return 'איסטרן פארקוויי (Eastern Parkway)';
+    if (Math.abs(z + 10) < 7) return 'איסטרן פארקוויי';
+    if (Math.abs(x + 24) < 7) return 'שדרת קינגסטון';
+    if (Math.abs(x - 24) < 7) return 'שדרת ברוקלין';
+    if (Math.abs(z - 18) < 6) return 'רחוב פרזידנט';
+    if (Math.abs(z + 30) < 6) return 'רחוב יוניון';
+    return 'שכונת קראון הייטס';
   }
 
-  function drawCrownHeightsMap() {
-    const W = mapCanvas.width, H = mapCanvas.height;
-    mapCtx.clearRect(0, 0, W, H);
-    mapCtx.fillStyle = '#e2e8f0';
-    mapCtx.fillRect(0, 0, W, H);
+  function worldToMap(wx, wz) {
+    const w = mapCanvas.width;
+    const h = mapCanvas.height;
+    const mx = ((wx + 45) / 90) * w;
+    const mz = ((wz + 45) / 90) * h;
+    return { x: mx, y: mz };
+  }
 
-    const toX = (x) => ((x - WORLD_BOUNDS.minX) / (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX)) * (W - 16) + 8;
-    const toY = (z) => ((z - WORLD_BOUNDS.minZ) / (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ)) * (H - 16) + 8;
-
-    mapCtx.fillStyle = '#64748b';
-    mapCtx.fillRect(4, toY(-12), W - 8, 12);
-    mapCtx.fillStyle = '#16a34a';
-    mapCtx.fillRect(4, toY(-6), W - 8, 3);
-
-    CROSS_STREETS.forEach(cs => {
-      mapCtx.fillStyle = '#94a3b8';
-      mapCtx.fillRect(4, toY(cs.z) - 2, W - 8, 4);
-    });
-
-    AVENUES.forEach(av => {
-      mapCtx.fillStyle = '#64748b';
-      mapCtx.fillRect(toX(av.x) - 3, 4, 6, H - 8);
-    });
+  function renderMiniMap() {
+    const w = mapCanvas.width;
+    const h = mapCanvas.height;
+    mapCtx.clearRect(0, 0, w, h);
 
     mapCtx.fillStyle = '#0f172a';
-    mapCtx.font = 'bold 7.5px Arial';
-    mapCtx.textAlign = 'left';
-    mapCtx.fillText('Eastern Pkwy', 12, toY(-8));
-    mapCtx.fillText('Kingston', toX(28) - 14, H - 6);
-    mapCtx.fillText('Brooklyn', toX(-58) - 14, H - 6);
-    mapCtx.fillText('NY Ave', toX(-112) - 12, H - 6);
+    mapCtx.fillRect(0, 0, w, h);
 
-    mapCtx.fillStyle = '#991b1b';
-    mapCtx.fillRect(toX(-26), toY(-35), 14, 8);
-    mapCtx.fillStyle = '#ffffff';
-    mapCtx.fillText('770', toX(-24), toY(-28));
+    mapCtx.strokeStyle = '#334155';
+    mapCtx.lineWidth = 7;
+    const ep = worldToMap(0, -10).y;
+    mapCtx.beginPath(); mapCtx.moveTo(0, ep); mapCtx.lineTo(w, ep); mapCtx.stroke();
 
-    activeBlockers.forEach(b => {
-      mapCtx.fillStyle = '#f97316';
-      mapCtx.fillRect(toX(b.x) - 3, toY(b.z) - 3, 6, 6);
-    });
+    mapCtx.lineWidth = 4;
+    const pr = worldToMap(0, 18).y;
+    const un = worldToMap(0, -30).y;
+    mapCtx.beginPath(); mapCtx.moveTo(0, pr); mapCtx.lineTo(w, pr); mapCtx.stroke();
+    mapCtx.beginPath(); mapCtx.moveTo(0, un); mapCtx.lineTo(w, un); mapCtx.stroke();
 
-    const targetPos = gameMode === 'AT_770_DOOR' ? DOOR_770_POS : TEN_MIVTZOIM[currentMivtzaIdx];
-    const tx = toX(targetPos.x), ty = toY(targetPos.z);
-    const px = toX(player.position.x), py = toY(player.position.z);
+    mapCtx.lineWidth = 5;
+    const kg = worldToMap(-24, 0).x;
+    const br = worldToMap(24, 0).x;
+    mapCtx.beginPath(); mapCtx.moveTo(kg, 0); mapCtx.lineTo(kg, h); mapCtx.stroke();
+    mapCtx.beginPath(); mapCtx.moveTo(br, 0); mapCtx.lineTo(br, h); mapCtx.stroke();
 
-    mapCtx.strokeStyle = '#d97706';
-    mapCtx.lineWidth = 2;
-    mapCtx.setLineDash([3, 3]);
-    mapCtx.beginPath(); mapCtx.moveTo(px, py); mapCtx.lineTo(tx, ty); mapCtx.stroke();
-    mapCtx.setLineDash([]);
+    const b770m = worldToMap(0, -18);
+    mapCtx.fillStyle = '#dc2626';
+    mapCtx.fillRect(b770m.x - 10, b770m.y - 7, 20, 14);
+    mapCtx.strokeStyle = '#facc15';
+    mapCtx.lineWidth = 1.5;
+    mapCtx.strokeRect(b770m.x - 10, b770m.y - 7, 20, 14);
+    mapCtx.fillStyle = '#fef08a';
+    mapCtx.font = 'bold 8px sans-serif';
+    mapCtx.textAlign = 'center';
+    mapCtx.fillText('770', b770m.x, b770m.y + 3);
 
+    const spot = MISSION_SPOTS[activeSpotIndex];
+    const sm = worldToMap(spot.x, spot.z);
+    const pulse = 5 + Math.sin(Date.now() * 0.008) * 2.5;
+    mapCtx.beginPath();
+    mapCtx.arc(sm.x, sm.y, pulse, 0, Math.PI * 2);
+    mapCtx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+    mapCtx.fill();
+    mapCtx.beginPath();
+    mapCtx.arc(sm.x, sm.y, 4, 0, Math.PI * 2);
     mapCtx.fillStyle = '#facc15';
-    mapCtx.strokeStyle = '#0f172a';
-    mapCtx.lineWidth = 1.2;
-    mapCtx.beginPath(); mapCtx.arc(tx, ty, 4.5, 0, Math.PI * 2); mapCtx.fill(); mapCtx.stroke();
+    mapCtx.fill();
 
-    if (remotePlayerMesh.visible) {
-      const rx = toX(remotePlayerMesh.position.x);
-      const ry = toY(remotePlayerMesh.position.z);
+    const pm = worldToMap(playerPos.x, playerPos.z);
+    mapCtx.beginPath();
+    mapCtx.arc(pm.x, pm.y, 5, 0, Math.PI * 2);
+    mapCtx.fillStyle = '#38bdf8';
+    mapCtx.fill();
+    mapCtx.strokeStyle = '#fff';
+    mapCtx.lineWidth = 1.5;
+    mapCtx.stroke();
 
-      mapCtx.fillStyle = '#ef4444';
-      mapCtx.strokeStyle = '#ffffff';
-      mapCtx.lineWidth = 1.5;
+    if (isOnlineMatch && opponentState.connected) {
+      const om = worldToMap(opponentState.x, opponentState.z);
       mapCtx.beginPath();
-      mapCtx.arc(rx, ry, 5, 0, Math.PI * 2);
+      mapCtx.arc(om.x, om.y, 5.5, 0, Math.PI * 2);
+      mapCtx.fillStyle = '#ef4444';
       mapCtx.fill();
+      mapCtx.strokeStyle = '#fef08a';
+      mapCtx.lineWidth = 1.5;
       mapCtx.stroke();
 
-      mapCtx.font = 'bold 9.5px Arial, Tahoma, sans-serif';
-      const tw = mapCtx.measureText(oppName).width + 8;
-      const bx = Math.max(4, Math.min(W - tw - 4, rx - tw / 2));
-      const by = Math.max(4, ry - 18);
-      mapCtx.fillStyle = 'rgba(185, 28, 28, 0.94)';
-      mapCtx.fillRect(bx, by, tw, 12);
-      mapCtx.fillStyle = '#ffffff';
+      const label = opponentState.name || 'שחקן';
+      mapCtx.font = 'bold 10px sans-serif';
+      const tw = mapCtx.measureText(label).width + 8;
+      const bx = Math.min(Math.max(om.x - tw / 2, 2), w - tw - 2);
+      const by = Math.max(om.y - 20, 2);
+      mapCtx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      mapCtx.fillRect(bx, by, tw, 13);
+      mapCtx.strokeStyle = '#ef4444';
+      mapCtx.lineWidth = 1;
+      mapCtx.strokeRect(bx, by, tw, 13);
+      mapCtx.fillStyle = '#fef08a';
       mapCtx.textAlign = 'center';
-      mapCtx.fillText(oppName, bx + tw / 2, by + 9);
-      mapCtx.textAlign = 'left';
+      mapCtx.fillText(label, bx + tw / 2, by + 10);
 
-      const oppStreet = getStreetNameAt(remotePlayerMesh.position.x, remotePlayerMesh.position.z);
-      const oppDist = Math.round(Math.hypot(remotePlayerMesh.position.x - player.position.x, remotePlayerMesh.position.z - player.position.z) * 1.4);
-      document.getElementById('mapOppLoc').textContent = `🔴 ${oppName}: ${oppStreet} (${oppDist} מ')`;
+      const distMeters = Math.round(Math.hypot(playerPos.x - opponentState.x, playerPos.z - opponentState.z) * 2.5);
+      document.getElementById('opponentRadarStatus').innerHTML =
+        `🔴 <strong>${label}</strong>: ${opponentState.street} (${distMeters} מ׳ ממך)`;
     }
 
-    mapCtx.fillStyle = '#16a34a';
-    mapCtx.beginPath(); mapCtx.arc(px, py, 4.5, 0, Math.PI * 2); mapCtx.fill();
+    document.getElementById('currentStreetBadge').textContent = getStreetNameAt(playerPos.x, playerPos.z);
+  }
 
+  // ==================== בניית העולם התלת-ממדי של שכונת המלך ====================
+  let scene, camera, renderer;
+  let playerMesh, playerGoldAura, opponentMesh, opponentNameSprite;
+  let missionBeaconGroup, targetNpcMesh;
+  let coinMeshes = [];
+  let blockerMeshes = [];
+  let particles = null;
+
+  const playerPos = { x: 0, z: -6 };
+  const keys = { up: false, down: false, left: false, right: false };
+
+  function build770() {
+    if (window.HY3D && typeof HY3D.create770Building === 'function') {
+      const b = HY3D.create770Building();
+      b.scale.set(1.35, 1.35, 1.35);
+      return b;
+    }
+    const group = new THREE.Group();
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.75 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 });
+
+    const mainBody = new THREE.Mesh(new THREE.BoxGeometry(12, 6.5, 7), brickMat);
+    mainBody.position.y = 3.25;
+    group.add(mainBody);
+
+    [-3.8, 0, 3.8].forEach((gx) => {
+      const gable = new THREE.Mesh(new THREE.ConeGeometry(2.3, 2.5, 4), brickMat);
+      gable.rotation.y = Math.PI / 4;
+      gable.position.set(gx, 7.6, 0);
+      group.add(gable);
+    });
+
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 0.5), trimMat);
+    doorFrame.position.set(0, 1.6, 3.55);
+    group.add(doorFrame);
+
+    return group;
+  }
+
+  function createNameSprite(text) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 256;
+    cvs.height = 64;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(12, 8, 232, 48, 16);
+    ctx.fill();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 128, 41);
+
+    const tex = new THREE.CanvasTexture(cvs);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+    const spr = new THREE.Sprite(mat);
+    spr.scale.set(3.2, 0.8, 1);
+    return spr;
+  }
+
+  function updateOpponentNameTag(name) {
+    if (!opponentMesh) return;
+    if (opponentNameSprite) opponentMesh.remove(opponentNameSprite);
+    opponentNameSprite = createNameSprite(name || 'יריב');
+    opponentNameSprite.position.set(0, 3.4, 0);
+    opponentMesh.add(opponentNameSprite);
+  }
+
+  function spawnBlockerMesh(bx, bz) {
+    const geo = new THREE.CylinderGeometry(1.1, 1.3, 1.4, 12);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(bx, 0.7, bz);
+    scene.add(mesh);
+    blockerMeshes.push({ mesh, x: bx, z: bz, expires: Date.now() + 14000 });
+  }
+
+  function deployFriendlyBlocker() {
+    if (coins < 20) {
+      showToast('🪙 נדרשים 20 מטבעות צדקה להצבת מחסום אתגר!');
+      return;
+    }
+    coins -= 20;
+    updateHudStats();
+    const bx = playerPos.x;
+    const bz = playerPos.z;
+    spawnBlockerMesh(bx, bz);
+    sendRelayToOpponent({ type: 'PLACE_BLOCKER', x: bx, z: bz, owner: myPlayerName || 'היריב' });
+    showToast('🚧 הצבת מחסום אתגר ברחוב ל-14 שניות!');
+  }
+
+  function init3DWorld() {
+    const container = document.getElementById('world3DContainer');
+    renderer = (window.HY3D && HY3D.createRenderer)
+      ? HY3D.createRenderer(container)
+      : new THREE.WebGLRenderer({ antialias: true });
+    if (!window.HY3D || !HY3D.createRenderer) {
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+    }
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x7dd3fc);
+    scene.fog = new THREE.Fog(0x7dd3fc, 38, 95);
+
+    camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 180);
+    if (window.HY3D && HY3D.bindResize) HY3D.bindResize(renderer, camera, container);
+
+    if (window.HY3D && HY3D.addLights) {
+      HY3D.addLights(scene);
+    } else {
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+      sun.position.set(20, 40, 20);
+      scene.add(sun);
+    }
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    [-10, 18, -30].forEach((rz) => {
+      const roadH = new THREE.Mesh(new THREE.BoxGeometry(100, 0.08, 6.5), roadMat);
+      roadH.position.set(0, 0.04, rz);
+      scene.add(roadH);
+    });
+    [-24, 24].forEach((rx) => {
+      const roadV = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.08, 100), roadMat);
+      roadV.position.set(rx, 0.04, 0);
+      scene.add(roadV);
+    });
+
+    const b770 = build770();
+    b770.position.set(0, 0, -19);
+    scene.add(b770);
+
+    const houseColors = [0xb45309, 0x9a3412, 0x78350f, 0x475569];
+    const houseCoords = [
+      [-14, -20], [14, -20], [-36, -20], [36, -20],
+      [-36, 4], [-36, 26], [36, 4], [36, 26],
+      [-12, 6], [12, 6], [-12, 28], [12, 28]
+    ];
+    houseCoords.forEach(([hx, hz], idx) => {
+      const bld = new THREE.Mesh(
+        new THREE.BoxGeometry(8, 5 + (idx % 3) * 1.5, 7),
+        new THREE.MeshStandardMaterial({ color: houseColors[idx % houseColors.length], roughness: 0.8 })
+      );
+      bld.position.set(hx, 2.5, hz);
+      scene.add(bld);
+    });
+
+    if (window.HY3D && HY3D.createMitzvahSceneProps) {
+      try { HY3D.createMitzvahSceneProps(scene); } catch (e) {}
+    }
+
+    playerMesh = (window.HY3D && HY3D.createCharacter)
+      ? HY3D.createCharacter({ isChabad: true })
+      : new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 2.2, 16),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a })
+        );
+    playerMesh.position.set(playerPos.x, 0, playerPos.z);
+
+    // הילה מוזהבת (מופעלת ברכישת טנק המבצעים המלכותי)
+    const auraGeo = new THREE.RingGeometry(0.95, 1.45, 32);
+    auraGeo.rotateX(-Math.PI / 2);
+    playerGoldAura = new THREE.Mesh(auraGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+    playerGoldAura.position.y = 0.14;
+    playerGoldAura.visible = false;
+    playerMesh.add(playerGoldAura);
+
+    scene.add(playerMesh);
+
+    opponentMesh = (window.HY3D && HY3D.createCharacter)
+      ? HY3D.createCharacter({ isChabad: true, shirtColor: 0xdc2626 })
+      : new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 2.2, 16),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+        );
+    opponentMesh.visible = false;
+    scene.add(opponentMesh);
+
+    missionBeaconGroup = new THREE.Group();
+    const ringGeo = new THREE.RingGeometry(1.4, 2.1, 32);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+    const beaconRing = new THREE.Mesh(ringGeo, ringMat);
+    beaconRing.position.y = 0.12;
+
+    const beamGeo = new THREE.CylinderGeometry(0.8, 1.4, 9, 16, 1, true);
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.24, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.y = 4.5;
+
+    targetNpcMesh = (window.HY3D && HY3D.createCharacter)
+      ? HY3D.createCharacter({ shirtColor: 0x0284c7 })
+      : new THREE.Mesh(
+          new THREE.CylinderGeometry(0.5, 0.5, 2, 12),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+        );
+    missionBeaconGroup.add(beaconRing, beam, targetNpcMesh);
+    scene.add(missionBeaconGroup);
+
+    spawnTzedakahCoins();
+    placeMissionAtSpot(0);
+
+    if (window.HY3D && HY3D.createParticleSystem) {
+      particles = HY3D.createParticleSystem(scene);
+    }
+  }
+
+  function spawnTzedakahCoins() {
+    coinMeshes.forEach(c => scene.remove(c));
+    coinMeshes = [];
+    const coinGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.15, 16);
+    coinGeo.rotateX(Math.PI / 2);
+    const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.65, roughness: 0.25 });
+
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const radius = 12 + (i % 3) * 10;
+      const cm = new THREE.Mesh(coinGeo, coinMat);
+      cm.position.set(Math.cos(angle) * radius, 0.9, Math.sin(angle) * radius);
+      scene.add(cm);
+      coinMeshes.push(cm);
+    }
+  }
+
+  function placeMissionAtSpot(idx) {
+    activeSpotIndex = idx % MISSION_SPOTS.length;
+    const spot = MISSION_SPOTS[activeSpotIndex];
+    if (missionBeaconGroup) {
+      missionBeaconGroup.position.set(spot.x, 0, spot.z);
+    }
+    document.getElementById('missionCampaignTag').textContent = activeCampaign.name;
+    document.getElementById('missionTitle').textContent = activeCampaign.name;
+    document.getElementById('missionDesc').textContent = activeCampaign.desc + ' — התקרב לעמוד האור ולחץ רווח!';
+    document.getElementById('missionLocationLabel').textContent = '📍 יעד: ' + spot.name;
+  }
+
+  // ==================== פעולות משחק, 770 וחנות השדרוגים ====================
+  function triggerContextAction() {
     const reachRadius = playerUpgrades.turboCompass ? 11.0 : 6.0;
-    const distMeters = Math.round(Math.hypot(targetPos.x - player.position.x, targetPos.z - player.position.z) * 1.4);
-    document.getElementById('mapDist').textContent = Math.hypot(targetPos.x - player.position.x, targetPos.z - player.position.z) <= reachRadius
-      ? (gameMode === 'AT_770_DOOR' ? 'הגעת לדלת 770! [רווח]' : 'הגעת ליעד המצווה! [רווח]')
-      : `מרחק ליעד: ${distMeters} מ'`;
-  }
 
-  function updateStreetSignHUD() {
-    document.getElementById('hudStreet').textContent = getStreetNameAt(player.position.x, player.position.z);
-  }
-
-  setReturnTo770DoorState();
-
-  function animate(now) {
-    requestAnimationFrame(animate);
-    const dt = Math.min((now - lastTime) / 1000, 0.1);
-    const tSec = now * 0.001;
-    lastTime = now;
-
-    for (let i = activeBlockers.length - 1; i >= 0; i--) {
-      if (now >= activeBlockers[i].expiresAt) {
-        scene.remove(activeBlockers[i].mesh);
-        activeBlockers.splice(i, 1);
-      }
+    const dist770 = Math.hypot(playerPos.x - 0, playerPos.z - (-13.5));
+    if (dist770 <= reachRadius) {
+      openSecretaryModal();
+      return;
     }
+
+    const spot = MISSION_SPOTS[activeSpotIndex];
+    const distMission = Math.hypot(playerPos.x - spot.x, playerPos.z - spot.z);
+    if (distMission <= reachRadius) {
+      completeCurrentMission();
+      return;
+    }
+
+    showToast('🚶 התקרב לעמוד האור של המשימה או לפתח בניין 770 ולחץ רווח!');
+  }
+
+  function completeCurrentMission() {
+    let mult = 1.0;
+    if (playerUpgrades.mitzvahSpeaker) mult += 0.4;
+    if (playerUpgrades.mitzvahTank) mult *= 2.0;
+
+    const gainedPoints = Math.round(activeCampaign.points * mult);
+    const gainedCoins = activeCampaign.reward + (playerUpgrades.shlichusBag ? 4 : 0);
+
+    score += gainedPoints;
+    coins += gainedCoins;
+    completedCount += 1;
+    updateHudStats();
+    syncMyLiveState();
+
+    if (particles) {
+      particles.burst(new THREE.Vector3(playerPos.x, 2.5, playerPos.z), [0xfacc15, 0x38bdf8, 0x22c55e], 24);
+    }
+
+    showToast(`👑 אשריך! השלמת את "${activeCampaign.name}" (+${gainedPoints} נק׳, +${gainedCoins} 🪙)`);
+
+    let nextSpot = Math.floor(Math.random() * MISSION_SPOTS.length);
+    if (nextSpot === activeSpotIndex) nextSpot = (activeSpotIndex + 3) % MISSION_SPOTS.length;
+    placeMissionAtSpot(nextSpot);
+  }
+
+  function openSecretaryModal() {
+    const list = document.getElementById('campaignsList');
+    list.innerHTML = TEN_CAMPAIGNS.map((c, idx) => `
+      <div class="campaign-item" onclick="selectCampaign(${idx})">
+        <strong>📜 ${c.name}</strong>
+        <span>${c.desc} (+${c.points} נק׳ | +${c.reward} 🪙)</span>
+      </div>
+    `).join('');
+    document.getElementById('secretaryModal').classList.add('open');
+  }
+
+  function selectCampaign(idx) {
+    activeCampaign = TEN_CAMPAIGNS[idx];
+    const nextSpot = Math.floor(Math.random() * MISSION_SPOTS.length);
+    placeMissionAtSpot(nextSpot);
+    closeModal('secretaryModal');
+    showToast(`📜 קיבלת שליחות מ-770: ${activeCampaign.name}!`);
+  }
+
+  function openShopModal() {
+    document.getElementById('shopCoinsDisplay').textContent = coins;
+    const container = document.getElementById('shopItemsContainer');
+    container.innerHTML = SHOP_ITEMS.map(it => {
+      const owned = playerUpgrades[it.key];
+      const canAfford = coins >= it.price;
+      return `
+        <div class="shop-item ${owned ? 'owned' : ''}">
+          <div>
+            <strong style="color:#fef08a;font-size:13.5px;">${it.title}</strong>
+            <div style="font-size:11.5px;color:#cbd5e1;">${it.desc}</div>
+          </div>
+          <button class="btn-sm"
+            style="background:${owned ? '#22c55e' : (canAfford ? '#facc15' : '#475569')};color:${owned || canAfford ? '#0f172a' : '#cbd5e1'};padding:7px 14px;white-space:nowrap;"
+            ${owned ? 'disabled' : `onclick="buyUpgrade('${it.key}', ${it.price})"`}>
+            ${owned ? '✅ נרכש' : `${it.price} 🪙`}
+          </button>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('shopModal').classList.add('open');
+  }
+
+  function buyUpgrade(key, price) {
+    if (playerUpgrades[key]) return;
+    if (coins < price) {
+      showToast(`🪙 חסרים לך ${price - coins} מטבעות צדקה. השלם מבצעים ברחוב!`);
+      return;
+    }
+    coins -= price;
+    playerUpgrades[key] = true;
+    if (key === 'mitzvahTank' && playerGoldAura) {
+      playerGoldAura.visible = true;
+    }
+    updateHudStats();
+    openShopModal();
+    showToast('🎉 השדרוג נרכש והופעל בהצלחה!');
+  }
+
+  function openMainMenuModal() {
+    document.getElementById('mainMenuModal').classList.add('open');
+  }
+
+  function closeMainMenuModal() {
+    document.getElementById('mainMenuModal').classList.remove('open');
+  }
+
+  function openOnlineModal() {
+    initNetworkOnce();
+    document.getElementById('onlineModal').classList.add('open');
+    if (!myPlayerName) {
+      setTimeout(() => document.getElementById('playerNameInput')?.focus(), 80);
+    }
+  }
+
+  function openHelpModal() {
+    document.getElementById('helpModal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function updateHudStats() {
+    document.getElementById('hudCoins').textContent = coins;
+    document.getElementById('hudScore').textContent = score;
+    document.getElementById('hudMitzvot').textContent = completedCount;
+    const shopDisp = document.getElementById('shopCoinsDisplay');
+    if (shopDisp) shopDisp.textContent = coins;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toastBox');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+  }
+
+  // ==================== מצלמה, שמע וקלט מקלדת/מגע ====================
+  function cycleCameraMode() {
+    cameraMode = (cameraMode + 1) % 3;
+    const names = ['מבט מעקב', 'מבט על שכונתי', 'מבט קרוב'];
+    showToast('🎥 מצב מצלמה: ' + names[cameraMode]);
+  }
+
+  function toggleMusic() {
+    if (!window.ChabadAudio) return;
+    if (ChabadAudio.isPlaying) {
+      ChabadAudio.stop(false);
+    } else {
+      ChabadAudio.play();
+    }
+  }
+
+  function nextMusic() {
+    if (window.ChabadAudio && typeof ChabadAudio.nextTrack === 'function') {
+      ChabadAudio.nextTrack();
+    }
+  }
+
+  function touchDir(dir, state) {
+    keys[dir] = state;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-bg.open').forEach(m => {
+        if (m.id !== 'waitingApprovalModal' && m.id !== 'incomingRequestModal') {
+          m.classList.remove('open');
+        }
+      });
+      return;
+    }
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      triggerContextAction();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  });
+
+  // ==================== לולאת אנימציה ראשית ====================
+  let lastSyncTime = 0;
+
+  function animateLoop() {
+    requestAnimationFrame(animateLoop);
+    const t = Date.now() * 0.001;
 
     let dx = 0, dz = 0;
-    if (!isCountdownLocked) {
-      if (keys.up) dz -= 1;
-      if (keys.down) dz += 1;
-      if (keys.left) dx -= 1;
-      if (keys.right) dx += 1;
-    }
+    if (keys.up) dz -= 1;
+    if (keys.down) dz += 1;
+    if (keys.left) dx -= 1;
+    if (keys.right) dx += 1;
 
-    if (dx !== 0 || dz !== 0) {
+    const moving = dx !== 0 || dz !== 0;
+    if (moving) {
       const len = Math.hypot(dx, dz);
-      dx /= len; dz /= len;
-      const spd = playerUpgrades.speedBoots ? 27.0 : 18.0;
-      const nextX = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, player.position.x + dx * spd * dt));
-      const nextZ = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, player.position.z + dz * spd * dt));
+      let speed = 0.22;
+      if (playerUpgrades.swiftShoes1) speed = 0.29;
+      if (playerUpgrades.swiftShoes2) speed = 0.36;
+      if (playerUpgrades.mitzvahTank) speed = 0.42;
 
-      const blocked = activeBlockers.some(b => Math.hypot(nextX - b.x, nextZ - b.z) < 2.25);
+      const nextX = Math.max(-42, Math.min(42, playerPos.x + (dx / len) * speed));
+      const nextZ = Math.max(-42, Math.min(42, playerPos.z + (dz / len) * speed));
+
+      const blocked = !playerUpgrades.blockerShield &&
+        blockerMeshes.some(b => Math.hypot(nextX - b.x, nextZ - b.z) < 1.6);
+
       if (!blocked) {
-        player.position.x = nextX;
-        player.position.z = nextZ;
+        playerPos.x = nextX;
+        playerPos.z = nextZ;
       }
-      player.rotation.y = Math.atan2(dx, dz);
-      walkPhase += (playerUpgrades.speedBoots ? 16 : 12) * dt;
-      animateChar(player, tSec, 'walk', walkPhase);
-    } else {
-      animateChar(player, tSec, 'idle');
+      if (playerMesh) {
+        playerMesh.position.set(playerPos.x, 0, playerPos.z);
+        playerMesh.rotation.y = Math.atan2(dx, dz);
+        if (window.HY3D && HY3D.animateCharacter) {
+          HY3D.animateCharacter(playerMesh, t, 'walk', t * 11);
+        }
+      }
+    } else if (playerMesh && window.HY3D && HY3D.animateCharacter) {
+      HY3D.animateCharacter(playerMesh, t, 'idle');
     }
 
-    activeSceneGroup.children.forEach(obj => {
-      if (obj.userData && obj.userData.armL) {
-        obj.lookAt(player.position.x, 0.18, player.position.z);
-        animateChar(obj, tSec, 'wave');
+    if (isOnlineMatch && opponentState.connected && opponentMesh) {
+      opponentMesh.position.x += (opponentState.x - opponentMesh.position.x) * 0.22;
+      opponentMesh.position.z += (opponentState.z - opponentMesh.position.z) * 0.22;
+      opponentMesh.rotation.y = opponentState.rotY;
+    }
+
+    // איסוף מטבעות צדקה (+2 מטבעות בלבד לשמירה על איזון הכלכלה)
+    let collectDist = 2.0;
+    if (playerUpgrades.turboCompass) collectDist = 3.2;
+    if (playerUpgrades.coinMagnet) collectDist = 5.5;
+
+    coinMeshes.forEach((cm) => {
+      if (!cm.visible) return;
+      cm.rotation.y += 0.04;
+      cm.position.y = 0.85 + Math.sin(t * 3 + cm.position.x) * 0.15;
+      const d = Math.hypot(playerPos.x - cm.position.x, playerPos.z - cm.position.z);
+      if (playerUpgrades.coinMagnet && d < collectDist && d > 1.2) {
+        cm.position.x += (playerPos.x - cm.position.x) * 0.12;
+        cm.position.z += (playerPos.z - cm.position.z) * 0.12;
+      }
+      if (d < 1.8) {
+        cm.visible = false;
+        coins += 2;
+        score += 10;
+        updateHudStats();
+        showToast('🪙 אספת מטבע צדקה! (+2 🪙)');
+        setTimeout(() => { cm.visible = true; }, 20000);
       }
     });
-    targetRing.scale.setScalar(1 + Math.sin(tSec * 4) * 0.15);
 
-    const targetPos = gameMode === 'AT_770_DOOR' ? DOOR_770_POS : TEN_MIVTZOIM[currentMivtzaIdx];
+    const now = Date.now();
+    for (let i = blockerMeshes.length - 1; i >= 0; i--) {
+      if (now > blockerMeshes[i].expires) {
+        scene.remove(blockerMeshes[i].mesh);
+        blockerMeshes.splice(i, 1);
+      }
+    }
+
     const reachRadius = playerUpgrades.turboCompass ? 11.0 : 6.0;
-    const dist = Math.hypot(targetPos.x - player.position.x, targetPos.z - player.position.z);
-    document.getElementById('fulfillBtn').style.display = (!isCountdownLocked && dist < reachRadius) ? 'inline-block' : 'none';
+    const dist770 = Math.hypot(playerPos.x - 0, playerPos.z - (-13.5));
+    const spot = MISSION_SPOTS[activeSpotIndex];
+    const distMission = Math.hypot(playerPos.x - spot.x, playerPos.z - spot.z);
+    const actBtn = document.getElementById('mainActionBtn');
+    if (dist770 <= reachRadius) {
+      actBtn.textContent = '🏛️ כנס למזכירות ב-770 (רווח)';
+    } else if (distMission <= reachRadius) {
+      actBtn.textContent = `✨ בצע "${activeCampaign.name}" עכשיו! (רווח)`;
+    } else {
+      actBtn.textContent = '🚶 התקרב ליעד המצווה או ל-770 (רווח)';
+    }
 
-    updateStreetSignHUD();
-    drawCrownHeightsMap();
+    if (cameraMode === 0) {
+      camera.position.set(playerPos.x, 12.5, playerPos.z + 15.5);
+      camera.lookAt(playerPos.x, 1.5, playerPos.z - 2);
+    } else if (cameraMode === 1) {
+      camera.position.set(playerPos.x, 28, playerPos.z + 10);
+      camera.lookAt(playerPos.x, 0, playerPos.z);
+    } else {
+      camera.position.set(playerPos.x, 5.2, playerPos.z + 7.5);
+      camera.lookAt(playerPos.x, 1.8, playerPos.z - 3);
+    }
 
-    const desiredCam = new THREE.Vector3(player.position.x, 12.5, player.position.z + 20.5);
-    camera.position.lerp(desiredCam, Math.min(1, 6 * dt));
-    camera.lookAt(player.position.x, 2.5, player.position.z - 4.0);
-
+    if (particles) particles.update(0.016);
+    renderMiniMap();
     renderer.render(scene, camera);
+
+    if (isOnlineMatch && now - lastSyncTime > 120) {
+      lastSyncTime = now;
+      syncMyLiveState();
+    }
   }
-  requestAnimationFrame(animate);
+
+  window.addEventListener('DOMContentLoaded', () => {
+    init3DWorld();
+    initNetworkOnce();
+    updateHudStats();
+    animateLoop();
+  });
 </script>
 </body>
 </html>
